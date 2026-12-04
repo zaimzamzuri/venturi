@@ -108,6 +108,16 @@ server {
         deny all;
     }
 
+    # Pictures, fonts, styles and scripts never change under the same address: keep them a year.
+    location ~* \.(?:woff2|svg|css|js|webp|jpe?g|png|gif|avif)$ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options nosniff;
+        try_files $uri =404;
+    }
+
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml application/json;
+
     location ~ \.php$ {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;

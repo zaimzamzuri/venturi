@@ -216,7 +216,7 @@ final class Blocks
         }
         $poster = ($d['poster'] ?? '') !== '' ? Media::url($d['poster'], 1600) : ($embed[1] ?? '');
         return '<div class="w video">' . self::h2($d) . '<div class="frame" data-embed="' . e($embed[0]) . '">'
-            . ($poster ? '<img src="' . e($poster) . '" alt="" loading="lazy">' : '')
+            . ($poster ? '<img src="' . e($poster) . '" width="1280" height="720" alt="" loading="lazy" decoding="async">' : '')
             . '<button type="button" class="play" aria-label="Play the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div></div>';
     }
 
@@ -244,7 +244,7 @@ final class Blocks
         $out = '';
         foreach ($items as $x) {
             $stars = (int) ($x['stars'] ?? 5);
-            $photo = ($x['photo'] ?? '') !== '' ? '<img src="' . e(Media::url($x['photo'], 480)) . '" alt="" loading="lazy">' : '<span class="ini">' . e(mb_strtoupper(mb_substr((string) ($x['name'] ?? '?'), 0, 1))) . '</span>';
+            $photo = ($x['photo'] ?? '') !== '' ? '<img src="' . e(Media::url($x['photo'], 480)) . '" width="44" height="44" alt="" loading="lazy" decoding="async">' : '<span class="ini">' . e(mb_strtoupper(mb_substr((string) ($x['name'] ?? '?'), 0, 1))) . '</span>';
             $out .= '<figure class="quote">' . ($stars > 0 ? '<div class="stars" aria-label="' . $stars . ' out of 5">' . str_repeat('★', $stars) . '<span>' . str_repeat('★', 5 - $stars) . '</span></div>' : '')
                 . '<blockquote>' . self::inline((string) $x['quote']) . '</blockquote><figcaption>' . $photo . '<span><b>' . e($x['name'] ?? '') . '</b>'
                 . (($x['detail'] ?? '') !== '' ? '<small>' . e($x['detail']) . '</small>' : '') . '</span></figcaption></figure>';

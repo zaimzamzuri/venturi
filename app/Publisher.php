@@ -124,7 +124,8 @@ final class Publisher
         $meta = (array) ($doc['meta'] ?? []);
         $title = trim((string) ($meta['title'] ?? '')) ?: self::firstHeading($doc) ?: $step['name'];
         $title = strip_tags(Blocks::inline($title));
-        $desc = trim((string) ($meta['description'] ?? ''));
+        // Search engines and link previews show the description: the page's own, else its first lines of text.
+        $desc = trim((string) ($meta['description'] ?? '')) ?: self::firstText($doc);
         $image = (string) ($meta['image'] ?? '') ?: self::firstImage($doc);
         $theme = Theme::merge($store['theme']);
         $page = ['store' => $store, 'step' => $step, 'variant_id' => $ctx['variant_id'], 'preview' => $ctx['preview'], 'order' => $ctx['order'] ?? null,
@@ -160,11 +161,12 @@ final class Publisher
             . '<meta property="og:type" content="website"><meta property="og:title" content="' . e($title) . '"><meta property="og:url" content="' . e($canonical) . '">'
             . ($desc !== '' ? '<meta property="og:description" content="' . e($desc) . '">' : '')
             . ($image !== '' ? '<meta property="og:image" content="' . e($origin . Media::url($image, 1600)) . '"><meta name="twitter:card" content="summary_large_image">' : '')
-            . ($store['logo'] ? '<link rel="icon" href="' . e(Media::url($store['logo'], 480)) . '">' : '')
+            . ($store['logo'] ? '<link rel="icon" href="' . e(Media::url($store['logo'], 480)) . '">'
+                : '<link rel="icon" href="data:image/svg+xml,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="' . $theme['accent'] . '"/></svg>') . '">')
             . '<meta name="theme-color" content="' . e($theme['accent']) . '">'
             . $font . '<style>:root{' . Theme::vars($theme) . '}' . $css . '</style>'
             . ($ownCss !== '' ? '<style id="own-css">' . str_ireplace('</style', '<\\/style', $ownCss) . '</style>' : '') . $head . $ownHead
-            . '</head><body class="k-' . e($step['kind']) . '">' . $body
+            . '</head><body class="k-' . e($step['kind']) . '"><main>' . $body . '</main>'
             . self::footer($store, $ctx)
             . '<script src="' . e(site_path('assets/page.js') . '?v=' . self::assetVersion('page.js')) . '" defer></script>' . $end . $ownEnd . '</body></html>';
 
@@ -274,6 +276,28 @@ final class Publisher
         foreach ((array) ($doc['blocks'] ?? []) as $b) {
             if (($b['d']['heading'] ?? '') !== '') {
                 return (string) $b['d']['heading'];
+            }
+        }
+        return '';
+    }
+
+    /** The first lines of text on a page, as plain words, cut at about 160 characters. */
+    private static function firstText(array $doc): string
+    {
+        foreach ((array) ($doc['blocks'] ?? []) as $b) {
+            foreach (['text', 'body', 'note'] as $k) {
+                $t = trim((string) ($b['d'][$k] ?? ''));
+                if ($t === '') {
+                    continue;
+                }
+                $t = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(Blocks::inline($t)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                if (mb_strlen($t) > 160) {
+                    $cut = mb_substr($t, 0, 157);
+                    $t = (mb_strrpos($cut, ' ') > 100 ? mb_substr($cut, 0, (int) mb_strrpos($cut, ' ')) : $cut) . '…';
+                }
+                if ($t !== '') {
+                    return $t;
+                }
             }
         }
         return '';
