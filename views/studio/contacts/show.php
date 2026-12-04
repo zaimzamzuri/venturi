@@ -5,7 +5,7 @@ use Venturi\Orders as O;
 
 $tz = new DateTimeZone($store['timezone'] ?: 'UTC');
 $at = fn(string $d) => (new DateTimeImmutable($d, new DateTimeZone('UTC')))->setTimezone($tz);
-$t = json_col($c['first_touch']);
+$t = \Venturi\Orders::sourceNames(json_col($c['first_touch']));
 $name = $c['name'] ?: ($c['email'] ?: $c['phone']);
 $waText = \Venturi\Words::get($store, 'whatsapp.contact', ['name' => strtok((string) $c['name'], ' ') ?: $c['name'], 'store' => $store['name']]);
 

@@ -191,8 +191,13 @@ final class Flows
                 $s['product'] = in_array(input_int('product'), $own, true) ? input_int('product') : null;
                 break;
             case 'optin':
+            case 'landing':
+            case 'sales':
+            case 'page':
+                // The sign-up form: on a sign-up step, or a sign-up block placed on another page.
                 $s['phone'] = in_array(input('phone'), ['required', 'optional', 'off'], true) ? input('phone') : 'off';
                 $s['tags'] = mb_substr(preg_replace('/[^\p{L}\p{N}, _-]/u', '', (string) input('tags')), 0, 200);
+                $s['email_text'] = mb_substr(str_replace("\r\n", "\n", (string) input('email_text')), 0, 4000);
                 break;
         }
         foreach (['next_to', 'accept_to', 'decline_to'] as $k) {

@@ -51,7 +51,7 @@ Open source (AGPL-3.0). Plain PHP and MySQL: nothing to install but PHP, and it 
 | Razorpay | India, Malaysia, Singapore and the US: UPI, cards, netbanking, wallets | | Yes |
 | Xendit | Indonesia, the Philippines, Thailand, Vietnam, Malaysia | | |
 | Paystack | Nigeria, Ghana, Kenya, South Africa, Côte d'Ivoire | Yes | Yes |
-| Flutterwave | African currencies plus USD, EUR and GBP | Yes | Yes |
+| Flutterwave | African currencies plus USD, EUR, GBP, CAD and COP | Yes | Yes |
 | Mercado Pago | Argentina, Brazil, Chile, Colombia, Mexico, Peru, Uruguay | | Yes |
 | Square | US, Canada, UK, Ireland, France, Spain, Australia, Japan | | Yes |
 | Cash on delivery | Anywhere | Added to the same order | |

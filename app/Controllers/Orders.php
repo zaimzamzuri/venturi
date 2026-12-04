@@ -65,7 +65,7 @@ final class Orders
         $rows->execute($params);
         while ($o = $rows->fetch(\PDO::FETCH_ASSOC)) {
             $a = json_col($o['address']);
-            $t = json_col($o['attribution']);
+            $t = O::sourceNames(json_col($o['attribution']));
             $line = [$o['number'], (new \DateTimeImmutable($o['created_at'], new \DateTimeZone('UTC')))->setTimezone($tz)->format('Y-m-d H:i'),
                 O::STATUSES[$o['status']][0] ?? $o['status'], $o['fulfillment'] === 'fulfilled' ? 'Yes' : 'No', $o['tracking'],
                 $o['name'], $o['email'], $o['phone'], trim(($a['line1'] ?? '') . ' ' . ($a['line2'] ?? '')), $a['postcode'] ?? '', $a['city'] ?? '', $a['state'] ?? '',

@@ -50,7 +50,7 @@ final class Contacts
         $st = Db::pdo()->prepare("SELECT c.* FROM customers c WHERE $where ORDER BY c.id");
         $st->execute($params);
         while ($c = $st->fetch(\PDO::FETCH_ASSOC)) {
-            $t = json_col($c['first_touch']);
+            $t = \Venturi\Orders::sourceNames(json_col($c['first_touch']));
             $line = [$c['name'], (string) $c['email'], $c['phone'], Countries::intl($c['phone'], $c['country'] ?: $store['country']), $c['country'], (string) $c['tags'],
                 $c['orders_count'], \Venturi\Money::major((int) $c['total_minor'], $store['currency']), $store['currency'], substr($c['created_at'], 0, 10),
                 substr((string) $c['last_order_at'], 0, 10), $t['utm_source'] ?? '', $t['utm_campaign'] ?? '', (string) $c['notes']];

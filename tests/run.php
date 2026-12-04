@@ -204,6 +204,13 @@ T::section('Phone numbers (WhatsApp, ad matching)', function () {
     T::same('every dialling code belongs to a listed country', array_values(array_diff(array_keys(Countries::DIAL), array_keys(Countries::ALL))), []);
 });
 
+T::section('Campaign tags', function () {
+    $t = \Venturi\Orders::sourceNames(['src' => 'facebook', 'cmp' => 'raya', 'med' => '', 'fbc' => 'fb.1.2.abc']);
+    T::same('short tags also read under their usual names', [$t['utm_source'] ?? '', $t['utm_campaign'] ?? '', $t['utm_medium'] ?? null], ['facebook', 'raya', null]);
+    T::same('ad click ids stay', $t['fbc'] ?? '', 'fb.1.2.abc');
+    T::same('a usual name already there wins', \Venturi\Orders::sourceNames(['src' => 'a', 'utm_source' => 'b'])['utm_source'], 'b');
+});
+
 T::section('Markdown (package READMEs)', function () {
     $h = Markdown::html("# Title\n\nHello <script>alert(1)</script> **bold** and *it*.\n\n- [Docs](https://example.com/a?b=1&c=2)\n- [bad](javascript:alert(1))\n\n```\n<b>code</b>\n```");
     T::ok('no raw HTML gets through', !str_contains($h, '<script'));

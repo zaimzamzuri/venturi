@@ -194,12 +194,17 @@ $prodOpts = function (?int $sel, bool $none = true) use ($products, $cur) {
           <div class="field"><label for="ya-<?= (int) $s['id'] ?>">After a yes, go to</label><select class="select" id="ya-<?= (int) $s['id'] ?>" name="accept_to"><option value="">The next step (skipping downsells)</option><?php foreach ($others as $o): ?><option value="<?= (int) $o['id'] ?>"<?= (int) ($set['accept_to'] ?? 0) === (int) $o['id'] ? ' selected' : '' ?>><?= e($o['name']) ?></option><?php endforeach; ?></select></div>
           <div class="field"><label for="no-<?= (int) $s['id'] ?>">After a no, go to</label><select class="select" id="no-<?= (int) $s['id'] ?>" name="decline_to"><option value="">The next step</option><?php foreach ($others as $o): ?><option value="<?= (int) $o['id'] ?>"<?= (int) ($set['decline_to'] ?? 0) === (int) $o['id'] ? ' selected' : '' ?>><?= e($o['name']) ?></option><?php endforeach; ?></select></div>
         </div>
-      <?php elseif ($s['kind'] === 'optin'): ?>
+      <?php elseif (in_array($s['kind'], ['optin', 'landing', 'sales', 'page'], true)): ?>
+        <?php if ($s['kind'] !== 'optin'): ?><details class="signup-set"<?= ($set['email_text'] ?? '') !== '' || ($set['tags'] ?? '') !== '' ? ' open' : '' ?>><summary>If this page has a sign-up form</summary><?php endif; ?>
         <div class="form-grid">
           <div class="field"><span class="flabel">Phone</span><div class="seg"><?php foreach (['required' => 'Required', 'optional' => 'Optional', 'off' => 'Off'] as $ov => $ol): ?>
             <label class="segopt"><input type="radio" name="phone" value="<?= $ov ?>"<?= ($set['phone'] ?? 'off') === $ov ? ' checked' : '' ?>><span><?= $ol ?></span></label><?php endforeach; ?></div></div>
           <div class="field"><label for="tg-<?= (int) $s['id'] ?>">Tags for new contacts</label><input class="input" id="tg-<?= (int) $s['id'] ?>" name="tags" value="<?= e($set['tags'] ?? '') ?>" placeholder="lead, guide"></div>
         </div>
+        <div class="field"><label for="em-<?= (int) $s['id'] ?>">Welcome email <span class="faint">(optional)</span></label>
+          <textarea class="textarea" id="em-<?= (int) $s['id'] ?>" name="email_text" rows="4" maxlength="4000" placeholder="Hi {name}, here is the guide you asked for: https://"><?= e($set['email_text'] ?? '') ?></textarea>
+          <span class="help">Sent to each new sign-up. {name} and {store} are filled in for you. Empty sends nothing. The subject line is in Settings › Wording.</span></div>
+        <?php if ($s['kind'] !== 'optin'): ?></details><?php endif; ?>
       <?php endif; ?>
 
       <?php if (!in_array($s['kind'], ['upsell', 'downsell', 'thankyou'], true)): ?>

@@ -1,0 +1,368 @@
+# Venturi features
+
+Venturi is a free, open-source funnel and checkout that you host on your own server. You build sales pages, take payments, offer upsells and follow every lead and order from one place, called Studio. This list was written from the source code, and each line points to the file that does it.
+
+## Funnels and flows
+
+- **Start from a template.** Pick one of 6 ready flows (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up or start empty) and get the pages already in order. <!-- src: app/Flow.php:89 counted: 6 templates in Flow::TEMPLATES -->
+- **Eight kinds of page.** Mix landing pages, sales pages, lead forms, checkouts, upsells, downsells, thank-you pages and plain pages in any order you like. <!-- src: app/Flow.php:12 counted: 8 step kinds in Flow::KINDS -->
+- **Example copy on every new page.** New pages arrive with headings, benefits, reviews, a price box and questions written for that kind of page, so you edit instead of facing a blank screen. <!-- src: app/Templates.php:20 -->
+- **Flow map.** See all your pages as small pictures in one row, with how many visitors reached each one and how many dropped off in between. <!-- src: views/studio/flows/show.php:110 -->
+- **Smart paths after yes and no.** A buyer who says yes to an upsell skips the downsell meant for a no, and you can choose exactly where yes, no and every Next button lead. <!-- src: app/Flow.php:44 -->
+- **Publish with a safety check.** Publishing warns you about an order form with no product, an upsell with no product, or example text you forgot to replace. <!-- src: app/Controllers/Flows.php:293 -->
+- **Pause a flow.** Paused pages show a friendly "short break" page in your store's look and tell search engines to come back later. <!-- src: app/Controllers/Pages.php:44 -->
+- **Duplicate a flow.** Copy a whole flow as a draft, with the links between its pages pointing at the new copies. <!-- src: app/Controllers/Flows.php:104 -->
+- **Delete without losing sales.** Removing a flow keeps every order it brought in. <!-- src: app/Controllers/Flows.php:132 -->
+- **Live flows stay current.** Changing a step's settings on a live flow publishes it again on its own, so buyers always get the latest version. <!-- src: app/Controllers/Flows.php:312 -->
+- **Reorder steps.** Move any step left or right in the flow. <!-- src: app/Controllers/Flows.php:224 -->
+- **Unpublished edits reminder.** A flow tells you when a page has changes that are not live yet. <!-- src: views/studio/flows/show.php:34 -->
+- **Your own page addresses.** Set the address of each page, with a warning that old links stop working if you change it later. <!-- src: views/studio/flows/show.php:162 -->
+- **Quick page actions.** Open the live page, copy its address, preview it, move it or remove it from one menu. <!-- src: views/studio/flows/show.php:95 -->
+- **Choose your home page.** Pick which page opens at your store's main address. <!-- src: views/studio/settings/store.php:68 -->
+- **Branded not-found page.** A mistyped address shows a not-found page in your store's look instead of a bare error. <!-- src: app/Controllers/Pages.php:41 -->
+
+## Page editor and blocks
+
+- **See what buyers see.** The editor preview is drawn by the same code that publishes the page, so what you see is what goes live. <!-- src: app/Controllers/Editor.php:70 -->
+- **Phone and computer preview.** Switch the preview between phone size and computer size with one click. <!-- src: views/layout/editor.php:30 -->
+- **Autosave.** Your changes save on their own a moment after you stop, try again if the connection drops, and you are warned before leaving with unsaved work. <!-- src: public/assets/editor.js:50 -->
+- **Undo and redo.** Step back through up to 120 changes with Ctrl+Z and Ctrl+Shift+Z, and save at any time with Ctrl+S. <!-- src: public/assets/editor.js:27 -->
+- **Click to edit.** Click any part of the preview to open its settings. <!-- src: public/assets/editor.js:98 -->
+- **Drag to reorder.** Drag blocks into a new order, or move, copy and delete them, with a check before you remove an order form, yes/no buttons or a sign-up form. <!-- src: public/assets/editor.js:151 -->
+- **Blocks that fit the page.** The block list only offers blocks that work on the kind of page you are editing, so an order form never ends up on an upsell by mistake. <!-- src: public/assets/editor.js:175 -->
+- **18 ready blocks.** Build pages from 18 block types, from headlines and reviews to order forms and countdowns. <!-- src: app/Blocks.php:22 counted: 18 block types in Blocks::schema() -->
+- **Hero.** Open the page with a big headline, a short line, a button and a picture, centered or side by side. <!-- src: app/Blocks.php:22 -->
+- **Text and Picture and text.** Tell your story in plain paragraphs, or next to a picture. <!-- src: app/Blocks.php:31 -->
+- **Picture.** Show a picture as wide as the text, wider, or edge to edge, with alt text that is read aloud for people who can't see it. <!-- src: app/Blocks.php:43 -->
+- **Video.** Paste a YouTube or Vimeo link and the page shows a cover picture first, loading the player only when someone presses play. <!-- src: app/Blocks.php:210 -->
+- **Benefits.** List what the buyer gets as a checklist or as cards. <!-- src: app/Blocks.php:54 -->
+- **Reviews.** Show customer reviews with stars, a photo, a name and a detail line. <!-- src: app/Blocks.php:60 -->
+- **Guarantee.** Add a guarantee box that takes away the fear of buying. <!-- src: app/Blocks.php:67 -->
+- **Questions.** Answer common questions in a tidy list before buyers have to ask. <!-- src: app/Blocks.php:72 -->
+- **Price box.** Show the product's current price, the old price crossed out and a "Save X%" line, always in step with the product. <!-- src: app/Blocks.php:279 -->
+- **Button.** Send people to the next step, any page of the flow, a section of the page, a web address, an email, a phone call or a WhatsApp chat. <!-- src: app/Blocks.php:413 -->
+- **Countdown.** Add urgency with a timer that runs from each visitor's first view or to a set date in your time zone, and pin it to the top of the page if you like. <!-- src: app/Blocks.php:90 -->
+- **Space.** Add breathing room between sections. <!-- src: app/Blocks.php:102 -->
+- **Order form, sign-up form, yes/no buttons and order details.** Each page kind gets the block it needs: the order form on checkouts, the sign-up form on lead, landing and sales pages, yes and no buttons on upsells, and the order summary on thank-you pages. <!-- src: app/Blocks.php:106 -->
+- **Section colours.** Give each block a plain, soft, accent or dark background to break the page into clear sections. <!-- src: app/Blocks.php:15 -->
+- **Easy text styling.** Make words bold, italic or highlighted, add lists and links from a small toolbar. <!-- src: public/assets/editor.js:250 -->
+- **Link picker.** Point a link at a page in the flow, a section on the page or any web address without typing addresses by hand. <!-- src: public/assets/editor.js:285 -->
+- **Picture library.** Upload JPG, PNG, WebP or GIF pictures once and reuse them, or drop a picture straight onto a field. <!-- src: views/layout/editor.php:71 -->
+- **Lists you can rearrange.** Add, move and remove items in reviews, benefits and questions. <!-- src: public/assets/editor.js:315 -->
+
+## Look and branding
+
+- **Accent colour.** Pick one of 7 ready colours or your own, and buttons, marks and highlights follow it. <!-- src: app/Theme.php:11 counted: 7 entries in Theme::PRESETS -->
+- **Page background.** Choose one of 6 soft backgrounds or your own colour. <!-- src: app/Theme.php:22 counted: 6 entries in Theme::PAGES -->
+- **Fonts.** Choose from 4 font styles for your pages. <!-- src: app/Theme.php:31 counted: 4 entries in Theme::FONTS -->
+- **Corners.** Make buttons and boxes square, soft, round or pill shaped. <!-- src: public/assets/editor.js:421 -->
+- **Dark pages.** Switch a store's pages to a dark look with one toggle. <!-- src: public/assets/editor.js:426 -->
+- **Always readable.** Text, button and highlight colours are picked for you so they stay easy to read on any colour you choose. <!-- src: app/Theme.php:65 -->
+- **No unreadable backgrounds.** A page background too dark for dark text is refused, so a page never becomes hard to read by accident. <!-- src: app/Controllers/Editor.php:116 -->
+- **Your logo everywhere.** Your logo shows in the browser tab and at the top of your emails. <!-- src: views/studio/settings/store.php:23 -->
+- **Page footer.** Every page ends with your store name, the year, your own footer text and links to your Terms, Privacy, Refunds and Contact pages. <!-- src: app/Publisher.php:254 -->
+- **Nice link previews.** Set a share title, description and picture for each page, so links look good when shared in chats and social posts. <!-- src: app/Publisher.php:161 -->
+- **Coloured phone browser bar.** Phones tint their browser bar with your accent colour. <!-- src: app/Publisher.php:166 -->
+
+## Checkout
+
+- **One-page order form.** Product choice, buyer details, address, add-on offer, discount code, payment and a live total sit together in one short form. <!-- src: app/Checkout.php:19 -->
+- **Let buyers choose.** Offer several products on one form, such as sizes, bundles or 1 or 3 bottles, each with a picture and its saving. <!-- src: app/Checkout.php:50 -->
+- **Ask only what you need.** Make phone and email required, optional or hidden, and ask for an address always, never or only when something must be shipped. <!-- src: views/studio/flows/show.php:177 -->
+- **Address only when needed.** The address fields appear only when the buyer picks something that ships. <!-- src: public/assets/page.js:71 -->
+- **Every country.** Buyers pick their country from a list of 256 countries and regions. <!-- src: app/Countries.php:10 counted: 256 entries in Countries::ALL -->
+- **Live total.** Subtotal, delivery, discount and total update as the buyer changes their choice. <!-- src: app/Checkout.php:116 -->
+- **Prices checked on your server.** The final price is always worked out on your server, never trusted from the buyer's browser. <!-- src: app/Checkout.php:134 -->
+- **Sold-out protection.** A product that runs out of stock can't be ordered. <!-- src: app/Checkout.php:134 -->
+- **Free orders go straight through.** An order that comes to zero is confirmed at once, with no payment step. <!-- src: app/Controllers/Checkout.php:73 -->
+- **Nothing to retype.** If a payment fails, the form keeps what the buyer typed so they can try again quickly. <!-- src: public/assets/page.js:130 -->
+- **Clear mistakes.** Wrong or missing fields are highlighted, the page scrolls to them, and each says what to fix ("Enter a valid email.") in the buyer's language. <!-- src: public/assets/page.js:70 -->
+- **No double orders.** A second click on the order button is ignored while the first one is on its way. <!-- src: public/assets/page.js:61 -->
+- **Payment methods per form.** Choose which payment methods each order form offers. <!-- src: views/studio/flows/show.php:186 -->
+- **Reassuring secure note.** The form tells buyers that checkout is secure and their details are encrypted. <!-- src: app/Checkout.php:124 -->
+- **Payment check page.** While a payment is being confirmed, buyers see a page in your colours that checks every 3 seconds and explains a slow bank after about a minute and a half. <!-- src: app/Controllers/Checkout.php:176 -->
+- **Thank-you page with the order.** Buyers see their order, its status, how to pay if they still need to, and their download buttons. <!-- src: app/Checkout.php:192 -->
+- **Works on fussy phones.** The thank-you link carries the order with it, because some phones lose cookies on the way back from a payment page. <!-- src: app/Controllers/Checkout.php:441 -->
+- **Many currencies.** Prices show correctly in 47 currencies, each with its own number of decimals, like none for yen and three for dinar. <!-- src: app/Money.php:12 counted: 47 entries in Money::CURRENCIES -->
+
+## Order bumps, upsells and downsells
+
+- **Order bump.** Add a tick-box offer to the order form with its own wording and picture, like "Yes, add this for RM 19". <!-- src: app/Checkout.php:92 -->
+- **One-click upsells.** With payment methods that support it, buyers say yes to an upsell and pay with the card they just used, without typing it again. <!-- src: app/Controllers/Checkout.php:237 -->
+- **Bank checks handled.** If the buyer's bank asks for an extra check on an upsell, they are sent to confirm it and come back. <!-- src: app/Controllers/Checkout.php:250 -->
+- **Upsells with any method.** When a payment method has no one-click option, the upsell takes a quick second payment instead. <!-- src: app/Controllers/Checkout.php:258 -->
+- **Upsells on cash orders.** For cash on delivery and bank transfer orders, a yes simply adds the item to the same order. <!-- src: app/Controllers/Checkout.php:228 -->
+- **Downsells.** Offer something smaller to buyers who said no to the upsell. <!-- src: app/Flow.php:44 -->
+- **Never charged twice.** An upsell can't be taken twice on the same order, even if the buyer presses again. <!-- src: app/Controllers/Checkout.php:216 -->
+- **One receipt with everything.** When upsells follow the order form, the receipt waits about 4 minutes so it includes what the buyer added. <!-- src: app/Orders.php:241 -->
+- **See what sold where.** Each order marks which items were the bump, the upsell or the downsell. <!-- src: views/studio/orders/show.php:27 -->
+
+## Payment methods
+
+- **14 payment methods built in.** Take payments through 11 online payment services, cash on delivery, bank transfer and a test method, all included. <!-- src: packages/stripe/venturi.json:3 counted: 14 package folders with "type": "payment" in packages/ -->
+- **Stripe.** Buyers pay on Stripe's secure page by card or any method you turn on in Stripe, with one-click upsells for card payments and refunds from Studio. <!-- src: packages/stripe/venturi.json:9 -->
+- **PayPal.** Buyers pay with their PayPal account in 25 currencies, and you can refund from Studio. <!-- src: packages/paypal/venturi.json:9 counted: 25 currencies -->
+- **CHIP.** Malaysian buyers pay in ringgit with FPX online banking, a card or an e-wallet, with one-click upsells and refunds. <!-- src: packages/chip/venturi.json:11 -->
+- **Bayarcash.** Malaysian buyers pay in ringgit by FPX or a channel you pick, such as DuitNow, cards, e-wallets or pay later, from RM 1 to RM 30,000 per payment. <!-- src: packages/bayarcash/README.md:5 -->
+- **Mollie.** Buyers pay with the methods you switch on in Mollie, in 29 currencies, with refunds from Studio. <!-- src: packages/mollie/venturi.json:9 counted: 29 currencies -->
+- **Razorpay.** Buyers pay by UPI, card, netbanking or wallet in 113 currencies, with refunds from Studio. <!-- src: packages/razorpay/venturi.json:9 counted: 113 currencies -->
+- **Xendit.** Buyers in Indonesia, the Philippines, Thailand, Vietnam and Malaysia pay by card, bank transfer, e-wallet or QR in their own currency. <!-- src: packages/xendit/venturi.json:9 -->
+- **Paystack.** Buyers pay by card, bank transfer, USSD or mobile money in NGN, GHS, KES, ZAR, USD or XOF, with one-click upsells and refunds. <!-- src: packages/paystack/venturi.json:9 -->
+- **Flutterwave.** Buyers pay by card, mobile money or bank transfer in 18 currencies, with one-click upsells and refunds. <!-- src: packages/flutterwave/venturi.json:9 counted: 18 currencies -->
+- **Mercado Pago.** Buyers in Argentina, Brazil, Chile, Colombia, Mexico, Peru and Uruguay pay with a card, their Mercado Pago account or local methods, with refunds from Studio. <!-- src: packages/mercado-pago/venturi.json:9 -->
+- **Square.** Buyers pay by card or wallet on Square's page in USD, CAD, GBP, EUR, AUD or JPY, with refunds from Studio. <!-- src: packages/square/venturi.json:9 -->
+- **Cash on delivery.** Buyers pay the courier when the parcel arrives, and you mark the order paid when the money comes in. <!-- src: packages/cod/venturi.json:6 -->
+- **Bank transfer.** Buyers see your bank details, or a DuitNow, PIX, UPI or other QR code you add, and you mark the order paid when the money is in. <!-- src: packages/bank-transfer/venturi.json:6 -->
+- **Your own payment instructions.** Write what buyers read for cash on delivery and bank transfer, and it shows on the thank-you page and in the receipt. <!-- src: packages/bank-transfer/gateway.php:17 -->
+- **Test payments.** Try a whole funnel, upsells and refunds included, with a Pay and Decline page and no real money. <!-- src: packages/test-pay/venturi.json:6 -->
+- **Test mode switch.** Every online payment method has a Test mode switch, and several warn you when a test key and Test mode don't match. <!-- src: app/PackageForm.php:24 -->
+- **Only methods that work.** Buyers only see payment methods that are switched on, accept your store's currency and are fully set up. <!-- src: app/Packages.php:215 -->
+- **Payment names in the buyer's language.** Labels like "Card" and their short hints appear in the store's language. <!-- src: app/Publisher.php:110 -->
+- **Exact amount check.** An order is only marked paid when the payment service confirms exactly the right amount in the right currency, and anything else is flagged for you to check by hand. <!-- src: app/Orders.php:119 -->
+- **Signed confirmations.** Online payment methods check that a payment notice really came from the payment service before it counts. <!-- src: app/PaymentGateway.php:93 -->
+- **Setup help in Studio.** Each payment method shows its notification address to copy and a step-by-step setup guide. <!-- src: views/studio/payments/show.php:49 -->
+- **Clear warnings.** Studio tells you when buyers can't pay yet, or when only test payments are on. <!-- src: views/studio/payments/index.php:16 -->
+- **Safe removal.** A payment method can't be removed while orders are still waiting to be paid with it. <!-- src: app/Controllers/Packages.php:79 -->
+
+## Products and delivery
+
+- **Three kinds of product.** Sell things you ship, files to download, or services like coaching, classes and bookings. <!-- src: views/studio/products/form.php:44 -->
+- **Was price.** Show an old price crossed out next to the real one, and Studio makes sure it is higher. <!-- src: app/Controllers/Products.php:56 -->
+- **Stock counting.** Count stock if you want to, and the product sells out at zero. <!-- src: views/studio/products/form.php:75 -->
+- **Hide a product.** Switch a product off and it can't be bought until you switch it back on. <!-- src: views/studio/products/form.php:72 -->
+- **Sell files.** Sell a file up to 1 GB in any of 23 common types, such as PDF, ZIP, e-book, audio and video. <!-- src: app/Media.php:14 counted: 23 entries in Media::FILE_TYPES -->
+- **Safe download links.** Buyers get private download links that only work for paid orders and expire after 30 days. <!-- src: app/Orders.php:456 -->
+- **Description where it matters.** A short product description shows on the order form and in emails. <!-- src: views/studio/products/form.php:37 -->
+- **SKU.** Keep your own stock code on each shipped product. <!-- src: views/studio/products/form.php:50 -->
+- **Price changes go live.** Changing a price updates the live pages that sell it. <!-- src: app/Controllers/Products.php:91 -->
+- **Where it sells.** Each product lists the flows that sell it. <!-- src: views/studio/products/form.php:79 -->
+- **Add several quickly.** Save a product and start the next one with one button. <!-- src: views/studio/products/form.php:86 -->
+- **Delete safely.** Removing a product keeps its details on past orders. <!-- src: app/Controllers/Products.php:101 -->
+- **Product list at a glance.** See price, stock, how many sold and which products are hidden or sold out. <!-- src: views/studio/products/index.php:39 -->
+- **Delivery fee and free delivery.** Charge a flat delivery fee and give free delivery above an amount you choose, only on orders with something to ship. <!-- src: app/Checkout.php:159 -->
+
+## Orders and fulfilment
+
+- **Order lists that match your work.** Switch between All sales, To be paid, To send, Sent and Unfinished. <!-- src: app/Controllers/Orders.php:18 counted: 5 entries in Orders::VIEWS -->
+- **Find any order.** Search by order number, name, email, phone, tracking number or discount code, and filter by flow. <!-- src: app/Controllers/Orders.php:180 -->
+- **Spreadsheet export.** Download orders as a CSV file that opens cleanly in spreadsheets. <!-- src: app/Controllers/Orders.php:49 -->
+- **Order timeline.** See everything that happened to an order, step by step. <!-- src: views/studio/orders/show.php:34 -->
+- **Mark paid.** Mark cash on delivery and bank transfer orders as paid when the money arrives. <!-- src: app/Controllers/Orders.php:97 -->
+- **Mark sent with tracking.** Mark an order as sent with its tracking number, and undo it if you clicked too soon. <!-- src: app/Controllers/Orders.php:109 -->
+- **Copy the courier address.** Copy the buyer's name, address and phone in one click for your courier. <!-- src: views/studio/orders/show.php:173 -->
+- **Refunds from Studio.** Refund through the payment service when it supports it, or record a refund you made yourself. <!-- src: app/Orders.php:329 -->
+- **Stock comes back.** Cancelling or refunding an order puts its stock back. <!-- src: app/Orders.php:317 -->
+- **No accidental cancels.** An order with money paid on it can't be cancelled by mistake: Studio asks you to refund it instead. <!-- src: app/Controllers/Orders.php:117 -->
+- **Private notes.** Keep a note on any order that only your team sees. <!-- src: app/Controllers/Orders.php:149 -->
+- **Resend the receipt.** Send the receipt again, to a corrected email if the buyer made a typo. <!-- src: app/Controllers/Orders.php:161 -->
+- **Message buyers on WhatsApp.** Open a WhatsApp chat with the buyer and a ready message, including a friendly nudge for orders that didn't go through. <!-- src: views/studio/orders/show.php:25 -->
+- **Ad click on each order.** See whether an order came from a Meta, Google or TikTok ad click. <!-- src: views/studio/orders/show.php:187 -->
+- **Their other orders.** See the buyer's earlier orders from the same page. <!-- src: views/studio/orders/show.php:207 -->
+- **Payments on the order.** See each payment taken for the order, from the checkout and from upsells. <!-- src: views/studio/orders/show.php:132 -->
+- **Your own order numbers.** Each store counts its orders with its own numbers. <!-- src: app/Orders.php:40 -->
+- **Abandoned checkouts sorted.** Orders left at the payment page for two days are marked abandoned automatically. <!-- src: app/Core.php:61 -->
+- **Work waiting badge.** The Orders menu shows how many orders are waiting to be shipped or confirmed. <!-- src: views/layout/studio.php:73 -->
+
+## Contacts and leads
+
+- **Every buyer and lead in one list.** Each order and sign-up becomes a contact, matched by email or phone so the same person isn't listed twice. <!-- src: app/Orders.php:493 -->
+- **Buyers and not-yet buyers.** Filter contacts by Everyone, Bought or Not bought yet, by tag, or by search. <!-- src: app/Controllers/Contacts.php:15 -->
+- **Automatic tags.** Lead forms tag every sign-up as a lead, plus any tags you choose for that form. <!-- src: app/Controllers/Checkout.php:280 -->
+- **Contact history.** See what each person spent, how many orders they placed, when they last ordered and every form they filled in. <!-- src: views/studio/contacts/show.php:39 -->
+- **Edit contacts.** Change a contact's name, email, phone, tags and notes. <!-- src: app/Controllers/Contacts.php:77 -->
+- **Contacts export.** Download contacts as a spreadsheet, with a ready WhatsApp link for each one. <!-- src: app/Controllers/Contacts.php:40 -->
+- **Reach out fast.** Message a contact on WhatsApp or by email from their page. <!-- src: views/studio/contacts/show.php:33 -->
+- **Lead forms with phone.** Ask for a phone number on lead forms as well as a name and email, and make it optional or required. <!-- src: app/Blocks.php:357 -->
+- **Welcome email.** Send each new sign-up your own message (a guide link, a coupon) with their name filled in. <!-- src: app/Controllers/Checkout.php:287 -->
+- **Phone numbers that work.** Local numbers like 012-345 6789 are turned into full international numbers for WhatsApp and ad matching. <!-- src: app/Countries.php:296 -->
+
+## Ads tracking and attribution
+
+- **Ad clicks remembered.** Meta, TikTok and Google ad click ids are kept for 90 days, so a sale is matched to the ad even if the buyer comes back later. <!-- src: public/index.php:90 -->
+- **Campaign tags kept.** The first visit's campaign tags, referrer and landing page are kept for 90 days and sent with each order to your apps. <!-- src: public/index.php:80 -->
+- **See which ad sold.** Each order and contact shows its source, campaign and ad, also in the new-order email and the spreadsheet exports. <!-- src: views/studio/orders/show.php:186 -->
+- **Counted once.** Browser and server events share the same event id, so ad platforms count each lead and sale only once. <!-- src: public/assets/page.js:11 -->
+- **Meta Pixel.** Page views, offer views, checkout starts, leads and purchases go to Meta from every published page. <!-- src: packages/meta/module.php:6 -->
+- **Meta Conversions API.** Leads and sales are also sent straight from your server, so ad blockers, iPhones and closed tabs can't hide them. <!-- src: packages/meta/module.php:8 -->
+- **TikTok Pixel and Events API.** TikTok gets the same page views, leads and sales from the browser and from your server. <!-- src: packages/tiktok/module.php:2 -->
+- **Google Analytics.** Every visit, offer view, checkout start, lead and sale reaches Google Analytics with its value and items. <!-- src: packages/google/module.php:5 -->
+- **Google Ads conversions.** Each sale counts as a Google Ads conversion with its value, once per order number, and leads can count too. <!-- src: packages/google/module.php:7 -->
+- **Better matching, kept private.** The buyer's email and phone are hashed before they go to Meta, TikTok and Google, helping them match more sales to ad clicks. <!-- src: packages/meta/module.php:102 -->
+- **Upsells counted.** An upsell taken after the sale was already sent to Meta or TikTok is sent as a purchase of its own. <!-- src: packages/meta/module.php:69 -->
+- **Test before you spend.** Use a test event code and a "Send a test event" button to check your Meta or TikTok setup without touching real data. <!-- src: packages/meta/module.php:287 -->
+- **See what was sent.** A log shows the latest leads and sales sent from your server, and whether each arrived. <!-- src: packages/meta/module.php:272 -->
+- **Retries when platforms are down.** If an ad platform is busy or down, the event is tried again later instead of being lost. <!-- src: packages/meta/module.php:225 -->
+- **Ad settings per store.** Each store can have its own pixel, tag and conversion settings. <!-- src: packages/meta/venturi.json:7 -->
+- **No fake visits.** Editor previews never send tracking events. <!-- src: packages/meta/module.php:95 -->
+
+## Split tests and stats
+
+- **Split tests.** Test up to 4 versions of any page against each other. <!-- src: app/Controllers/Flows.php:243 -->
+- **Control the traffic.** Give each version its own share of visitors, or switch a version off. <!-- src: app/Controllers/Flows.php:257 -->
+- **Fair tests.** Each visitor keeps seeing the same version for 30 days. <!-- src: public/index.php:46 -->
+- **Clear results.** See each version's visitors, conversions and rate, with advice to wait for a few hundred visitors before choosing. <!-- src: views/studio/flows/show.php:214 -->
+- **Pick a winner.** End a test with one click: the winning version stays and gets every visitor. <!-- src: app/Controllers/Flows.php:280 -->
+- **Flow numbers.** See visitors, sales, conversion, revenue and revenue per visitor for each flow. <!-- src: views/studio/flows/show.php:53 -->
+- **Pick the period.** View a flow's numbers for 1, 7, 30 or 90 days. <!-- src: app/Controllers/Flows.php:45 -->
+- **Today page.** Start each day with sales, orders, visitors and conversion, compared with the period before. <!-- src: views/studio/today.php:61 -->
+- **Sales chart.** See the last 14 days of sales as a chart, with a table for screen readers. <!-- src: views/studio/today.php:70 -->
+- **Your time zone.** Days in every report follow your store's time zone. <!-- src: app/Stats.php:18 -->
+- **Real visitors only.** Unique visitors are counted per day, and bots and link previews are left out. <!-- src: public/index.php:97 -->
+- **Flows at a glance.** Every flow card shows its visitors, sales, revenue and conversion. <!-- src: views/studio/flows/index.php:39 -->
+- **Sales per discount code.** See how much each discount code brought in. <!-- src: packages/coupons/module.php:192 -->
+
+## Speed and publishing
+
+- **Ready-made pages.** Published pages are saved as finished HTML and sent without touching the database, so they load fast even on small hosting. <!-- src: public/index.php:12 -->
+- **Pictures sized for every screen.** Uploaded pictures are turned into WebP at three sizes, and each screen loads the size it needs, only when it scrolls into view. <!-- src: app/Media.php:12 -->
+- **Phone photos the right way up.** Photos taken sideways on a phone are turned upright. <!-- src: app/Media.php:43 -->
+- **Fonts from your own server.** The page font is loaded from your server, not from an outside font service. <!-- src: app/Publisher.php:152 -->
+- **Long browser caching.** Pictures, fonts, styles and scripts are kept by browsers for a year. <!-- src: public/.htaccess:13 -->
+- **Slow work in the background.** Emails, ad events, webhooks and publishing run in the background, so buyers never wait for them. <!-- src: views/studio/settings/system.php:33 -->
+- **Works without cron.** On hosting without scheduled tasks, Studio and checkout visits run waiting jobs now and then. <!-- src: app/Jobs.php:61 -->
+- **Updates reach live pages.** After a Venturi update with a new page design, every page is published again on its own. <!-- src: app/Core.php:34 -->
+- **Search engine basics.** Pages get a canonical address and description, and order forms and thank-you pages are hidden from search engines by default. <!-- src: app/Templates.php:83 -->
+- **Never half a page.** A page is written completely before it goes live, so a buyer never loads a broken one. <!-- src: app/Publisher.php:321 -->
+- **Your own domain or folder.** Run each store on its own domain or under a folder of your main site. <!-- src: app/Publisher.php:221 -->
+
+## Wording and languages
+
+- **7 languages.** Buyer pages, emails and messages come in English, Malay, Indonesian, Spanish, Portuguese, French and German. <!-- src: app/Lang.php:11 counted: 7 entries in Lang::NAMES -->
+- **Language per store.** Each store picks its own language. <!-- src: views/studio/settings/store.php:41 -->
+- **Your own words.** Change any phrase on order forms, upsells, thank-you pages and footers, and your words replace the translation. <!-- src: app/Lang.php:17 -->
+- **Easy wording page.** Search phrases, see how many you changed in each group, and reset to the original at any time. <!-- src: views/studio/settings/wording.php:16 -->
+- **Emails and messages too.** Reword receipt emails, the payment check page and your WhatsApp messages, with fill-ins for the name, order, store and total. <!-- src: app/Words.php:13 counted: 12 entries in Words::KEYS -->
+- **Translated chat greeting.** The WhatsApp button's first message is written in the store's language. <!-- src: packages/whatsapp/module.php:20 -->
+
+## Custom code
+
+- **Your own CSS.** Add CSS to every page, with a list of the classes and colour settings you can use. <!-- src: views/studio/settings/code.php:8 -->
+- **Code in the head and before the end.** Add code to the head of every live page and before the end of the body. <!-- src: views/studio/settings/code.php:24 -->
+- **Code for one page.** Add CSS, head code and end code to a single page. <!-- src: public/assets/editor.js:390 -->
+- **Custom code block.** Admins can drop their own HTML anywhere on a page, and scripts in it stay off in the editor preview. <!-- src: app/Blocks.php:318 -->
+- **Outside scripts allowed safely.** Addresses found in your code are allowed on your pages automatically, you can list more (wildcards included), or allow any secure address. <!-- src: app/Controllers/Settings.php:250 -->
+- **Live pages only.** Your code runs on live pages and not in the editor preview, so a broken script can't lock you out of editing. <!-- src: views/studio/settings/code.php:52 -->
+- **Anchors and classes.** Give any block an anchor for links and up to 8 CSS classes for your own styling. <!-- src: app/Blocks.php:164 -->
+- **Recolour with CSS.** Buttons follow the accent colour setting, so one line of CSS can recolour them. <!-- src: app/Theme.php:88 -->
+
+## Modules and packages
+
+- **Extra features when you want them.** Modules stay off until you need them, and a module that's off isn't even loaded, so it never slows a page. <!-- src: views/studio/modules/index.php:13 -->
+- **7 modules built in.** Discount codes, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included. <!-- src: packages/api/venturi.json:3 counted: 7 package folders with "type": "module" in packages/ -->
+- **Discount codes.** Make codes for a percent off, an amount off or free delivery. <!-- src: packages/coupons/module.php:18 -->
+- **Code limits.** Set a minimum order, how many times a code works and the day it ends in your time zone. <!-- src: packages/coupons/module.php:251 -->
+- **Make one up.** Let Venturi invent an easy-to-read code like SAVE20-K7QX. <!-- src: packages/coupons/module.php:408 -->
+- **Switch codes on and off.** Pause a code without deleting it, and buyers are told it isn't valid. <!-- src: packages/coupons/module.php:299 -->
+- **Codes where buyers can use them.** The discount codes page tells you which order forms ask for a code and which don't. <!-- src: packages/coupons/module.php:151 -->
+- **WhatsApp chat button.** Put a round WhatsApp button in a corner of your pages so buyers with a question can chat with you, with a first message already typed. <!-- src: packages/whatsapp/module.php:2 -->
+- **Button your way.** Choose the number, first message, a short label, the corner and which pages show it. <!-- src: packages/whatsapp/module.php:84 -->
+- **Light button.** The chat button needs no script, so pages stay fast. <!-- src: packages/whatsapp/module.php:6 -->
+- **Upload your own.** Upload a module or payment method as a zip; it is checked before anything is installed and starts switched off. <!-- src: views/studio/modules/index.php:50 -->
+- **Careful zip checks.** Uploads are checked for unsafe paths, links, file types, size, PHP errors and risky functions before they install. <!-- src: app/Packages.php:393 -->
+- **Updates keep settings.** Uploading a newer version keeps its saved settings. <!-- src: app/Packages.php:331 -->
+- **Crash guard.** A package that crashes PHP stays off until its files change, so one bad package can't take your site down. <!-- src: app/Packages.php:237 -->
+- **Settings per store.** Modules like ad tracking and discount codes keep separate settings for each store. <!-- src: views/studio/modules/show.php:28 -->
+- **Download as zip.** Download any module or payment method as a zip to back it up or move it. <!-- src: views/studio/modules/show.php:53 -->
+- **Make a payment method with AI.** Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use. <!-- src: app/Controllers/Payments.php:87 -->
+- **Three-step guide.** The AI page walks you through downloading the blueprint, copying the instructions and uploading the result. <!-- src: views/studio/payments/ai.php:13 -->
+- **Build your own modules.** A module can add blocks to the editor, background jobs, its own tables, Studio pages and code on your pages, all documented with every hook it can use. <!-- src: docs/MODULES.md:111 -->
+
+## Team and access
+
+- **Three roles.** Owners do everything, admins do everything but the team and code uploads, and staff see only orders and contacts. <!-- src: app/Auth.php:2 -->
+- **Staff start where they work.** Staff land straight on the orders list. <!-- src: app/Controllers/Home.php:17 -->
+- **Refunds by admins only.** Only owners and admins can refund money. <!-- src: app/routes.php:64 -->
+- **Add a teammate.** Add a person with a one-time password and copy their sign-in details in one click for a private message. <!-- src: views/studio/settings/team.php:10 -->
+- **Switch someone off.** Pause a person's access for a while, or remove them while keeping what they did in the log. <!-- src: views/studio/settings/team.php:40 -->
+- **Never locked out.** There must always be at least one active owner. <!-- src: app/Controllers/Settings.php:396 -->
+- **Who did what.** An activity log shows the latest changes made in Studio and who made them. <!-- src: views/studio/settings/system.php:60 -->
+- **Your account.** Change your name, email and password, and see what you did lately. <!-- src: views/studio/settings/account.php:9 -->
+- **Last seen.** The team list shows when each person last signed in. <!-- src: views/studio/settings/team.php:30 -->
+
+## Stores and Studio
+
+- **Several stores.** Run several stores from one install, each with its own currency, country, language and time zone. <!-- src: views/studio/settings/store.php:41 -->
+- **Switch stores fast.** Change stores from the menu at the top of Studio. <!-- src: views/layout/studio.php:50 -->
+- **Safe currency changes.** Studio stops a currency change that would mix up prices on existing products and orders. <!-- src: app/Controllers/Settings.php:77 -->
+- **Delete a store safely.** Deleting a store needs its name typed in and keeps its orders. <!-- src: app/Controllers/Settings.php:187 -->
+- **Search or jump.** Press Ctrl+K, Cmd+K or / to find pages, flows, products, orders and contacts, or jump to any part of Studio. <!-- src: public/assets/studio.js:273 -->
+- **Light and dark Studio.** Studio follows your device's light or dark setting, and you can switch it yourself. <!-- src: views/layout/studio.php:42 -->
+- **Works on your phone.** On a phone, Studio has a bottom menu for the main pages. <!-- src: views/layout/studio.php:110 -->
+- **First sale checklist.** A short checklist guides you to your first sale, and you can hide it when you are done. <!-- src: app/Controllers/Home.php:99 -->
+- **Unsaved change warnings.** Studio forms warn you before you leave with changes you didn't save. <!-- src: public/assets/studio.js:300 -->
+
+## Email
+
+- **Branded receipts.** Buyers get a receipt with your logo, your colour, the items, totals and their address. <!-- src: views/emails/receipt.php:27 -->
+- **How to pay in the receipt.** Cash on delivery and bank transfer buyers get the payment instructions in their receipt. <!-- src: views/emails/receipt.php:27 -->
+- **Downloads in the receipt.** Digital products arrive as download buttons in the receipt. <!-- src: views/emails/receipt.php:27 -->
+- **Replies come to you.** Buyers who reply to a receipt reach your store email. <!-- src: app/Orders.php:561 -->
+- **New order alerts.** Get an email for each new order, at your own address or another one, or switch them off. <!-- src: app/Orders.php:572 -->
+- **Send your way.** Send email through your server, through any SMTP service with STARTTLS or SSL, or write it to a log while testing. <!-- src: app/Mailer.php:30 -->
+- **Test email.** Send yourself a test email to check the setup. <!-- src: views/studio/settings/email.php:55 -->
+- **Emails never block a sale.** Emails are queued and sent in the background, and tried again if sending fails. <!-- src: app/Mailer.php:12 -->
+
+## Developer API and webhooks
+
+- **Developer API.** Let your own app read orders, contacts, products and stores, and mark orders as sent. <!-- src: packages/api/module.php:30 counted: 7 endpoints in ENDPOINTS -->
+- **Keys you control.** Make a key per app, shown only once and stored as a fingerprint, and revoke it at any moment. <!-- src: packages/api/module.php:5 -->
+- **Read-only by default.** A key can only read unless you turn on "Allow changes". <!-- src: packages/api/module.php:116 -->
+- **One store or all.** Limit a key to one store or let it see every store. <!-- src: packages/api/module.php:394 -->
+- **Fair use limit.** Each key can make 120 requests a minute, and every answer says how many are left. <!-- src: packages/api/module.php:25 -->
+- **Mark sent from your app.** Your app can mark an order as sent with a tracking number, just like Studio does. <!-- src: packages/api/module.php:214 -->
+- **Filters and pages.** Filter orders by status, number or date, search contacts, and page through long lists. <!-- src: packages/api/module.php:180 -->
+- **Works on picky hosts.** If a host drops the usual key header, the key can be sent in another header instead. <!-- src: packages/api/module.php:125 -->
+- **Webhooks.** Tell your other apps the moment there is a new order, a sale, an upsell, a status change, a refund, a new contact or a new lead. <!-- src: packages/webhooks/module.php:26 counted: 7 events in EVENTS -->
+- **Signed deliveries.** Each webhook is signed with its own secret, so your app can prove it came from your store. <!-- src: packages/webhooks/module.php:213 -->
+- **Retries.** A failed delivery is tried again, six tries over about 9 hours. <!-- src: packages/webhooks/module.php:481 -->
+- **Test and resend.** Send a test to check a webhook, and send any delivery again from the log. <!-- src: packages/webhooks/module.php:340 -->
+- **Delivery log.** See the last 25 deliveries and whether each arrived. <!-- src: packages/webhooks/module.php:407 -->
+- **Per store or every store.** Send a webhook for one store, or for every store including ones you add later. <!-- src: packages/webhooks/module.php:464 -->
+- **Pause a webhook.** Stop sending to an address without deleting it. <!-- src: packages/webhooks/module.php:327 -->
+
+## Security and privacy
+
+- **Secrets locked away.** Payment keys, saved cards, webhook secrets and the email password are encrypted, so a copied database is useless without your config file. <!-- src: app/Crypto.php:2 -->
+- **Sign-in protection.** Sign-in tries are limited per address and per email, and the answer takes the same time whether an account exists or not. <!-- src: app/Auth.php:41 -->
+- **Password change signs out others.** Changing your password signs you out on every other device. <!-- src: app/Auth.php:4 -->
+- **Forms can't be forged.** Every Studio form carries a secret token, so other sites can't act in your name. <!-- src: app/Router.php:80 -->
+- **Safe session cookies.** Studio cookies are hidden from scripts, sent only to your site and only over HTTPS when you use it. <!-- src: app/helpers.php:324 -->
+- **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose. <!-- src: app/Publisher.php:187 -->
+- **Studio can't be framed.** Studio pages can't be shown inside another site. <!-- src: app/helpers.php:287 -->
+- **Payments can't be faked.** A return from a payment page only counts for its own payment, and each payment service's answer is checked. <!-- src: app/Controllers/Checkout.php:387 -->
+- **Counted once.** Each sale is announced once, even if a payment service sends its notice several times. <!-- src: app/Orders.php:250 -->
+- **Spam stopped.** Order and lead forms carry hidden spam traps, and orders, discount codes, sign-ups and downloads are limited to a sensible number of tries. <!-- src: app/Controllers/Checkout.php:34 -->
+- **Safe spreadsheets.** Exported spreadsheets can't run hidden formulas. <!-- src: app/Controllers/Orders.php:74 -->
+- **Webhooks stay on the internet.** Webhooks refuse addresses inside a private network, even through DNS tricks. <!-- src: packages/webhooks/module.php:8 -->
+- **Secure outside calls.** Calls to payment services and ad platforms only go over HTTPS, with certificate checks and time limits. <!-- src: app/Http.php:22 -->
+- **Private folders blocked.** Code, data and storage folders can't be opened from the web. <!-- src: .htaccess:5 -->
+- **Hard-to-guess links.** Order pages and downloads use long random links. <!-- src: app/Orders.php:586 -->
+- **Visit counts without IP addresses.** The visit log keeps a random visitor id, not the visitor's IP address. <!-- src: public/index.php:97 -->
+- **No calling home.** Venturi doesn't send your data anywhere you didn't set up. <!-- src: README.md:17 -->
+- **Wrong API keys slowed down.** Too many tries with a wrong API key from one address are blocked for 10 minutes. <!-- src: packages/api/module.php:96 -->
+
+## Install, update and command line
+
+- **Browser installer.** Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file. <!-- src: app/Controllers/Install.php:2 -->
+- **Server check first.** The installer tells you what your server is missing before you start. <!-- src: app/Controllers/Install.php:121 -->
+- **Smart defaults.** The installer guesses your currency from your browser's language. <!-- src: app/Controllers/Install.php:155 -->
+- **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself. <!-- src: app/Controllers/Install.php:95 -->
+- **Apache or nginx.** Run on Apache with the included files, or on nginx with the example settings. <!-- src: README.md:78 -->
+- **Database updates on their own.** After an update, database changes run once when someone opens Studio. <!-- src: app/Core.php:20 -->
+- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip. <!-- src: venturi:122 counted: 8 commands in the help text -->
+- **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:33 -->
+- **Health page.** See if anything needs a look, waiting and failed jobs, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:11 -->
+- **Retry failed jobs.** Try failed background jobs again, or clear them, with one button. <!-- src: views/studio/settings/system.php:55 -->
+- **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day. <!-- src: app/Core.php:49 -->
+- **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download. <!-- src: tests/run.php:173 -->
+
+## Quality (tests)
+
+- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 22 T::section() calls -->
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish. <!-- src: tests/run.php:575 -->
+- **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:449 -->
+- **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background. <!-- src: tests/run.php:356 -->
+- **Translations complete.** Each language is checked for missing, empty or broken phrases. <!-- src: tests/run.php:297 -->
+- **Bad packages refused.** The checks prove that unsafe or broken package zips are turned away. <!-- src: tests/run.php:237 -->
+- **Guides match the code.** The checks make sure the module and payment blueprints only describe things that exist. <!-- src: tests/run.php:267 -->
+- **Security rules tested.** Page security policies, encryption and address handling are checked on every run. <!-- src: tests/run.php:343 -->

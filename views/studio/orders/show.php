@@ -21,7 +21,7 @@ $addrLines = array_values(array_filter([trim((string) ($a['line1'] ?? '')), trim
     trim(trim((string) ($a['postcode'] ?? '')) . ' ' . trim((string) ($a['city'] ?? ''))), trim((string) ($a['state'] ?? '')),
     ($a['country'] ?? '') !== '' ? Countries::name((string) $a['country']) : ''], fn($l) => $l !== ''));
 $courier = implode("\n", array_merge([$o['name']], $addrLines, $o['phone'] !== '' ? [$o['phone']] : []));
-$t = is_array($o['attribution']) ? $o['attribution'] : [];
+$t = \Venturi\Orders::sourceNames(is_array($o['attribution']) ? $o['attribution'] : []);
 $waText = Words::get($store, in_array($o['status'], ['pending', 'failed', 'abandoned'], true) ? 'whatsapp.unfinished' : 'whatsapp.order',
     ['name' => strtok($o['name'], ' ') ?: $o['name'], 'order' => $o['number'], 'store' => $store['name'], 'total' => money($o['total_minor'], $o['currency'])]);
 $kinds = ['main' => '', 'bump' => 'Bump', 'upsell' => 'Upsell', 'downsell' => 'Downsell'];

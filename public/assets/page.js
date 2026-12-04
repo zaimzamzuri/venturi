@@ -67,6 +67,15 @@
   });
   addEventListener('pageshow', () => $$('.busy').forEach(b => b.classList.remove('busy')));
 
+  // An empty or wrong field: the browser's message says what to fix, in the store's words.
+  const fieldMsg = { name: 'msgName', email: 'msgEmail', phone: 'msgPhone' };
+  document.addEventListener('invalid', e => {
+    const i = e.target, d = i.form && i.form.dataset;
+    const m = d && d[fieldMsg[i.name] || (i.hasAttribute('data-req') ? 'msgAddr' : '')];
+    if (m && !i.validity.customError) i.setCustomValidity(m);
+  }, true);
+  document.addEventListener('input', e => { if (e.target.validity && e.target.validity.customError) e.target.setCustomValidity(''); }, true);
+
   // The order form: live total, address fields only when needed, discount codes.
   function checkout(form) {
     const d = form.dataset;

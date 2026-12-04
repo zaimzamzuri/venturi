@@ -84,7 +84,7 @@ Amounts are whole numbers in the currency's smallest unit: `4990` is 49.90. Time
   page), `created_at`, `paid_at`, `updated_at`.
 - **Contact**: `id`, `store_id`, `name`, `email`, `phone`, `country`, `tags`, `orders` (how many),
   `spent`, `source`, `created_at`, `last_order_at`.
-- **Product**: `id`, `store_id`, `name`, `kind` (physical or digital), `price`, `compare_at`,
+- **Product**: `id`, `store_id`, `name`, `kind` (physical, digital or service), `price`, `compare_at`,
   `currency`, `price_text`, `sku`, `stock` (`null` means no limit), `active`, `image`,
   `description`, `weight_grams`, `created_at`, `updated_at`.
 - **Store**: `id`, `name`, `slug`, `currency`, `locale`, `country`, `timezone`, `url`,

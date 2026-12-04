@@ -449,7 +449,7 @@ final class Settings
             $checks[] = [$ext, $why, extension_loaded($ext), $ext === 'intl'];
         }
         $writable = [];
-        foreach (['storage/cache', 'storage/uploads', 'storage/logs', 'storage/tmp', 'storage/packages'] as $d) {
+        foreach (['storage/cache', 'storage/private', 'storage/logs', 'storage/tmp', 'storage/packages', 'storage/visits', 'public/media'] as $d) {
             $path = ROOT . '/' . $d;
             $writable[] = [$d, is_dir($path) ? is_writable($path) : is_writable(dirname($path))];
         }

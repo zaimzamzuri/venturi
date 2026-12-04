@@ -42,6 +42,7 @@ final class Checkout
             . ' data-cur="' . e($cur) . '" data-dec="' . $dec . '" data-sym="' . e(Money::symbol($cur)) . '" data-locale="' . e($store['locale'] ?: 'en') . '"'
             . ' data-msg-pay="' . $t('The payment didn\'t go through. Try again or pick another way to pay.') . '" data-msg-start="' . $t('Could not start the payment. Try again or pick another way to pay.') . '"'
             . ' data-msg-gone="' . $t('Sorry, this is sold out.') . '" data-msg-fields="' . $t('Please check the highlighted fields.') . '"'
+            . ' data-msg-name="' . $t('Enter your name.') . '" data-msg-email="' . $t('Enter a valid email.') . '" data-msg-phone="' . $t('Enter your phone number.') . '" data-msg-addr="' . $t('Enter your delivery address.') . '"'
             . ' data-msg-code="' . $t('That code isn\'t valid.') . '" data-msg-method="' . $t('Pick a way to pay.') . '"'
             . ' data-ship="' . (int) ($shipping['flat'] ?? 0) . '" data-free="' . (int) ($shipping['free_over'] ?? 0) . '" data-address="' . e($s['address']) . '">'
             . '<input type="hidden" name="v" value="' . (int) ($ctx['variant_id'] ?? 0) . '">';

@@ -16,7 +16,7 @@ $a = is_array($o['address'] ?? null) ? $o['address'] : [];
 $addr = implode(', ', array_filter([trim((string) ($a['line1'] ?? '')), trim((string) ($a['line2'] ?? '')), trim((string) ($a['postcode'] ?? '')) . ' ' . trim((string) ($a['city'] ?? '')),
     trim((string) ($a['state'] ?? '')), ($a['country'] ?? '') !== '' ? Countries::name((string) $a['country']) : ''], fn($l) => trim($l) !== ''));
 $status = Orders::STATUSES[$o['status']][0] ?? $o['status'];
-$attr = is_array($o['attribution'] ?? null) ? $o['attribution'] : [];
+$attr = \Venturi\Orders::sourceNames(is_array($o['attribution'] ?? null) ? $o['attribution'] : []);
 $source = trim(implode(' / ', array_filter([(string) ($attr['utm_source'] ?? ''), (string) ($attr['utm_campaign'] ?? '')])));
 ?>
 <p style="margin:0 0 20px;"><?= e($o['name'] ?: 'Someone') ?> ordered from <?= e($store['name']) ?>.
@@ -45,4 +45,4 @@ $source = trim(implode(' / ', array_filter([(string) ($attr['utm_source'] ?? '')
     <a href="<?= e(studio_url('orders/' . (int) $o['id'])) ?>" style="display:inline-block;padding:12px 20px;font:700 15px/1.2 <?= $font ?>;color:#ffffff;text-decoration:none;border-radius:10px;">Open the order</a>
   </td>
 </tr></table>
-<p style="margin:18px 0 0;font:13px/1.5 <?= $font ?>;color:#6b6e76;">Turn these emails off in Studio &gt; Settings &gt; Email.</p>
+<p style="margin:18px 0 0;font:13px/1.5 <?= $font ?>;color:#6b6e76;">Turn these emails off in Studio &gt; Settings &gt; Store.</p>

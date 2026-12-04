@@ -113,7 +113,7 @@ final class Blocks
                 ['k' => 'text', 't' => 'rich', 'l' => 'Text'],
                 ['k' => 'button', 't' => 'text', 'l' => 'Button text', 'p' => 'Send it to me'],
                 ['k' => 'note', 't' => 'text', 'l' => 'Small note under the button', 'p' => 'No spam. Leave any time.'],
-            ], 'only' => ['optin']],
+            ], 'only' => ['optin', 'landing', 'sales', 'page'], 'hint' => 'Phone, tags and the welcome email are in the step\'s settings.'],
             'accept' => ['Yes / No buttons', 'offer', 'Forms', [
                 ['k' => 'yes', 't' => 'text', 'l' => 'Yes button', 'p' => 'Yes, add it to my order'],
                 ['k' => 'no', 't' => 'text', 'l' => 'No link', 'p' => 'No thanks'],
@@ -302,7 +302,7 @@ final class Blocks
         $mins = max(1, (int) ($d['minutes'] ?? 15));
         $cells = '';
         foreach (['h' => 'hours', 'm' => 'min', 's' => 'sec'] as $k => $l) {
-            $cells .= '<span><b data-' . $k . '>00</b><small>' . $l . '</small></span>';
+            $cells .= '<span><b data-' . $k . '>00</b><small>' . e(Lang::t($l, $ctx)) . '</small></span>';
         }
         return '<div class="w countdown' . (!empty($d['sticky']) ? ' sticky' : '') . '" data-countdown data-mode="' . $mode . '" data-end="' . e($end) . '" data-minutes="' . $mins . '" data-key="' . (int) ($ctx['step']['id'] ?? 0) . '">'
             . '<span class="lbl">' . e($d['label'] ?? 'Offer ends in') . '</span><span class="cells">' . $cells . '</span></div>';
@@ -350,7 +350,8 @@ final class Blocks
         $phone = $s['phone'] ?? 'off';
         $action = site_path('_v/optin/' . (int) ($ctx['step']['id'] ?? 0));
         return '<div class="w text center">' . self::h2($d) . (($d['text'] ?? '') !== '' ? '<div class="prose">' . self::rich($d['text']) . '</div>' : '')
-            . '<form class="optin" method="post" action="' . e($action) . '" data-busy>'
+            . '<form class="optin" method="post" action="' . e($action) . '" data-busy data-msg-name="' . e(Lang::t('Enter your name.', $ctx)) . '" data-msg-email="' . e(Lang::t('Enter a valid email.', $ctx))
+            . '" data-msg-phone="' . e(Lang::t('Enter your phone number.', $ctx)) . '">'
             . '<input type="hidden" name="v" value="' . (int) ($ctx['variant_id'] ?? 0) . '">'
             . '<label class="f"><span>' . e(Lang::t('Name', $ctx)) . '</span><input name="name" autocomplete="name" required maxlength="120"></label>'
             . '<label class="f"><span>' . e(Lang::t('Email', $ctx)) . '</span><input name="email" type="email" autocomplete="email" required maxlength="190"></label>'

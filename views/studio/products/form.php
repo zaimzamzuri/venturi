@@ -46,7 +46,7 @@ $kind = $v('kind', $p['kind']);
         <?php endforeach; ?>
       </div>
       <div class="form-grid" data-when="kind=physical">
-        <div class="field"><label for="weight">Weight <span class="faint">(grams, optional)</span></label><input class="input num" id="weight" name="weight" inputmode="numeric" value="<?= e($v('weight', $p['weight_g'] ?? '')) ?>" placeholder="250"><span class="help">For shipping rates by weight.</span></div>
+        <div class="field"><label for="weight">Weight <span class="faint">(grams, optional)</span></label><input class="input num" id="weight" name="weight" inputmode="numeric" value="<?= e($v('weight', $p['weight_g'] ?? '')) ?>" placeholder="250"><span class="help">Goes to your other tools through the API. The delivery fee is set in Settings › Store.</span></div>
         <div class="field"><label for="sku">SKU <span class="faint">(optional)</span></label><input class="input mono" id="sku" name="sku" value="<?= e($v('sku', $p['sku'])) ?>" maxlength="64"></div>
       </div>
       <div class="stack tight" data-when="kind=digital">

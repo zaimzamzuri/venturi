@@ -382,6 +382,23 @@ final class Orders
         return $o ? self::view($o) : null;
     }
 
+    /** Campaign tags as the browser keeps them (short) and their usual names. */
+    public const SOURCE_KEYS = ['src' => 'utm_source', 'med' => 'utm_medium', 'cmp' => 'utm_campaign', 'cnt' => 'utm_content', 'trm' => 'utm_term', 'ref' => 'referrer', 'lp' => 'landing_page'];
+
+    /**
+     * Where a buyer came from, with the campaign tags also under their usual names (utm_source and
+     * so on). Ad click ids and every other key stay as they are.
+     */
+    public static function sourceNames(array $att): array
+    {
+        foreach (self::SOURCE_KEYS as $k => $name) {
+            if (($att[$k] ?? '') !== '' && ($att[$name] ?? '') === '') {
+                $att[$name] = (string) $att[$k];
+            }
+        }
+        return $att;
+    }
+
     /**
      * An order as webhooks and the developer API share it. Amounts are integers in the currency's
      * minor unit (cents: 4990 is 49.90), times are UTC in ISO 8601.
@@ -393,7 +410,7 @@ final class Orders
         }
         $att = (array) $o['attribution'];
         $src = [];
-        foreach (['src' => 'utm_source', 'med' => 'utm_medium', 'cmp' => 'utm_campaign', 'cnt' => 'utm_content', 'trm' => 'utm_term', 'ref' => 'referrer', 'lp' => 'landing_page'] as $k => $name) {
+        foreach (self::SOURCE_KEYS as $k => $name) {
             if (($att[$k] ?? '') !== '') {
                 $src[$name] = (string) $att[$k];
             }
