@@ -45,9 +45,9 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 426 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 430 automated checks, whole sales from start to finish."></picture></p>
 
-- A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache; the order form 0.51 ms).
+- A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
 - In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.01**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
@@ -62,6 +62,7 @@ A published page is a file Venturi wrote once, when you pressed Publish. Every v
 |:---|:---|:---|
 | Published sales page, time to first byte | 0.57 ms (median) | nginx and PHP-FPM, 500 requests over the loopback |
 | The same page on Apache | 0.66 ms | Apache and PHP-FPM, same test |
+| The same page on OpenLiteSpeed | 0.80 ms | OpenLiteSpeed 1.9.5 and LiteSpeed's PHP 8.4 (persistent connection off), same test |
 | Order form, time to first byte | 0.51 ms | nginx and PHP-FPM |
 | Database queries per visit | 0 | the database's own query counter, around 1,000 visits |
 | PHP files and memory per visit | 2 files, 2 MB | PHP's own counters (2 MB is its smallest step) |
@@ -70,7 +71,7 @@ A published page is a file Venturi wrote once, when you pressed Publish. Every v
 | Largest paint, layout shift | 1.38 s, 0.01 | Chrome trace, phone 412 px wide, Slow 4G, 4x slower CPU |
 | Lighthouse (mobile), sales page | 100, 100, 100 | accessibility, best practices, SEO |
 
-Measured on 4 December 2026 on a test box: Debian 13 (WSL) on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8. Your server will give other numbers. What stays the same: a visit to a published page reads a file and does no database work.
+Measured on 4 December 2026 (OpenLiteSpeed on 5 December) on a test box: Debian 13 (WSL) on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8. Your server will give other numbers. What stays the same: a visit to a published page reads a file and does no database work.
 
 </details>
 
@@ -132,7 +133,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **7 buyer languages**: English, Malay, Indonesian, Spanish, Portuguese, French and German, with every word yours to reword per store.
 - **Your look**: 7 accent colours or your own, 6 page backgrounds or your own light colour, 4 fonts, 4 corner styles, 4 section styles, and dark pages.
 - **Split tests** of up to 4 versions of any page, with visitors and sales for each.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **426** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **430** automated checks.
 
 <table>
 <tr>
@@ -585,7 +586,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Server check first.** The installer tells you what your server is missing before you start.
 - **Smart defaults.** The installer guesses your currency from your browser's language.
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself.
-- **Apache or nginx.** Run on Apache with the included files, or on nginx with the example settings.
+- **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README.
 - **Database updates on their own.** After an update, database changes run once when someone opens Studio.
 - **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip.
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.
@@ -654,7 +655,7 @@ Yes. Venturi is free software under the AGPL-3.0: use it, change it, and run it 
 <details>
 <summary><b>What do I need to run it?</b></summary>
 
-PHP 8.3 or newer, MySQL 8.0 or MariaDB 10.6 or newer, Apache or nginx, and a cron line. No Node, no Redis, no queue server and no build step, so ordinary shared hosting will do.
+PHP 8.3 or newer, MySQL 8.0 or MariaDB 10.6 or newer, Apache, nginx or OpenLiteSpeed, and a cron line. No Node, no Redis, no queue server and no build step, so ordinary shared hosting will do.
 
 </details>
 
@@ -689,7 +690,7 @@ No. Venturi doesn't call home. It only talks to the payment services and modules
 <details>
 <summary><b>Do I need a cache plugin or a CDN?</b></summary>
 
-No cache plugin: Publish already turns each page into a ready-made file, the order form included, so a visit costs 0 database queries. A CDN works well: pictures, scripts and fonts are sent with a one-year cache header, so the CDN keeps them. Pages themselves go out uncached on purpose, so every visit can keep the ad click (fbclid, ttclid, UTM tags) and be counted; they answer from your server in under a millisecond anyway. Behind Cloudflare or a load balancer, turn on `TRUST_PROXY` (see [Install](#install)).
+No cache plugin: Publish already turns each page into a ready-made file, the order form included, so a visit costs 0 database queries. On LiteSpeed servers, LSCache has nothing to add for the same reason. A CDN works well: pictures, scripts and fonts are sent with a one-year cache header, so the CDN keeps them. Pages themselves go out uncached on purpose, so every visit can keep the ad click (fbclid, ttclid, UTM tags) and be counted; they answer from your server in under a millisecond anyway. Behind Cloudflare or a load balancer, turn on `TRUST_PROXY` (see [Install](#install)).
 
 </details>
 
@@ -703,7 +704,7 @@ No cache plugin: Publish already turns each page into a ready-made file, the ord
 
 - PHP 8.3 or newer with `pdo_mysql`, `curl`, `openssl`, `sodium` and `mbstring`. `gd` (resized WebP pictures) and `zip` (uploading packages) are recommended.
 - MySQL 8.0 or newer, or MariaDB 10.6 or newer (the job queue uses `SKIP LOCKED`).
-- Apache (the `.htaccess` files are included) or nginx.
+- Apache (the `.htaccess` files are included), nginx or OpenLiteSpeed.
 - A cron job, or another way to run the background worker (below).
 
 **Steps**
@@ -756,6 +757,33 @@ server {
 
 On a port other than 80 or 443, also set the address in `config.php`, for example `define('APP_URL', 'http://shop.example.com:8080');`. Debian's and Ubuntu's nginx don't pass the port on to PHP.
 
+**On OpenLiteSpeed**, turn on *Rewrite* and *Auto Load from .htaccess* in the virtual host (most OpenLiteSpeed panels already do). Venturi then works with the web root at `public/` or at the Venturi folder: the private folders stay blocked, as on Apache. Two more settings, tested with OpenLiteSpeed 1.9.5 and LiteSpeed's PHP 8.4:
+
+- In *Server Configuration > External App > lsphp*, set *Persistent Connection* to *No* (`persistConn 0`). With it on, OpenLiteSpeed 1.9.5 left some PHP requests unanswered on our test box once about 10 visitors arrived together, even for a one-line PHP file. With it off, every request was answered, and a published page answered in 0.80 ms (about 0.2 ms more than with it on).
+- OpenLiteSpeed reads only the rewrite rules from `.htaccess`, so give pictures, fonts, styles and scripts their one-year cache header in the virtual host's settings (`vhconf.conf`, with the web root at `public/`):
+
+  ```
+  context /assets/ {
+    location                $DOC_ROOT/assets/
+    allowBrowse             1
+    enableExpires           0
+    extraHeaders            <<<END_extraHeaders
+  set Cache-Control "public, max-age=31536000, immutable"
+  set X-Content-Type-Options nosniff
+    END_extraHeaders
+  }
+
+  context /media/ {
+    location                $DOC_ROOT/media/
+    allowBrowse             1
+    enableExpires           0
+    extraHeaders            <<<END_extraHeaders
+  set Cache-Control "public, max-age=31536000, immutable"
+  set X-Content-Type-Options nosniff
+    END_extraHeaders
+  }
+  ```
+
 **Behind Cloudflare, another CDN or a load balancer,** add `define('TRUST_PROXY', true);` to `config.php`. Venturi then takes the buyer's real address and https from the proxy's headers (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`), so Meta and TikTok can match buyers by their real address and the limits against abuse (such as 40 checkout tries per address in 10 minutes) count each buyer on their own instead of everyone behind one proxy address. Only turn it on when every visitor reaches your server through the proxy: otherwise anyone could send a made-up address. Pictures, scripts and fonts already carry a one-year cache header for the CDN to keep; leave pages uncached, so each visit keeps its ad click and gets counted.
 
 **Keep `config.php` private and backed up.** Its `APP_KEY` unlocks the payment keys Venturi stores: a copy of the database is useless without it.
@@ -784,7 +812,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules and publishing, in an empty database of its own: 426 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules and publishing, in an empty database of its own: 430 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

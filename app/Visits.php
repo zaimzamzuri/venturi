@@ -30,18 +30,35 @@ final class Visits
             $lines = stream_get_contents($fh);
             flock($fh, LOCK_UN);
             fclose($fh);
-            self::count((string) $lines);
-            @unlink($work);
-            $done++;
+            $done += self::countFile($work, (string) $lines);
         }
         // Leftovers of a run that stopped half-way.
         foreach (glob($dir . '/*.work') ?: [] as $stale) {
             if (filemtime($stale) < time() - 600) {
-                self::count((string) file_get_contents($stale));
-                @unlink($stale);
+                self::countFile($stale, (string) file_get_contents($stale));
             }
         }
         return $done;
+    }
+
+    /**
+     * Count one file's views all at once or not at all, then remove the file. If counting fails (the database is
+     * away), nothing is half-counted and the file is tried again later; after a day of failures it is set aside as
+     * .failed, so it can't hold the others up.
+     */
+    private static function countFile(string $file, string $lines): int
+    {
+        try {
+            Db::tx(fn() => self::count($lines));
+            @unlink($file);
+            return 1;
+        } catch (\Throwable $e) {
+            Log::error($e);
+            if (@filemtime($file) < time() - 86400) {
+                @rename($file, $file . '.failed');
+            }
+            return 0;
+        }
     }
 
     private static function count(string $lines): void
@@ -79,8 +96,10 @@ final class Visits
                 $rows = [];
                 $params = [];
                 foreach ($chunk as $vid) {
+                    // An id of digits only ("5829301746628301", about 1 visitor in 2,000) came back from the
+                    // array keys as a number: make it text again.
                     $rows[] = '(?, ?, ?)';
-                    array_push($params, $day, (int) $variant, hex2bin($vid));
+                    array_push($params, $day, (int) $variant, hex2bin((string) $vid));
                 }
                 $new += Db::run('INSERT IGNORE INTO visit_seen (day, variant_id, visitor) VALUES ' . implode(',', $rows), $params)->rowCount();
             }

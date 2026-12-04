@@ -717,6 +717,26 @@ PHP);
         T::same('a flow taken offline leaves', [Publisher::store($sid), count(glob(STORAGE . "/cache/pages/$sid/*.html") ?: [])], [0, 0]);
     });
 
+    T::section('Visit counts', function () use (&$W) {
+        $step = (int) $W['sales']['id'];
+        $variant = (int) Db::value('SELECT id FROM variants WHERE step_id = ? ORDER BY id LIMIT 1', [$step]);
+        $day = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur')))->format('Y-m-d');
+        @mkdir(STORAGE . '/visits', 0775, true);
+        $t = time();
+        // An id of digits only becomes a number as an array key; it once stopped the whole count.
+        file_put_contents(STORAGE . '/visits/' . gmdate('YmdH') . '.log', "$t\t$step\t$variant\t5829301746628301\t1\n"
+            . "$t\t$step\t$variant\ta1b2c3d4e5f60718\t1\n$t\t$step\t$variant\t5829301746628301\t0\nnot a visit\n");
+        $stats = fn() => Db::one('SELECT views, uniques FROM stats_daily WHERE variant_id = ? AND day = ?', [$variant, $day]) ?: [];
+        $before = $stats() + ['views' => 0, 'uniques' => 0];
+        T::same('the hour\'s views are counted', Venturi\Visits::aggregate(), 1);
+        $after = $stats();
+        T::same('... views and unique visitors, an id of digits only included',
+            [(int) $after['views'] - (int) $before['views'], (int) $after['uniques'] - (int) $before['uniques']], [3, 2]);
+        T::same('... and the file is gone, nothing left half-counted', glob(STORAGE . '/visits/*') ?: [], []);
+        Venturi\Visits::aggregate();
+        T::same('counting again adds nothing', $stats(), $after);
+    });
+
     T::section('Settings and wording', function () use (&$W) {
         Settings::set('t.plain', 'hello');
         Settings::set('t.secret', 'pw-123', true);

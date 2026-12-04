@@ -107,8 +107,15 @@ if (($method === 'GET' || $method === 'HEAD') && is_file($root . '/storage/cache
             if (!empty($page['noindex'])) {
                 header('X-Robots-Tag: noindex');
             }
-            if ($method === 'GET') {
-                readfile($root . '/storage/cache/pages/' . $chosen['file']);
+            // The page's size, sent up front. Without one, OpenLiteSpeed 1.9.5 stalled kept-alive connections on PHP
+            // answers over about 8 KB once a few visitors came together. Not when PHP compresses (the size would be wrong).
+            // Size and page come from one open file: a Publish swapping the file in between can't make them differ.
+            $fh = fopen($root . '/storage/cache/pages/' . $chosen['file'], 'rb');
+            if ($fh && !ini_get('zlib.output_compression') && !array_diff(ob_list_handlers(), ['default output handler'])) {
+                header('Content-Length: ' . fstat($fh)['size']);
+            }
+            if ($fh && $method === 'GET') {
+                fpassthru($fh);
             }
             exit;
         }

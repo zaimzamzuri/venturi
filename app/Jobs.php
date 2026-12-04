@@ -57,7 +57,10 @@ final class Jobs
         return $ran;
     }
 
-    /** After the response is sent (PHP-FPM), run a few jobs, at most once per 20 s for the whole site. */
+    /**
+     * After the response is sent, run a few jobs, at most once per 20 s for the whole site. PHP-FPM and LiteSpeed's
+     * PHP (lsphp) can hand the visitor their page first; elsewhere (mod_php, CGI) the cron line does this work best.
+     */
     public static function afterResponse(): void
     {
         if (!INSTALLED || PHP_SAPI === 'cli') {
@@ -69,8 +72,12 @@ final class Jobs
         }
         @touch($lock);
         register_shutdown_function(function () {
+            // Hand the visitor their page before the jobs start. LiteSpeed has its own name for this, and without it
+            // the visitor would wait for every email, ad event and webhook (measured: 2 s of jobs, 2 s of waiting).
             if (function_exists('fastcgi_finish_request')) {
                 fastcgi_finish_request();
+            } elseif (function_exists('litespeed_finish_request')) {
+                litespeed_finish_request();
             }
             try {
                 Visits::aggregate(2);

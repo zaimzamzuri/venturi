@@ -3,6 +3,20 @@
 
 declare(strict_types=1);
 
+// Every answer goes out with its size (Content-Length), held until it is complete. Without one, OpenLiteSpeed 1.9.5
+// stalled kept-alive connections on PHP answers over about 8 KB once a few visitors came together. Answers over 2 MB
+// (exports) still go out in pieces without a size, so memory stays small; downloads send their own size.
+if (!ini_get('zlib.output_compression') && !array_diff(ob_list_handlers(), ['default output handler'])) {
+    ob_start(static function (string $out, int $phase): string {
+        if (($phase & PHP_OUTPUT_HANDLER_START) && ($phase & PHP_OUTPUT_HANDLER_FINAL) && !($phase & PHP_OUTPUT_HANDLER_CLEAN)
+            && !headers_sent() && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD'
+            && !in_array(http_response_code(), [204, 304], true) && !preg_grep('/^content-length:/i', headers_list())) {
+            header('Content-Length: ' . strlen($out));
+        }
+        return $out;
+    }, 2 << 20);
+}
+
 require __DIR__ . '/boot.php';
 
 use Venturi\Router;

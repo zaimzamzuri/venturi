@@ -347,7 +347,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Server check first.** The installer tells you what your server is missing before you start. <!-- src: app/Controllers/Install.php:121 -->
 - **Smart defaults.** The installer guesses your currency from your browser's language. <!-- src: app/Controllers/Install.php:155 -->
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself. <!-- src: app/Controllers/Install.php:95 -->
-- **Apache or nginx.** Run on Apache with the included files, or on nginx with the example settings. <!-- src: README.md:78 -->
+- **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README. <!-- src: README.md:78 -->
 - **Database updates on their own.** After an update, database changes run once when someone opens Studio. <!-- src: app/Core.php:20 -->
 - **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip. <!-- src: venturi:122 counted: 8 commands in the help text -->
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:33 -->
