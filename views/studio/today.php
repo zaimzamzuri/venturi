@@ -21,8 +21,7 @@ $delta = function ($a, $b) use ($vs) {
     $cls = $c >= 0 ? 'up' : 'down';
     return '<span class="' . $cls . '">' . ($c >= 0 ? '▲ ' : '▼ ') . e(number_format(abs($c) * 100, abs($c) < 0.1 ? 1 : 0)) . '%</span> vs ' . e($vs);
 };
-$statusPill = ['paid' => ['ok', 'Paid'], 'awaiting' => ['warn', 'Awaiting payment'], 'fulfilled' => ['info', 'Fulfilled'], 'cancelled' => ['plain', 'Cancelled'],
-    'refunded' => ['plain', 'Refunded'], 'abandoned' => ['plain', 'Abandoned'], 'failed' => ['bad', 'Failed'], 'pending' => ['plain', 'At payment']];
+$statusPill = array_map(fn($s) => [$s[1], $s[0]], \Venturi\Orders::STATUSES);
 $maxDay = max(1, ...array_column($days, 'sales'));
 $anySales = array_sum(array_column($days, 'sales')) > 0;
 ?>
@@ -76,7 +75,7 @@ $anySales = array_sum(array_column($days, 'sales')) > 0;
         <div class="bars" role="img" aria-label="Sales per day for the last 14 days">
           <?php foreach ($days as $d => $v): $hgt = $v['sales'] > 0 ? max(3, round($v['sales'] / $maxDay * 100, 1)) : 0; $dt = new DateTimeImmutable($d); ?>
             <div class="bar<?= $d === array_key_last($days) ? ' today' : '' ?>" tabindex="0" data-tip="<?= e($dt->format('D j M') . ' · ' . money($v['sales'], $cur) . ' · ' . $v['orders'] . ' order' . ($v['orders'] === 1 ? '' : 's')) ?>">
-              <i style="height:<?= $hgt ?>%"></i><span><?= e($dt->format('j')) ?></span>
+              <i style="--h:<?= $hgt / 100 ?>"></i><span><?= e($dt->format('j')) ?></span>
             </div>
           <?php endforeach; ?>
         </div>
@@ -85,7 +84,7 @@ $anySales = array_sum(array_column($days, 'sales')) > 0;
     </div>
   </section>
 
-  <section class="card" aria-labelledby="flows-h">
+  <section class="card flows-card" aria-labelledby="flows-h">
     <div class="card-head"><div><h2 id="flows-h">Your flows</h2><p class="sub">Visitors at each step, <?= e($label) ?>.</p></div><a class="btn ghost sm" href="<?= e(studio_url('flows')) ?>">All</a></div>
     <?php if (!$flows): ?>
       <div class="empty compact">
@@ -98,7 +97,7 @@ $anySales = array_sum(array_column($days, 'sales')) > 0;
         <?php foreach ($flows as $f):
           $steps = $flowSteps[$f['id']] ?? [];
           $counts = array_map(fn($s) => (int) ($flowStats[$f['id']][$s['id']]['uniques'] ?? 0), $steps);
-          $conv = array_sum(array_map(fn($s) => (int) ($flowStats[$f['id']][$s['id']]['conversions'] ?? 0), $steps)); ?>
+          $conv = (int) ($flowSales[$f['id']] ?? 0); ?>
           <a class="r flow-row" href="<?= e(studio_url('flows/' . $f['id'])) ?>">
             <div class="mini"><?= render('partials/stream', ['counts' => $counts ?: [0, 0], 'w' => 160, 'h' => 44]) ?></div>
             <div class="grow"><div class="title"><?= e($f['name']) ?></div>

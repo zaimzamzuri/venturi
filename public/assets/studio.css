@@ -517,7 +517,7 @@ pre.code { margin: 0; padding: 16px; border-radius: var(--r-2); background: #0f1
 .bars { height: 240px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; padding-top: 18px;
   background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 25%) 0 0 / 100% calc(100% - 22px) no-repeat; }
 .bar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; outline-offset: 4px; }
-.bar i { width: min(100%, 28px); min-height: 0; background: color-mix(in srgb, var(--coral) 62%, var(--surface)); border-radius: 4px 4px 1px 1px; transition: background .15s; }
+.bar i { width: min(100%, 28px); flex: none; height: calc((100% - 22px) * var(--h, 0)); background: color-mix(in srgb, var(--coral) 62%, var(--surface)); border-radius: 4px 4px 1px 1px; transition: background .15s; }
 .bar.today i, .bar:hover i, .bar:focus-visible i { background: var(--coral); }
 .bar span { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; line-height: 1; height: 16px; }
 .empty.compact { padding: 26px 22px 28px; gap: 12px; }
@@ -525,7 +525,17 @@ pre.code { margin: 0; padding: 16px; border-radius: var(--r-2); background: #0f1
 .flow-row { align-items: center; gap: 14px; }
 .flow-row .mini { width: 92px; height: 34px; flex: none; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
 .flow-row .mini svg { width: 100%; height: 100%; }
-.flow-row .sub { display: flex; gap: 8px; align-items: center; margin-top: 3px; }
+.rows .flow-row .title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.rows .flow-row .sub { display: flex; gap: 8px; align-items: center; margin-top: 3px; overflow: visible; }
+.rows .flow-row .sub > * { flex: none; }
+/* In a narrow card (Today, beside the chart) the little stream moves under the name, full width. */
+.flows-card { container-type: inline-size; }
+@container (max-width: 460px) {
+  .rows > .flow-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; row-gap: 10px; }
+  .flow-row .grow { grid-row: 1; grid-column: 1; }
+  .flow-row .nums { grid-row: 1; }
+  .flow-row .mini { grid-row: 2; grid-column: 1 / -1; width: 100%; height: 36px; }
+}
 .flow-row .nums { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; min-width: 48px; }
 .flow-row .nums b { font-variant-numeric: tabular-nums; font-weight: 680; }
 .flow-row .nums span { font-size: 11.5px; color: var(--muted); }

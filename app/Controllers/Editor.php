@@ -104,6 +104,8 @@ final class Editor
         [$html, $csp] = Publisher::html(json_col($v['doc']), $ctx);
         if (input('thumb')) {
             $html = str_replace('</head>', '<style>html,body{overflow:hidden}*{animation:none!important}</style></head>', $html);
+            // Thumbnails show what a new visitor sees: a per-visitor countdown at its full time.
+            $html = str_replace('data-countdown data-mode', 'data-countdown data-on="1" data-mode', $html);
         }
         header('Content-Type: text/html; charset=utf-8');
         header('Cache-Control: no-store');

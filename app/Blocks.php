@@ -301,8 +301,9 @@ final class Blocks
         }
         $mins = max(1, (int) ($d['minutes'] ?? 15));
         $cells = '';
+        $start = $mode === 'visitor' ? ['h' => intdiv($mins, 60), 'm' => $mins % 60, 's' => 0] : ['h' => 0, 'm' => 0, 's' => 0];
         foreach (['h' => 'hours', 'm' => 'min', 's' => 'sec'] as $k => $l) {
-            $cells .= '<span><b data-' . $k . '>00</b><small>' . e(Lang::t($l, $ctx)) . '</small></span>';
+            $cells .= '<span><b data-' . $k . '>' . sprintf('%02d', $start[$k]) . '</b><small>' . e(Lang::t($l, $ctx)) . '</small></span>';
         }
         return '<div class="w countdown' . (!empty($d['sticky']) ? ' sticky' : '') . '" data-countdown data-mode="' . $mode . '" data-end="' . e($end) . '" data-minutes="' . $mins . '" data-key="' . (int) ($ctx['step']['id'] ?? 0) . '">'
             . '<span class="lbl">' . e($d['label'] ?? 'Offer ends in') . '</span><span class="cells">' . $cells . '</span></div>';

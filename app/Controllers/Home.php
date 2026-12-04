@@ -27,8 +27,12 @@ final class Home
         $flows = Db::all("SELECT f.*, (SELECT COUNT(*) FROM steps s WHERE s.flow_id = f.id AND s.deleted_at IS NULL) steps
                           FROM flows f WHERE f.store_id = ? AND f.deleted_at IS NULL ORDER BY f.status = 'live' DESC, f.updated_at DESC LIMIT 4", [$sid]);
         $flowStats = [];
+        $flowSales = [];
+        [$from, $to] = Stats::bounds($store, $range);
         foreach ($flows as $f) {
             $flowStats[$f['id']] = Stats::flow($store, (int) $f['id'], $range);
+            $flowSales[$f['id']] = (int) Db::value('SELECT COUNT(*) FROM orders WHERE flow_id = ? AND status IN ' . Stats::SOLD . ' AND created_at >= ? AND created_at < ?',
+                [$f['id'], $from, $to]);
         }
         studio_page('studio/today', [
             'title' => 'Today', 'nav' => 'today', 'store' => $store, 'range' => $range,
@@ -36,6 +40,7 @@ final class Home
             'days' => Stats::salesByDay($store, 14),
             'flows' => $flows,
             'flowStats' => $flowStats,
+            'flowSales' => $flowSales,
             'flowSteps' => self::stepsOf(array_column($flows, 'id')),
             'orders' => Db::all('SELECT * FROM orders WHERE store_id = ? AND status <> ? ORDER BY id DESC LIMIT 6', [$sid, 'pending']),
             'setup' => $setup,
