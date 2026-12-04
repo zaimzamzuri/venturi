@@ -109,6 +109,22 @@
   },
   {
    "@type": "Question",
+   "name": "How does it compare with WordPress and WooCommerce?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "We set up a stock WordPress 7.1.5 and WooCommerce 11.3.1 shop on the same test server, with the same product and picture. Its product page answered in 122 ms and its checkout in 98 ms; Venturi's sales page and order form answered in 0.6 ms each, with 0 database queries against 100 and 87. On a slow phone, the checkout's main content showed after 10.4 s against 1.2 s. A page cache brings the WordPress product page down to 0.25 ms, but it can't cache the checkout. Lab numbers from one machine; the method is in docs/BENCHMARK.md on GitHub."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Do I need a cache plugin or a CDN?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No cache plugin: Publish already makes every page a ready-made file, the order form included, so a visit needs no database. A CDN works well: pictures, scripts and fonts carry a one-year cache header, so the CDN keeps them, while pages stay uncached on purpose so each visit keeps its ad click and gets counted. Behind Cloudflare or a load balancer, turn on TRUST_PROXY in config.php so Venturi sees each buyer's real address."
+   }
+  },
+  {
+   "@type": "Question",
    "name": "Do I need to know code?",
    "acceptedAnswer": {
     "@type": "Answer",
@@ -317,6 +333,9 @@ section.alt{background:var(--bg2)}
 .multi h4{margin:0 0 4px;font-size:15px;font-weight:650}
 .multi p{font-size:13px;color:var(--ink3);margin:0 0 6px}
 @media (max-width:800px){.multi{grid-template-columns:1fr}}
+.vs-h{margin:26px 0 12px;padding-top:16px;border-top:1px solid var(--line);font:650 12.5px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink2)}
+.legend+.vs-h{margin-top:8px;padding-top:0;border-top:0}
+.tv caption{caption-side:top;text-align:left;font-weight:650;color:var(--ink);padding:14px 0 6px}
 
 /* Stat tiles */
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden}
@@ -636,10 +655,57 @@ footer .own-more span{opacity:1;color:var(--ink2)}
   <div class="w">
     <div class="kicker">03 <span>Compare</span></div>
     <div class="sec-head">
-      <h2 id="compare-h">Next to the rest of the web.</h2>
-      <p>The HTTP Archive measures millions of websites every year. Here is the typical phone home page from its 2025 Web Almanac, next to Venturi's demo sales page.</p>
+      <h2 id="compare-h">Next to WordPress, and the rest of the web.</h2>
+      <p>We set up a stock WordPress + WooCommerce shop on the same test server, with the same product and picture, and measured both the same way. Then the HTTP Archive's 2025 figures for the web at large.</p>
     </div>
-    <div class="card">
+    <div class="card" id="vs-wp">
+      <h3>Same server, same product: Venturi and a WordPress + WooCommerce shop</h3>
+      <p class="sub">WordPress 7.1.5, WooCommerce 11.3.1 and the default theme, as they come: no cache plugin. Each panel has its own scale.</p>
+      <ul class="legend"><li><i style="background:var(--s1)"></i>WordPress + WooCommerce</li><li><i style="background:var(--s2)"></i>Venturi</li></ul>
+      <p class="vs-h">On your server</p>
+      <div class="multi">
+        <div><h4>Time to answer</h4><p>Milliseconds, median of 500. Shorter is faster.</p><div class="chart" id="c-v1"></div></div>
+        <div><h4>Visitors answered each second</h4><p>10 at once. Longer is better.</p><div class="chart" id="c-v2"></div></div>
+        <div><h4>Database queries</h4><p>For each visit</p><div class="chart" id="c-v3"></div></div>
+      </div>
+      <p class="vs-h">On the buyer's phone</p>
+      <div class="multi">
+        <div><h4>Download</h4><p>Kilobytes on a first visit</p><div class="chart" id="c-v4"></div></div>
+        <div><h4>Files</h4><p>Fetched on a first visit</p><div class="chart" id="c-v5"></div></div>
+        <div><h4>Main content shows</h4><p>Seconds, Slow 4G, processor slowed 4 times. Good is 2.5 s.</p><div class="chart" id="c-v6"></div></div>
+      </div>
+      <details class="tv"><summary>Show the numbers</summary>
+        <table><caption>The page your ad opens</caption><thead><tr><th>Measure</th><th class="r">Venturi sales page</th><th class="r">WordPress product page</th></tr></thead><tbody>
+          <tr><td>Time to answer, median of 500</td><td class="r">0.6 ms</td><td class="r">122 ms</td></tr>
+          <tr><td>Visitors answered each second, 10 at once</td><td class="r">6,126</td><td class="r">33</td></tr>
+          <tr><td>Database queries for each visit</td><td class="r">0</td><td class="r">100</td></tr>
+          <tr><td>Memory for each visit</td><td class="r">0.38 MB</td><td class="r">13 MB</td></tr>
+          <tr><td>PHP files loaded for each visit</td><td class="r">2</td><td class="r">1,487</td></tr>
+          <tr><td>First visit on a phone</td><td class="r">4 files, 110 KB</td><td class="r">46 files, 293 KB</td></tr>
+          <tr><td>JavaScript</td><td class="r">1 file, 4 KB</td><td class="r">24 files, 132 KB</td></tr>
+          <tr><td>Main content shows (LCP), slow phone</td><td class="r">1.38 s</td><td class="r">5.71 s</td></tr>
+          <tr><td>Layout shift (CLS)</td><td class="r">0.01</td><td class="r">0.00</td></tr>
+        </tbody></table>
+        <table><caption>The checkout</caption><thead><tr><th>Measure</th><th class="r">Venturi order form</th><th class="r">WordPress checkout, item in cart</th></tr></thead><tbody>
+          <tr><td>Time to answer, median of 500</td><td class="r">0.6 ms</td><td class="r">98 ms</td></tr>
+          <tr><td>Visitors answered each second, 10 at once</td><td class="r">6,170</td><td class="r">44</td></tr>
+          <tr><td>Database queries for each visit</td><td class="r">0</td><td class="r">87</td></tr>
+          <tr><td>Memory for each visit</td><td class="r">0.38 MB</td><td class="r">13 MB</td></tr>
+          <tr><td>PHP files loaded for each visit</td><td class="r">2</td><td class="r">1,476</td></tr>
+          <tr><td>First visit on a phone</td><td class="r">4 files, 107 KB</td><td class="r">74 files, 980 KB</td></tr>
+          <tr><td>JavaScript</td><td class="r">1 file, 4 KB</td><td class="r">61 files, 823 KB</td></tr>
+          <tr><td>Main content shows (LCP), slow phone</td><td class="r">1.20 s</td><td class="r">10.43 s</td></tr>
+          <tr><td>Layout shift (CLS)</td><td class="r">0.01</td><td class="r">0.00</td></tr>
+        </tbody></table>
+        <table><caption>The software</caption><thead><tr><th>Measure</th><th class="r">Venturi</th><th class="r">WordPress + WooCommerce</th></tr></thead><tbody>
+          <tr><td>Download</td><td class="r">0.6 MB</td><td class="r">49.5 MB</td></tr>
+          <tr><td>Unpacked</td><td class="r">1.8 MB, 198 files</td><td class="r">159 MB, 9,239 files</td></tr>
+          <tr><td>Database tables</td><td class="r">25</td><td class="r">52</td></tr>
+        </tbody></table></details>
+      <p class="note"><b>With a page cache</b> (we used nginx's own, which works like the cache plugins), WordPress's product page answered in 0.25 ms, a little faster than Venturi's, yet its main content still showed after 5.69 s: the phone downloads the same 46 files. A cache can't serve the checkout either, because every cart is different: still 98 ms. Venturi's order form is a ready-made file, like its sales page.</p>
+      <p class="note">Lab numbers from one machine (Ryzen 7 5700X3D, nginx, PHP 8.4 with OPcache, MariaDB 11.8) and one product, 5 December 2026. <a href="https://github.com/zaimzamzuri/venturi/blob/main/docs/BENCHMARK.md">How we measured, and how to run it yourself</a>.</p>
+    </div>
+    <div class="card" style="margin-top:20px">
       <h3>What a phone downloads for one page</h3>
       <p class="sub">Each panel has its own scale. Shorter is lighter.</p>
       <ul class="legend"><li><i style="background:var(--s1)"></i>Median mobile home page, Web Almanac 2025</li><li><i style="background:var(--s2)"></i>Venturi demo sales page, first visit</li></ul>
@@ -808,6 +874,8 @@ footer .own-more span{opacity:1;color:var(--ink2)}
 <details class="qa"><summary>Does it take FPX and cash on delivery?</summary><div><p>Yes. CHIP and Bayarcash take FPX online banking in ringgit, and cash on delivery and bank transfer are built in. On a cash on delivery or bank transfer order, a yes to an upsell simply adds the item to the same order.</p></div></details>
 <details class="qa"><summary>Will my ads see the sales?</summary><div><p>Yes. Meta and TikTok get every lead and sale from the page and also straight from your server, with the same event id so each counts once. Ad blockers, iPhones and closed tabs can&#x27;t hide the copy from your server. Google Analytics and Google Ads get them from the page, with the buyer&#x27;s email and phone hashed for better matching. Ad clicks are remembered for 90 days.</p></div></details>
 <details class="qa"><summary>How fast are the pages?</summary><div><p>A published page is a ready-made file, so showing it needs no database. On our test server a sales page answered in 0.57 ms, and a first visit downloads about 110 KB. These are lab measurements, not field data from real visitors: your hosting and your visitors&#x27; connection count too.</p></div></details>
+<details class="qa"><summary>How does it compare with WordPress and WooCommerce?</summary><div><p>We set up a stock WordPress 7.1.5 and WooCommerce 11.3.1 shop on the same test server, with the same product and picture. Its product page answered in 122 ms and its checkout in 98 ms; Venturi&#x27;s sales page and order form answered in 0.6 ms each, with 0 database queries against 100 and 87. On a slow phone, the checkout&#x27;s main content showed after 10.4 s against 1.2 s. A page cache brings the WordPress product page down to 0.25 ms, but it can&#x27;t cache the checkout. Lab numbers from one machine; the method is in docs/BENCHMARK.md on GitHub.</p></div></details>
+<details class="qa"><summary>Do I need a cache plugin or a CDN?</summary><div><p>No cache plugin: Publish already makes every page a ready-made file, the order form included, so a visit needs no database. A CDN works well: pictures, scripts and fonts carry a one-year cache header, so the CDN keeps them, while pages stay uncached on purpose so each visit keeps its ad click and gets counted. Behind Cloudflare or a load balancer, turn on TRUST_PROXY in config.php so Venturi sees each buyer&#x27;s real address.</p></div></details>
 <details class="qa"><summary>Do I need to know code?</summary><div><p>No. The browser installer sets it up, templates arrive with example copy, and you edit a page by clicking on it. Code is there when you want it: your own CSS and HTML, modules, webhooks and a developer API.</p></div></details>
 <details class="qa"><summary>Can I run several stores, or shops for clients?</summary><div><p>Yes. One install runs several stores, each with its own domain or folder, currency, country, language, time zone and ad settings. Your team signs in as owner, admin or staff, and staff see only orders and contacts.</p></div></details>
 <details class="qa"><summary>Can I change the words and the design?</summary><div><p>Yes. Pick an accent colour, background, font and corner style, or add your own CSS and code for every page or just one. Every phrase buyers read on order forms, upsells, thank-you pages, footers and emails can be reworded, in any of the 7 languages.</p></div></details>
@@ -967,6 +1035,7 @@ php venturi check FILE.zip  <span class="c"># check a package first</span></pre>
   }
 
   // ---------- Horizontal bars: label above each bar, value at the tip ----------
+  // A value of 0 draws no bar, only its figure at the baseline.
   function hbars(id, rows, o) {
     var box = document.getElementById(id); if (!box) return;
     box.textContent = '';
@@ -982,9 +1051,9 @@ php venturi check FILE.zip  <span class="c"># check a package first</span></pre>
     rows.forEach(function (r, i) {
       var y0 = i * (lab + bh + gap), g = el('g', {}, svg);
       if (lab) txt(g, 0, y0 + 15, r.l, 'n');
-      var y = y0 + lab, w = Math.max(2, sx(r.v));
-      el('path', { d: hbarPath(0, y, w, bh), fill: css(r.c || '--s2'), 'class': 'mk' }, g);
-      txt(g, w + 8, y + bh / 2 + 5, r.vs || String(r.v), 'v');
+      var y = y0 + lab, w = r.v > 0 ? Math.max(2, sx(r.v)) : 0;
+      if (w) el('path', { d: hbarPath(0, y, w, bh), fill: css(r.c || '--s2'), 'class': 'mk' }, g);
+      txt(g, w ? w + 8 : 2, y + bh / 2 + 5, r.vs || String(r.v), 'v');
       var hit = el('rect', { x: 0, y: y - 4, width: Math.max(w + 60, 40), height: bh + 8, 'class': 'hit' }, g);
       hover(g, hit, r.vs || String(r.v), r.tip || r.l);
     });
@@ -1066,6 +1135,20 @@ php venturi check FILE.zip  <span class="c"># check a package first</span></pre>
     two('c-m1', 2559, 110, 3000, ' KB', [0, 1000, 2000, 3000]);
     two('c-m2', 72, 4, 80, '', [0, 40, 80]);
     two('c-m3', 632, 3.4, 800, ' KB', [0, 400, 800]);
+    // Head to head with a stock WordPress + WooCommerce shop (BRIEF.md, measured 2026-12-05). Each bar is named.
+    var vs = function (id, rows, max, ticks, fmt, unit) {
+      var names = ['WordPress product page', 'Venturi sales page', 'WordPress checkout', 'Venturi order form'];
+      hbars(id, rows.map(function (v, i) {
+        var s = fmt ? fmt(v) : v.toLocaleString('en');
+        return { l: names[i], v: v, vs: s + unit, c: i % 2 ? '--s2' : '--s1', tip: names[i] };
+      }), { max: max, bar: 16, gap: 10, right: 70, ticks: ticks, tickFmt: function (t) { return t.toLocaleString('en'); } });
+    };
+    vs('c-v1', [122.1, .6, 97.6, .6], 150, [0, 50, 100, 150], function (v) { return v < 1 ? v.toFixed(1) : Math.round(v).toString(); }, ' ms');
+    vs('c-v2', [33, 6126, 44, 6170], 7000, [0, 3500, 7000], null, '');
+    vs('c-v3', [100, 0, 87, 0], 120, [0, 60, 120], null, '');
+    vs('c-v4', [293, 110, 980, 107], 1200, [0, 600, 1200], null, ' KB');
+    vs('c-v5', [46, 4, 74, 4], 90, [0, 45, 90], null, '');
+    vs('c-v6', [5.71, 1.38, 10.43, 1.2], 12.5, [0, 2.5, 5, 10], function (v) { return v.toFixed(v < 10 ? 2 : 1); }, ' s');
     meters('c-cwv', [
       { l: 'Shopify stores', v: 76, max: 100, vs: '76%', c: '--s1', track: '--trk1' },
       { l: 'All websites', v: 48, max: 100, vs: '48%', c: '--s1', track: '--trk1' },
