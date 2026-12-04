@@ -1,0 +1,18 @@
+{
+  "id": "razorpay",
+  "type": "payment",
+  "name": "Razorpay",
+  "version": "1.0.0",
+  "description": "Buyers pay by UPI, card, netbanking or wallet on Razorpay's own payment page, and every payment is checked with Razorpay before the order counts as paid. Refunds go back through Razorpay from the order.",
+  "author": "Venturi",
+  "homepage": "https://razorpay.com",
+  "currencies": ["AED", "ALL", "AMD", "AUD", "AWG", "AZN", "BAM", "BBD", "BDT", "BGN", "BHD", "BMD", "BND", "BOB", "BRL", "BSD", "BTN", "BWP", "BZD", "CAD", "CHF", "CLP", "CNY", "COP", "CRC", "CUP", "CVE", "CZK", "DKK", "DOP", "DZD", "EGP", "ETB", "EUR", "FJD", "GBP", "GHS", "GIP", "GMD", "GTQ", "GYD", "HKD", "HNL", "HRK", "HTG", "HUF", "IDR", "ILS", "INR", "JMD", "JPY", "KES", "KGS", "KHR", "KRW", "KWD", "KYD", "KZT", "LAK", "LKR", "LRD", "LSL", "MAD", "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MUR", "MVR", "MWK", "MXN", "MYR", "MZN", "NAD", "NGN", "NIO", "NOK", "NPR", "NZD", "OMR", "PEN", "PGK", "PHP", "PKR", "PLN", "QAR", "RON", "RSD", "RUB", "SAR", "SCR", "SEK", "SGD", "SLL", "SOS", "SVC", "SZL", "THB", "TRY", "TTD", "TWD", "TZS", "UAH", "USD", "UYU", "UZS", "VND", "XCD", "YER", "ZAR", "ZMW"],
+  "countries": ["IN", "MY", "SG", "US"],
+  "capabilities": ["redirect", "webhook", "refund"],
+  "checkout": {
+    "label": "UPI, card or netbanking",
+    "labels": { "ms": "UPI, kad atau perbankan internet", "id": "UPI, kartu atau net banking", "es": "UPI, tarjeta o banca en línea", "pt": "UPI, cartão ou internet banking", "fr": "UPI, carte ou banque en ligne", "de": "UPI, Karte oder Onlinebanking" },
+    "hint": "You pay on Razorpay's secure page",
+    "hints": { "ms": "Anda membayar di halaman selamat Razorpay", "id": "Anda membayar di halaman aman Razorpay", "es": "Pagas en la página segura de Razorpay", "pt": "Você paga na página segura da Razorpay", "fr": "Vous payez sur la page sécurisée de Razorpay", "de": "Sie bezahlen auf der sicheren Seite von Razorpay" }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "flutterwave",
+  "type": "payment",
+  "name": "Flutterwave",
+  "version": "1.0.0",
+  "description": "Buyers pay by card, mobile money, bank transfer and more on Flutterwave's own checkout page, in many African currencies as well as USD, EUR and GBP. Every payment is checked with Flutterwave before the order counts as paid; the card a buyer just used can pay for one-click upsells, and refunds go back through Flutterwave.",
+  "author": "Venturi",
+  "homepage": "https://flutterwave.com",
+  "currencies": ["NGN", "GHS", "KES", "UGX", "TZS", "RWF", "ZAR", "ZMW", "MWK", "XAF", "XOF", "EGP", "SLL", "USD", "EUR", "GBP", "CAD", "COP"],
+  "capabilities": ["redirect", "webhook", "one_click", "refund"],
+  "checkout": {
+    "label": "Card, mobile money or bank",
+    "labels": { "ms": "Kad, wang mudah alih atau bank", "id": "Kartu, uang seluler atau bank", "es": "Tarjeta, dinero móvil o banco", "pt": "Cartão, dinheiro móvel ou banco", "fr": "Carte, mobile money ou banque", "de": "Karte, Mobile Money oder Bank" },
+    "hint": "You pay on Flutterwave's secure page",
+    "hints": { "ms": "Anda membayar di halaman selamat Flutterwave", "id": "Anda membayar di halaman aman Flutterwave", "es": "Pagas en la página segura de Flutterwave", "pt": "Você paga na página segura da Flutterwave", "fr": "Vous payez sur la page sécurisée de Flutterwave", "de": "Sie bezahlen auf der sicheren Seite von Flutterwave" }
+  }
+}

@@ -1,0 +1,12 @@
+# When the web server points at this folder instead of public/, send everything to public/.
+# (Pointing the site at public/ is better: then nothing else is reachable at all.)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(app|views|database|packages|storage|tests|docs)(/|$) - [F,L]
+  RewriteRule ^(config\.php|config\.example\.php|venturi|README\.md|LICENSE)$ - [F,L]
+  RewriteCond %{REQUEST_URI} !/public/
+  RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+  Require all denied
+</IfModule>

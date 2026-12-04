@@ -1,0 +1,10 @@
+{
+  "id": "whatsapp",
+  "type": "module",
+  "name": "WhatsApp chat button",
+  "version": "1.0.0",
+  "group": "Selling",
+  "scope": "store",
+  "description": "A round WhatsApp button in a corner of your pages. Buyers with a question tap it and a chat with you opens, with a first message already typed, so you can answer while they're still deciding.",
+  "author": "Venturi"
+}

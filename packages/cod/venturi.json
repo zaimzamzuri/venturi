@@ -1,0 +1,16 @@
+{
+  "id": "cod",
+  "type": "payment",
+  "name": "Cash on delivery",
+  "version": "1.0.0",
+  "description": "The buyer pays the courier in cash when the parcel arrives. Orders come in as awaiting payment; mark them paid when the courier pays you.",
+  "author": "Venturi",
+  "offline": true,
+  "capabilities": [],
+  "checkout": {
+    "label": "Cash on delivery",
+    "labels": { "ms": "Bayar semasa terima (COD)", "id": "Bayar di tempat (COD)", "es": "Pago contra entrega", "pt": "Pagamento na entrega", "fr": "Paiement à la livraison", "de": "Nachnahme" },
+    "hint": "Pay the courier when your order arrives",
+    "hints": { "ms": "Bayar kepada kurier bila barang sampai", "id": "Bayar ke kurir saat pesanan tiba", "es": "Paga al repartidor cuando llegue tu pedido", "pt": "Pague ao entregador quando o pedido chegar", "fr": "Payez le livreur à la réception", "de": "Bezahlen Sie bei Lieferung" }
+  }
+}

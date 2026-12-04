@@ -1,0 +1,10 @@
+{
+  "id": "coupons",
+  "type": "module",
+  "name": "Discount codes",
+  "version": "1.0.0",
+  "group": "Selling",
+  "scope": "store",
+  "description": "Codes buyers type on the order form for a discount: a percent off, an amount off, or free delivery. Set a minimum order, how many times a code works and the day it ends, and see the sales each code brought in.",
+  "author": "Venturi"
+}

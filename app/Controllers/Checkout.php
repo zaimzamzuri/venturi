@@ -1,0 +1,549 @@
+<?php
+// What buyers send: the order form, a discount code, an upsell answer, a lead form, and what
+// payment services send back. Every price is worked out here from the database, never taken
+// from the page; every payment goes through Orders::markPaid.
+
+declare(strict_types=1);
+
+namespace Venturi\Controllers;
+
+use Venturi\Checkout as Co;
+use Venturi\Db;
+use Venturi\Flow;
+use Venturi\Hooks;
+use Venturi\Jobs;
+use Venturi\Lang;
+use Venturi\Log;
+use Venturi\Orders;
+use Venturi\Packages;
+use Venturi\PaymentGateway;
+use Venturi\Publisher;
+use Venturi\Throttle;
+use Venturi\Visits;
+use Venturi\Words;
+
+final class Checkout
+{
+    // ---- The order form --------------------------------------------------------------------------
+
+    public function submit(string $stepId): void
+    {
+        self::sameSite();
+        [$step, $store] = self::step((int) $stepId, ['checkout']);
+        $here = Publisher::path($store, $step['slug']);
+        if (trim((string) ($_POST['website'] ?? '')) !== '') {
+            self::go($here); // a bot filled the hidden field: send it back, place nothing
+        }
+        if (Throttle::check('checkout:' . client_ip(), 40, 600)) {
+            abort(429);
+        }
+        $s = Co::settings($step);
+        $in = $_POST;
+        $quote = Co::quote($step, $store, $in);
+        if ($quote['error'] !== null) {
+            self::go($here, str_contains($quote['error'], 'code') ? 'code' : 'gone');
+        }
+
+        // The buyer.
+        $str = fn(string $k, int $max) => mb_substr(trim((string) ($in[$k] ?? '')), 0, $max);
+        $buyer = ['name' => $str('name', 160), 'email' => strtolower($str('email', 190)), 'phone' => Orders::phone($str('phone', 40)), 'address' => null];
+        $bad = $buyer['name'] === ''
+            || ($s['email'] === 'required' && !filter_var($buyer['email'], FILTER_VALIDATE_EMAIL))
+            || ($buyer['email'] !== '' && !filter_var($buyer['email'], FILTER_VALIDATE_EMAIL))
+            || ($s['phone'] === 'required' && strlen(ltrim($buyer['phone'], '+')) < 6);
+        if ($s['email'] === 'off') {
+            $buyer['email'] = '';
+        }
+        if ($s['address'] === 'required' || ($s['address'] === 'auto' && $quote['physical'])) {
+            $country = strtoupper($str('country', 2));
+            $buyer['address'] = ['line1' => $str('line1', 190), 'line2' => $str('line2', 190), 'city' => $str('city', 120), 'state' => $str('state', 120),
+                'postcode' => $str('postcode', 20), 'country' => $country !== '' && \Venturi\Countries::name($country) !== $country ? $country : $store['country']];
+            $bad = $bad || $buyer['address']['line1'] === '' || $buyer['address']['city'] === '' || $buyer['address']['postcode'] === '';
+        }
+        if ($bad) {
+            self::go($here, 'fields');
+        }
+
+        // How they pay.
+        $methods = Packages::gatewaysFor($store['currency']);
+        if ($s['methods']) {
+            $methods = array_intersect_key($methods, array_flip((array) $s['methods']));
+        }
+        $method = (string) ($in['method'] ?? '');
+        if ($quote['total'] === 0) {
+            $method = 'free';
+        } elseif (!isset($methods[$method])) {
+            self::go($here, 'method');
+        }
+        $g = $method === 'free' ? null : $methods[$method]['gateway'];
+        $offline = $g?->isOffline() ?? false;
+
+        $touch = self::touch($step, (int) ($in['v'] ?? 0));
+        ['order' => $order, 'payment' => $payment] = Orders::create($store, $step, $quote, $buyer, $method, $offline, $touch);
+        self::rememberOrder($order['token']);
+        Hooks::fire('checkout.started', Orders::view($order), $store);
+
+        if ($method === 'free') {
+            Orders::markPaid((int) $payment['id'], ['amount_minor' => 0, 'currency' => $store['currency'], 'reference' => 'free']);
+            self::go(self::after($store, $step, 'next', $order));
+        }
+        if ($offline) {
+            Jobs::push('order.placed', ['order_id' => (int) $order['id']], self::receiptDelay($step));
+            self::go(self::after($store, $step, 'next', $order));
+        }
+        self::startPayment($store, $order, $payment, $g, $here, self::upsellsFollow($step) && $g->can('one_click'));
+    }
+
+    /** Check a discount code (the "Apply" button): JSON with the discount. */
+    public function coupon(string $stepId): void
+    {
+        self::sameSite();
+        [$step, $store] = self::step((int) $stepId, ['checkout']);
+        if (Throttle::check('coupon:' . client_ip(), 30, 600)) {
+            json_out(['message' => Lang::t('Too many tries. Wait a minute, then try again.', $store)], 429);
+        }
+        $q = Co::quote($step, $store, $_POST);
+        if ($q['error'] !== null) {
+            json_out(['discount' => 0, 'message' => Lang::t($q['error'], $store)], 422);
+        }
+        $d = (int) $q['discount'];
+        json_out(['discount' => $d, 'message' => $d > 0 ? '−' . money($d, $store['currency']) : Lang::t('That code isn\'t valid.', $store)], $d > 0 ? 200 : 422);
+    }
+
+    // ---- Payments coming back ----------------------------------------------------------------------
+
+    /** The buyer comes back from the payment service. */
+    public function paymentReturn(string $gateway, string $code = ''): void
+    {
+        if ($code === '') {
+            $code = (string) ($_GET['p'] ?? $_POST['p'] ?? '');
+        }
+        $payment = Orders::paymentByCode($code);
+        if (!$payment || $payment['gateway'] !== $gateway) {
+            abort(404);
+        }
+        $order = Db::one('SELECT * FROM orders WHERE id = ?', [$payment['order_id']]);
+        $store = Publisher::loadStore((int) $order['store_id']);
+        $g = Packages::gateway($gateway);
+        if ($g && $payment['status'] !== 'paid') {
+            $r = self::confirm($g, 'return', $code, $payment['reference']);
+            if ($r) {
+                self::apply($g, $r);
+            }
+        }
+        self::rememberOrder($order['token']);
+        $payment = Db::one('SELECT * FROM payments WHERE id = ?', [$payment['id']]);
+        self::land($store, $order, $payment);
+    }
+
+    /** A payment service tells us about a payment, server to server. */
+    public function paymentNotify(string $gateway): void
+    {
+        $g = Packages::gateway($gateway);
+        if (!$g || !Packages::get($gateway)['enabled']) {
+            http_response_code(404);
+            exit;
+        }
+        $r = self::confirm($g, 'notify', '', null);
+        if ($r) {
+            self::apply($g, $r);
+        }
+        http_response_code(200);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo $g->acknowledge($r);
+        exit;
+    }
+
+    /** A page a payment method shows on this site (the test method's Pay / Fail page). */
+    public function paymentPage(string $gateway): void
+    {
+        $g = Packages::gateway($gateway);
+        if (!$g || !Packages::get($gateway)['enabled']) {
+            abort(404);
+        }
+        $html = $g->page(self::request('page', (string) ($_GET['p'] ?? $_POST['p'] ?? ''), null));
+        if ($html === null) {
+            abort(404);
+        }
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store');
+        header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+        echo $html;
+        exit;
+    }
+
+    /** "Confirming your payment": checks again every few seconds until the service has told us. */
+    public function wait(string $token): void
+    {
+        $order = Db::one('SELECT * FROM orders WHERE token = ?', [$token]);
+        if (!$order) {
+            abort(404);
+        }
+        $store = Publisher::loadStore((int) $order['store_id']);
+        $payment = Db::one('SELECT * FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1', [$order['id']]);
+        if ($payment && $payment['status'] !== 'pending') {
+            self::land($store, $order, $payment);
+        }
+        $age = $payment ? time() - strtotime($payment['created_at'] . ' UTC') : 999;
+        $slow = $age > 90;
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store');
+        if (!$slow) {
+            header('Refresh: 3');
+        }
+        echo render('page/wait', ['store' => $store, 'order' => $order, 'slow' => $slow,
+            'thanks' => self::after($store, Db::one('SELECT * FROM steps WHERE id = ?', [$order['checkout_step_id']]) ?? [], 'end', $order)]);
+        exit;
+    }
+
+    // ---- Upsells and downsells ------------------------------------------------------------------
+
+    public function offer(string $stepId): void
+    {
+        self::sameSite();
+        [$step, $store] = self::step((int) $stepId, ['upsell', 'downsell']);
+        $order = self::buyerOrder((int) $store['id'], (int) $step['flow_id']);
+        $yes = ($_POST['answer'] ?? '') === 'yes';
+        if (!$order) {
+            // No order on this device (opened the page directly): nothing to add to.
+            self::go(self::after($store, $step, $yes ? 'accept' : 'decline', null));
+        }
+        if (!$yes) {
+            self::go(self::after($store, $step, 'decline', $order));
+        }
+        $s = json_col($step['settings']);
+        $p = Db::one('SELECT * FROM products WHERE id = ? AND store_id = ? AND deleted_at IS NULL AND active = 1', [(int) ($s['product'] ?? 0), $store['id']]);
+        $taken = Db::value('SELECT id FROM order_items WHERE order_id = ? AND step_id = ?', [$order['id'], $step['id']])
+            || Db::value("SELECT id FROM payments WHERE order_id = ? AND kind = 'upsell' AND status = 'paid' AND detail LIKE ?", [$order['id'], '%"step":' . (int) $step['id'] . ',%']);
+        if (!$p || ($p['stock'] !== null && (int) $p['stock'] <= 0) || $taken) {
+            self::go(self::after($store, $step, 'accept', $order));
+        }
+        $variant = (int) ($_POST['v'] ?? 0);
+        $item = ['product_id' => (int) $p['id'], 'step_id' => (int) $step['id'], 'kind' => $step['kind'], 'name' => $p['name'], 'qty' => 1,
+            'unit_minor' => (int) $p['price_minor'], 'total_minor' => (int) $p['price_minor'],
+            'variant_id' => $variant > 0 && Db::value('SELECT id FROM variants WHERE id = ? AND step_id = ?', [$variant, $step['id']]) ? $variant : 0];
+
+        $g = Packages::gateway($order['payment_method']);
+        // Paid on delivery or by transfer: the item joins the order, paid with the rest.
+        if ($order['status'] === 'awaiting' || ($g && $g->isOffline())) {
+            Orders::addItem($order, $item);
+            self::go(self::after($store, $step, 'accept', $order));
+        }
+        if (!in_array($order['status'], ['paid', 'fulfilled'], true) || !$g) {
+            self::go(self::after($store, $step, 'decline', $order));
+        }
+        $payment = Orders::addPayment($order, $g->id(), (int) $p['price_minor'], 'upsell', ['step' => (int) $step['id'], 'how' => 'accept', 'item' => $item]);
+        // One click: charge the card saved with the first payment.
+        $saved = Db::value("SELECT saved_method FROM payments WHERE order_id = ? AND status = 'paid' AND saved_method IS NOT NULL ORDER BY id LIMIT 1", [$order['id']]);
+        if ($saved && $g->can('one_click')) {
+            $data = Orders::paymentData($payment, $order, $store, self::urls($store, $g, $payment, $order, Publisher::path($store, $step['slug'])), false, $g->isTest());
+            try {
+                $r = $g->chargeSaved($data, \Venturi\Crypto::open((string) $saved));
+            } catch (\Throwable $e) {
+                Log::warning($g->name() . ' one-click charge ' . $data['payment_id'] . ' failed: ' . $e->getMessage());
+                $r = ['status' => 'failed'];
+            }
+            if (($r['status'] ?? '') === 'paid') {
+                Orders::markPaid((int) $payment['id'], ['amount_minor' => (int) $p['price_minor'], 'currency' => $order['currency'], 'reference' => (string) ($r['reference'] ?? '')]);
+                self::go(self::after($store, $step, 'accept', $order));
+            }
+            if (($r['status'] ?? '') === 'action' && preg_match('#^https://#', (string) ($r['url'] ?? ''))) {
+                Db::update('payments', ['reference' => mb_substr((string) ($r['reference'] ?? ''), 0, 120) ?: null, 'updated_at' => now()], 'id = ?', [$payment['id']]);
+                header('Location: ' . $r['url'], true, 303);
+                exit;
+            }
+            // The saved card was declined: fall through to paying on the service's page.
+        }
+        // No saved card (FPX, e-wallets, PayPal): a second, short payment for the upsell alone.
+        self::startPayment($store, $order, $payment, $g, Publisher::path($store, $step['slug']), false);
+    }
+
+    // ---- Lead forms --------------------------------------------------------------------------------
+
+    public function optin(string $stepId): void
+    {
+        self::sameSite();
+        [$step, $store] = self::step((int) $stepId, ['optin', 'landing', 'sales', 'page']);
+        $next = self::after($store, $step, 'next', null);
+        if (trim((string) ($_POST['website'] ?? '')) !== '' || Throttle::check('optin:' . client_ip(), 30, 600)) {
+            self::go($next);
+        }
+        $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 120);
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $phone = Orders::phone((string) ($_POST['phone'] ?? ''));
+        $s = json_col($step['settings']);
+        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || (($s['phone'] ?? 'off') === 'required' && strlen(ltrim($phone, '+')) < 6)) {
+            self::go(Publisher::path($store, $step['slug']), 'fields');
+        }
+        $touch = self::touch($step, (int) ($_POST['v'] ?? 0));
+        $cid = Orders::customer((int) $store['id'], ['name' => $name, 'email' => $email, 'phone' => $phone], $touch);
+        Orders::tag($cid, array_merge(['lead'], array_filter(array_map('trim', explode(',', (string) ($s['tags'] ?? ''))))));
+        Orders::event($cid, 'optin', ['step' => (int) $step['id'], 'name' => $step['name']]);
+        foreach ((array) ($touch['seen'] ?? []) as $sid => $vid) {
+            Visits::conversion((int) $vid, (int) $sid, $store['timezone'] ?: 'UTC');
+        }
+        $customer = Db::one('SELECT * FROM customers WHERE id = ?', [$cid]);
+        Hooks::fire('optin', $customer, $step, $store);
+        if (trim((string) ($s['email_text'] ?? '')) !== '') {
+            $html = \Venturi\Mailer::layout($store, Words::get($store, 'email.optin.subject', ['name' => $name, 'store' => $store['name']]),
+                '<p>' . nl2br(e(Words::fill((string) $s['email_text'], ['name' => $name, 'store' => $store['name']]))) . '</p>');
+            \Venturi\Mailer::queue($email, Words::get($store, 'email.optin.subject', ['name' => $name, 'store' => $store['name']]), $html, ['name' => $store['name']]);
+        }
+        self::go($next);
+    }
+
+    // ---- Digital downloads -------------------------------------------------------------------------
+
+    public function download(string $token): void
+    {
+        $ids = Orders::readDownloadToken($token);
+        $item = $ids ? Db::one('SELECT i.*, o.status, o.store_id FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.id = ? AND i.order_id = ?', [$ids[1], $ids[0]]) : null;
+        $p = $item && in_array($item['status'], ['paid', 'fulfilled'], true) ? Db::one("SELECT * FROM products WHERE id = ? AND file <> ''", [$item['product_id']]) : null;
+        $file = $p ? STORAGE . '/private/' . $p['file'] : '';
+        if (!$p || !is_file($file) || str_contains($p['file'], '..')) {
+            $store = $item ? Publisher::loadStore((int) $item['store_id']) : null;
+            abort(410, $store ? Lang::t('This link has expired.', $store) : 'This link has expired.');
+        }
+        if (Throttle::check('dl:' . $ids[1], 60, 3600)) {
+            abort(429);
+        }
+        $name = slugify($p['name'], 80) . '.' . pathinfo($file, PATHINFO_EXTENSION);
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . filesize($file));
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+        readfile($file);
+        exit;
+    }
+
+    // ---- Pieces ----------------------------------------------------------------------------------
+
+    /** Send the buyer to the payment service. */
+    private static function startPayment(array $store, array $order, array $payment, PaymentGateway $g, string $backPath, bool $saveMethod): never
+    {
+        $data = Orders::paymentData($payment, $order, $store, self::urls($store, $g, $payment, $order, $backPath), $saveMethod, $g->isTest());
+        try {
+            $r = $g->start($data);
+            $url = (string) ($r['url'] ?? '');
+            if (!preg_match('#^https?://#', $url) && !str_starts_with($url, '/')) {
+                throw new \RuntimeException('start() gave no payment page address.');
+            }
+            Db::update('payments', ['reference' => isset($r['reference']) && $r['reference'] !== '' ? mb_substr((string) $r['reference'], 0, 120) : null, 'updated_at' => now()], 'id = ?', [$payment['id']]);
+        } catch (\Throwable $e) {
+            Log::warning($g->name() . ' could not start payment ' . $data['payment_id'] . ': ' . $e->getMessage());
+            Orders::markFailed((int) $payment['id'], 'failed');
+            self::go($backPath, 'start');
+        }
+        header('Location: ' . $url, true, 303);
+        exit;
+    }
+
+    private static function urls(array $store, PaymentGateway $g, array $payment, array $order, string $backPath): array
+    {
+        $origin = Publisher::origin($store);
+        $code = Orders::paymentCode($payment, $order);
+        // The code is in the path (a service that adds "?its=fields" to the address can't lose it)
+        // and in ?p= (a service that adds "&its=fields" keeps a valid address).
+        return ['return' => $origin . site_path('_v/pay/' . $g->id() . '/return/' . $code) . '?p=' . $code,
+            'notify' => $origin . site_path('_v/pay/' . $g->id() . '/notify'),
+            'cancel' => $origin . $backPath . (str_contains($backPath, '?') ? '&' : '?') . 'vt_e=pay'];
+    }
+
+    private static function request(string $kind, string $paymentId, ?string $reference): array
+    {
+        $body = (string) file_get_contents('php://input');
+        $post = $_POST;
+        if (!$post && $body !== '' && str_contains(strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? '')), 'json')) {
+            $post = json_decode($body, true) ?: [];
+        }
+        $headers = [];
+        foreach ($_SERVER as $k => $v) {
+            if (str_starts_with($k, 'HTTP_')) {
+                $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = (string) $v;
+            }
+        }
+        if (isset($_SERVER['CONTENT_TYPE'])) {
+            $headers['content-type'] = (string) $_SERVER['CONTENT_TYPE'];
+        }
+        return ['kind' => $kind, 'query' => $_GET, 'post' => is_array($post) ? $post : [], 'body' => $body, 'headers' => $headers,
+            'payment_id' => $paymentId, 'reference' => $reference];
+    }
+
+    private static function confirm(PaymentGateway $g, string $kind, string $paymentId, ?string $reference): ?array
+    {
+        try {
+            $r = $g->confirm(self::request($kind, $paymentId, $reference));
+        } catch (\Throwable $e) {
+            Log::warning($g->name() . " could not read a $kind: " . $e->getMessage());
+            return null;
+        }
+        if (!is_array($r) || !isset($r['payment_id'], $r['status'])) {
+            return null;
+        }
+        // A return proves only the payment it was for.
+        if ($kind === 'return' && $r['payment_id'] !== $paymentId) {
+            Log::warning($g->name() . ": a return for $paymentId confirmed another payment ({$r['payment_id']}); ignored.");
+            return null;
+        }
+        return $r;
+    }
+
+    private static function apply(PaymentGateway $g, array $r): void
+    {
+        $payment = Orders::paymentByCode((string) $r['payment_id']);
+        if (!$payment || $payment['gateway'] !== $g->id()) {
+            return;
+        }
+        match ($r['status']) {
+            'paid' => Orders::markPaid((int) $payment['id'], $r),
+            'failed', 'cancelled' => Orders::markFailed((int) $payment['id'], $r['status']),
+            default => null,
+        };
+    }
+
+    /** Where a buyer goes once a payment is settled (or still being checked). */
+    private static function land(array $store, array $order, array $payment): never
+    {
+        $d = json_col($payment['detail']);
+        $step = Db::one('SELECT * FROM steps WHERE id = ?', [(int) ($d['step'] ?? $order['checkout_step_id'])]);
+        $back = $step ? Publisher::path($store, $step['slug']) : '/';
+        if ($payment['status'] === 'paid') {
+            self::go($step ? self::after($store, $step, $d['how'] ?? 'next', $order) : '/');
+        }
+        if ($payment['status'] === 'pending') {
+            self::go(site_path('_v/pay/wait/' . $order['token']));
+        }
+        if ($payment['kind'] === 'upsell') {
+            // An upsell that wasn't paid: carry on as if they said no.
+            self::go($step ? self::after($store, $step, 'decline', $order) : '/');
+        }
+        self::go($back, 'pay');
+    }
+
+    /** The address of the step after $step ($how: next, accept, decline, end = the thank-you page). */
+    private static function after(array $store, array $step, string $how, ?array $order): string
+    {
+        if (!$step) {
+            return '/';
+        }
+        $next = $how === 'end' ? Flow::thankYou((int) $step['flow_id']) : Flow::nextStep($step, $how);
+        if (!$next) {
+            $next = Flow::thankYou((int) $step['flow_id']);
+            if ($next && (int) $next['id'] === (int) $step['id']) {
+                $next = null;
+            }
+        }
+        $path = $next ? Publisher::path($store, $next['slug']) : Publisher::path($store, $step['slug']);
+        // Gateways' return pages can lose cookies on some phones: the thank-you page also reads ?o=.
+        return $order && $next && $next['kind'] === 'thankyou' ? $path . '?o=' . $order['token'] : $path;
+    }
+
+    private static function upsellsFollow(array $step): bool
+    {
+        $n = Flow::nextStep($step);
+        return $n !== null && in_array($n['kind'], ['upsell', 'downsell'], true);
+    }
+
+    private static function receiptDelay(array $step): int
+    {
+        return self::upsellsFollow($step) ? 240 : 0;
+    }
+
+    /** A step that buyers may send to: live, of the right kind. Returns [step, store]. */
+    private static function step(int $id, array $kinds): array
+    {
+        $step = Db::one("SELECT s.* FROM steps s JOIN flows f ON f.id = s.flow_id WHERE s.id = ? AND s.deleted_at IS NULL AND f.deleted_at IS NULL AND f.status = 'live'", [$id]);
+        if (!$step || !in_array($step['kind'], $kinds, true)) {
+            abort(404);
+        }
+        $store = Publisher::loadStore((int) $step['store_id']);
+        if (!$store) {
+            abort(404);
+        }
+        return [$step, $store];
+    }
+
+    /** The order of the buyer on this device, in this flow. */
+    private static function buyerOrder(int $storeId, int $flowId): ?array
+    {
+        $token = (string) ($_COOKIE['_vo'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_-]{43}$/', $token)) {
+            return null;
+        }
+        return Db::one('SELECT * FROM orders WHERE token = ? AND store_id = ? AND flow_id = ?', [$token, $storeId, $flowId]) ?: null;
+    }
+
+    private static function rememberOrder(string $token): void
+    {
+        setcookie('_vo', $token, ['expires' => time() + 30 * 86400, 'path' => base_path() . '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+    }
+
+    /**
+     * Where the buyer came from (first visit, ad click ids) and which version of each page they
+     * saw, so split tests count sales per version.
+     */
+    private static function touch(array $step, int $variant): array
+    {
+        $t = [];
+        $raw = (string) ($_COOKIE['_vta'] ?? '');
+        if ($raw !== '' && strlen($raw) < 2000) {
+            $j = json_decode((string) base64_decode(strtr($raw, '-_', '+/')), true);
+            if (is_array($j)) {
+                $t = array_map(fn($v) => is_scalar($v) ? mb_substr((string) $v, 0, 200) : '', array_intersect_key($j, array_flip(['src', 'med', 'cmp', 'cnt', 'trm', 'ref', 'lp', 't'])));
+            }
+        }
+        foreach (['_vfb' => 'fbc', '_fbp' => 'fbp', '_vtt' => 'ttclid', '_ttp' => 'ttp', '_vgc' => 'gclid', '_vt' => 'visitor'] as $c => $k) {
+            $v = (string) ($_COOKIE[$c] ?? '');
+            if ($v !== '' && strlen($v) < 300 && preg_match('/^[\w\-.]+$/', $v)) {
+                $t[$k] = $v;
+            }
+        }
+        $seen = [];
+        foreach (Db::all('SELECT id, position FROM steps WHERE flow_id = ? AND position <= ? AND deleted_at IS NULL', [$step['flow_id'], $step['position']]) as $s) {
+            $vid = (int) ($_COOKIE['_vv' . $s['id']] ?? 0);
+            if ($vid > 0 && Db::value('SELECT id FROM variants WHERE id = ? AND step_id = ?', [$vid, $s['id']])) {
+                $seen[(int) $s['id']] = $vid;
+            }
+        }
+        if ($variant > 0 && Db::value('SELECT id FROM variants WHERE id = ? AND step_id = ?', [$variant, $step['id']])) {
+            $t['variant'] = $variant;
+            $seen[(int) $step['id']] = $variant;
+        }
+        if ($seen) {
+            $t['seen'] = $seen;
+        }
+        return $t;
+    }
+
+    /**
+     * Buyer forms must come from a page on this site (a form on another site can't place orders).
+     * Host names are compared without ports, as browsers do for "same site": some servers don't
+     * pass the port on to PHP.
+     */
+    private static function sameSite(): void
+    {
+        $from = (string) ($_SERVER['HTTP_ORIGIN'] ?? '') ?: (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        if ($from === '' || $from === 'null') {
+            return;
+        }
+        $h = strtolower((string) parse_url($from, PHP_URL_HOST));
+        if ($h !== (string) preg_replace('/:\d+$/', '', host())) {
+            abort(403);
+        }
+    }
+
+    /** Redirect to a path of this site (as it is: store paths already carry the base path). */
+    private static function go(string $path, string $error = ''): never
+    {
+        if ($error !== '') {
+            $path .= (str_contains($path, '?') ? '&' : '?') . 'vt_e=' . $error;
+        }
+        header('Location: ' . $path, true, 303);
+        header('Cache-Control: no-store');
+        exit;
+    }
+}

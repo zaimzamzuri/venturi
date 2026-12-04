@@ -1,0 +1,18 @@
+{
+  "id": "mercado-pago",
+  "type": "payment",
+  "name": "Mercado Pago",
+  "version": "1.0.0",
+  "description": "Buyers in Latin America pay on Mercado Pago's page with a card, their Mercado Pago account or their country's local methods. Every payment is checked with Mercado Pago's API before an order is marked paid, and refunds go back through Mercado Pago.",
+  "author": "Venturi",
+  "homepage": "https://www.mercadopago.com",
+  "currencies": ["ARS", "BRL", "CLP", "COP", "MXN", "PEN", "UYU"],
+  "countries": ["AR", "BR", "CL", "CO", "MX", "PE", "UY"],
+  "capabilities": ["redirect", "webhook", "refund"],
+  "checkout": {
+    "label": "Mercado Pago",
+    "labels": { "ms": "Mercado Pago", "id": "Mercado Pago", "es": "Mercado Pago", "pt": "Mercado Pago", "fr": "Mercado Pago", "de": "Mercado Pago" },
+    "hint": "Card, Mercado Pago account or local methods",
+    "hints": { "ms": "Kad, akaun Mercado Pago atau kaedah tempatan", "id": "Kartu, akun Mercado Pago, atau metode lokal", "es": "Tarjeta, cuenta de Mercado Pago o medios locales", "pt": "Cartão, conta Mercado Pago ou meios locais", "fr": "Carte, compte Mercado Pago ou moyens locaux", "de": "Karte, Mercado-Pago-Konto oder lokale Zahlungsarten" }
+  }
+}

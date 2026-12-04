@@ -1,0 +1,13 @@
+{
+  "id": "test-pay",
+  "type": "payment",
+  "name": "Test payments",
+  "version": "1.0.0",
+  "description": "Try a whole funnel without a payment service or real money: buyers get a page with Pay and Decline buttons. One-click upsells and refunds work too. Switch it off before you take real orders.",
+  "author": "Venturi",
+  "capabilities": ["redirect", "one_click", "refund"],
+  "checkout": {
+    "label": "Test payment",
+    "hint": "No real money: for trying the funnel"
+  }
+}

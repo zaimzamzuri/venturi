@@ -1,0 +1,11 @@
+{
+  "id": "tiktok",
+  "type": "module",
+  "name": "TikTok Pixel and Events API",
+  "version": "1.0.0",
+  "group": "Ads and tracking",
+  "scope": "store",
+  "description": "TikTok ads learn who buys. Page views and leads go from the browser, and every lead and sale also goes straight from your server, so ad blockers and iPhones can't hide them. Both carry the same event id, so TikTok counts each one once.",
+  "author": "Venturi",
+  "homepage": "https://ads.tiktok.com/help/article/tiktok-pixel"
+}

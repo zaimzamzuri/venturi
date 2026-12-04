@@ -1,0 +1,16 @@
+{
+  "id": "bank-transfer",
+  "type": "payment",
+  "name": "Bank transfer",
+  "version": "1.0.0",
+  "description": "The buyer transfers the money to your bank account (or pays with a DuitNow, PIX, UPI or other QR you add to the text). Orders come in as awaiting payment; mark them paid when the money is in.",
+  "author": "Venturi",
+  "offline": true,
+  "capabilities": [],
+  "checkout": {
+    "label": "Bank transfer",
+    "labels": { "ms": "Pindahan bank", "id": "Transfer bank", "es": "Transferencia bancaria", "pt": "Transferência bancária", "fr": "Virement bancaire", "de": "Banküberweisung" },
+    "hint": "Transfer to our account; details on the next page",
+    "hints": { "ms": "Pindahkan ke akaun kami; butiran di halaman seterusnya", "id": "Transfer ke rekening kami; detail di halaman berikutnya", "es": "Transfiere a nuestra cuenta; datos en la página siguiente", "pt": "Transfira para a nossa conta; dados na próxima página", "fr": "Virement sur notre compte ; détails à la page suivante", "de": "Überweisung auf unser Konto; Details auf der nächsten Seite" }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "square",
+  "type": "payment",
+  "name": "Square",
+  "version": "1.0.0",
+  "description": "Buyers pay on Square's own secure checkout page, by card or a wallet Square offers there. The money lands in your Square account, each payment is checked with Square before it counts, and you can refund from Studio.",
+  "author": "Venturi",
+  "homepage": "https://squareup.com",
+  "currencies": ["USD", "CAD", "GBP", "EUR", "AUD", "JPY"],
+  "countries": ["US", "CA", "GB", "IE", "FR", "ES", "AU", "JP"],
+  "capabilities": ["redirect", "webhook", "refund"],
+  "checkout": {
+    "label": "Card",
+    "labels": { "ms": "Kad", "id": "Kartu", "es": "Tarjeta", "pt": "Cartão", "fr": "Carte", "de": "Karte" },
+    "hint": "Visa, Mastercard and more, paid securely through Square",
+    "hints": {
+      "ms": "Visa, Mastercard dan lain-lain, dibayar dengan selamat melalui Square",
+      "id": "Visa, Mastercard, dan lainnya, dibayar aman melalui Square",
+      "es": "Visa, Mastercard y más, pago seguro con Square",
+      "pt": "Visa, Mastercard e outros, pagamento seguro pela Square",
+      "fr": "Visa, Mastercard et plus, paiement sécurisé via Square",
+      "de": "Visa, Mastercard und mehr, sicher bezahlt über Square"
+    }
+  }
+}

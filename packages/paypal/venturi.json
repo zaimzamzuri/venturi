@@ -1,0 +1,17 @@
+{
+  "id": "paypal",
+  "type": "payment",
+  "name": "PayPal",
+  "version": "1.0.0",
+  "description": "Buyers pay on PayPal's own page with their PayPal account, so they don't type card details on your site. Payments are captured as soon as they come back, and refunds go back through PayPal.",
+  "author": "Venturi",
+  "homepage": "https://www.paypal.com",
+  "currencies": ["AUD", "BRL", "CAD", "CNY", "CZK", "DKK", "EUR", "HKD", "HUF", "ILS", "JPY", "MYR", "MXN", "TWD", "NZD", "NOK", "PHP", "PLN", "GBP", "RUB", "SGD", "SEK", "CHF", "THB", "USD"],
+  "capabilities": ["redirect", "webhook", "refund"],
+  "checkout": {
+    "label": "PayPal",
+    "labels": { "ms": "PayPal", "id": "PayPal", "es": "PayPal", "pt": "PayPal", "fr": "PayPal", "de": "PayPal" },
+    "hint": "Pay with your PayPal account",
+    "hints": { "ms": "Bayar dengan akaun PayPal anda", "id": "Bayar dengan akun PayPal Anda", "es": "Paga con tu cuenta de PayPal", "pt": "Pague com a sua conta PayPal", "fr": "Payez avec votre compte PayPal", "de": "Mit Ihrem PayPal-Konto bezahlen" }
+  }
+}

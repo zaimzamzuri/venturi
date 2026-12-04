@@ -1,0 +1,11 @@
+{
+  "id": "google",
+  "type": "module",
+  "name": "Google Analytics and Google Ads",
+  "version": "1.0.0",
+  "group": "Ads and tracking",
+  "scope": "store",
+  "description": "See where buyers come from and which ads bring sales. Google Analytics gets every visit, lead and sale with its value, and Google Ads counts each sale once, with the buyer's details hashed so it can match more sales to ad clicks.",
+  "author": "Venturi",
+  "homepage": "https://support.google.com/analytics/answer/9304153"
+}

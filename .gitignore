@@ -1,0 +1,8 @@
+# Your own settings and secrets
+/config.php
+
+# Editors and systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

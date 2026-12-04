@@ -1,0 +1,9 @@
+{
+  "id": "api",
+  "type": "module",
+  "name": "Developer API",
+  "version": "1.0.0",
+  "group": "Connect",
+  "description": "Let your own app, or a developer you hire, read your orders, contacts and products and mark orders as sent, with a private key. Nothing is shared until you make a key, and you can lock a key out at any time.",
+  "author": "Venturi"
+}

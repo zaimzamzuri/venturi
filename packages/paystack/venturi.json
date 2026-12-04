@@ -1,0 +1,18 @@
+{
+  "id": "paystack",
+  "type": "payment",
+  "name": "Paystack",
+  "version": "1.0.0",
+  "description": "Buyers pay by card, bank transfer, USSD or mobile money on Paystack's own checkout page, and every payment is checked with Paystack before the order counts as paid. The card a buyer just used can pay for one-click upsells, and refunds go back through Paystack.",
+  "author": "Venturi",
+  "homepage": "https://paystack.com",
+  "currencies": ["NGN", "GHS", "KES", "ZAR", "USD", "XOF"],
+  "countries": ["NG", "GH", "KE", "ZA", "CI"],
+  "capabilities": ["redirect", "webhook", "one_click", "refund"],
+  "checkout": {
+    "label": "Card, bank or mobile money",
+    "labels": { "ms": "Kad, bank atau wang mudah alih", "id": "Kartu, bank atau uang seluler", "es": "Tarjeta, banco o dinero móvil", "pt": "Cartão, banco ou dinheiro móvel", "fr": "Carte, banque ou mobile money", "de": "Karte, Bank oder Mobile Money" },
+    "hint": "You pay on Paystack's secure page",
+    "hints": { "ms": "Anda membayar di halaman selamat Paystack", "id": "Anda membayar di halaman aman Paystack", "es": "Pagas en la página segura de Paystack", "pt": "Você paga na página segura da Paystack", "fr": "Vous payez sur la page sécurisée de Paystack", "de": "Sie bezahlen auf der sicheren Seite von Paystack" }
+  }
+}

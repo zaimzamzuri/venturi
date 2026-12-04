@@ -1,0 +1,17 @@
+{
+  "id": "mollie",
+  "type": "payment",
+  "name": "Mollie",
+  "version": "1.0.0",
+  "description": "Buyers pay on Mollie's checkout page with the methods you switch on in Mollie, such as cards, iDEAL, Bancontact or PayPal. Every payment is checked with Mollie's API before an order is marked paid, and refunds go back through Mollie.",
+  "author": "Venturi",
+  "homepage": "https://www.mollie.com",
+  "currencies": ["AED", "AUD", "BRL", "CAD", "CHF", "CZK", "DKK", "EUR", "GBP", "HKD", "HUF", "ILS", "ISK", "JPY", "MXN", "MYR", "NOK", "NZD", "PHP", "PLN", "RON", "RUB", "SEK", "SGD", "THB", "TWD", "UAH", "USD", "ZAR"],
+  "capabilities": ["redirect", "webhook", "refund"],
+  "checkout": {
+    "label": "Card or local payment method",
+    "labels": { "ms": "Kad atau kaedah pembayaran tempatan", "id": "Kartu atau metode pembayaran lokal", "es": "Tarjeta o método de pago local", "pt": "Cartão ou método de pagamento local", "fr": "Carte ou moyen de paiement local", "de": "Karte oder lokale Zahlungsart" },
+    "hint": "Choose how to pay on Mollie's secure page",
+    "hints": { "ms": "Pilih cara bayar di halaman selamat Mollie", "id": "Pilih cara bayar di halaman aman Mollie", "es": "Elige cómo pagar en la página segura de Mollie", "pt": "Escolha como pagar na página segura da Mollie", "fr": "Choisissez comment payer sur la page sécurisée de Mollie", "de": "Zahlungsart auf der sicheren Seite von Mollie wählen" }
+  }
+}

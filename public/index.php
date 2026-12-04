@@ -1,0 +1,118 @@
+<?php
+// Every request comes here. A published page is answered right away from its ready-made file
+// (storage/cache/pages), using only the small map in storage/cache/routes.php: no database,
+// no session, no framework. That is why landing pages stay fast when an ad sends a crowd.
+// Everything else (Studio, checkout, payments, API) goes on to app/start.php.
+
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+if (($method === 'GET' || $method === 'HEAD') && is_file($root . '/storage/cache/routes.php')) {
+    $map = require $root . '/storage/cache/routes.php';
+    // Just published from the worker? PHP's code cache may still hold the old map: reload it.
+    $stamp = @file_get_contents($root . '/storage/cache/routes.stamp');
+    if ($stamp !== false && $stamp !== ($map['stamp'] ?? '') && function_exists('opcache_invalidate')) {
+        opcache_invalidate($root . '/storage/cache/routes.php', true);
+        $map = require $root . '/storage/cache/routes.php';
+    }
+    $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
+    if ($map['base'] !== '' && str_starts_with($path, $map['base'])) {
+        $path = substr($path, strlen($map['base']));
+    }
+    $path = trim($path, '/');
+    $first = explode('/', $path, 2)[0];
+    if (!isset($map['reserved'][$first])) {
+        $host = strtolower(preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+        $store = $map['hosts'][$host] ?? null;
+        $slug = $path;
+        if ($store === null) {
+            if (isset($map['prefixes'][$first])) {
+                $store = $map['prefixes'][$first];
+                $slug = trim(substr($path, strlen($first)), '/');
+            } else {
+                $store = $map['root'];
+            }
+        }
+        $page = $store !== null ? ($map['pages'][$store . '/' . $slug] ?? null) : null;
+        if ($page !== null && empty($page['dynamic'])) {
+            $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($map['https'] ?? false);
+            $cookie = fn(string $name, string $value, int $days) => setcookie($name, $value, [
+                'expires' => time() + $days * 86400, 'path' => $map['base'] . '/', 'secure' => $https,
+                'httponly' => true, 'samesite' => 'Lax',
+            ]);
+
+            // The variant (split tests keep each visitor on the one they first saw).
+            $variants = $page['variants'];
+            $chosen = $variants[0];
+            if (count($variants) > 1) {
+                $vkey = '_vv' . $page['step'];
+                $had = (int) ($_COOKIE[$vkey] ?? 0);
+                $chosen = null;
+                foreach ($variants as $v) {
+                    if ($v['id'] === $had) {
+                        $chosen = $v;
+                    }
+                }
+                if ($chosen === null) {
+                    $pick = random_int(1, max(1, array_sum(array_column($variants, 'weight'))));
+                    foreach ($variants as $v) {
+                        $pick -= $v['weight'];
+                        if ($pick <= 0) {
+                            $chosen = $v;
+                            break;
+                        }
+                    }
+                    $chosen ??= $variants[0];
+                    $cookie($vkey, (string) $chosen['id'], 30);
+                }
+            }
+
+            // The visitor: a random id in a first-party cookie, for unique counts and ad attribution.
+            $vid = (string) ($_COOKIE['_vt'] ?? '');
+            $new = !preg_match('/^[a-f0-9]{16}$/', $vid);
+            if ($new) {
+                $vid = bin2hex(random_bytes(8));
+                $cookie('_vt', $vid, 395);
+            }
+            // Where they came from: kept on the first visit, and an ad click id kept whenever one arrives.
+            $q = $_GET;
+            if ($new || !isset($_COOKIE['_vta'])) {
+                $touch = array_filter([
+                    'src' => substr((string) ($q['utm_source'] ?? ''), 0, 80), 'med' => substr((string) ($q['utm_medium'] ?? ''), 0, 80),
+                    'cmp' => substr((string) ($q['utm_campaign'] ?? ''), 0, 120), 'cnt' => substr((string) ($q['utm_content'] ?? ''), 0, 120),
+                    'trm' => substr((string) ($q['utm_term'] ?? ''), 0, 80), 'ref' => substr((string) ($_SERVER['HTTP_REFERER'] ?? ''), 0, 200),
+                    'lp' => $slug, 't' => time(),
+                ], fn($v) => $v !== '');
+                $cookie('_vta', rtrim(strtr(base64_encode((string) json_encode($touch)), '+/', '-_'), '='), 90);
+            }
+            foreach (['fbclid' => '_vfb', 'ttclid' => '_vtt', 'gclid' => '_vgc'] as $param => $name) {
+                $id = (string) ($q[$param] ?? '');
+                if ($id !== '' && strlen($id) < 500 && preg_match('/^[\w\-.]+$/', $id)) {
+                    $cookie($name, $param === 'fbclid' ? 'fb.1.' . (int) (microtime(true) * 1000) . '.' . $id : $id, 90);
+                }
+            }
+
+            if ($method === 'GET' && !preg_match('/bot|crawl|spider|slurp|facebookexternalhit|preview|monitor/i', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) {
+                @file_put_contents($root . '/storage/visits/' . gmdate('YmdH') . '.log',
+                    time() . "\t" . $page['step'] . "\t" . $chosen['id'] . "\t" . $vid . "\t" . ($new ? 1 : 0) . "\n", FILE_APPEND | LOCK_EX);
+            }
+
+            header('Content-Type: text/html; charset=utf-8');
+            header('Cache-Control: no-cache');
+            header('X-Content-Type-Options: nosniff');
+            header('Referrer-Policy: strict-origin-when-cross-origin');
+            header('Content-Security-Policy: ' . $chosen['csp']);
+            if (!empty($page['noindex'])) {
+                header('X-Robots-Tag: noindex');
+            }
+            if ($method === 'GET') {
+                readfile($root . '/storage/cache/pages/' . $chosen['file']);
+            }
+            exit;
+        }
+    }
+}
+
+require $root . '/app/start.php';

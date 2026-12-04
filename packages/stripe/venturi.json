@@ -1,0 +1,23 @@
+{
+  "id": "stripe",
+  "type": "payment",
+  "name": "Stripe",
+  "version": "1.0.0",
+  "description": "Buyers pay on Stripe's own secure checkout page, by card or any other method you turn on in Stripe. You get one-click upsells when they pay by card, and refunds straight from Studio.",
+  "author": "Venturi",
+  "homepage": "https://stripe.com",
+  "capabilities": ["redirect", "webhook", "one_click", "refund"],
+  "checkout": {
+    "label": "Card",
+    "labels": { "ms": "Kad", "id": "Kartu", "es": "Tarjeta", "pt": "Cartão", "fr": "Carte", "de": "Karte" },
+    "hint": "Visa, Mastercard and more, paid securely through Stripe",
+    "hints": {
+      "ms": "Visa, Mastercard dan lain-lain, dibayar dengan selamat melalui Stripe",
+      "id": "Visa, Mastercard, dan lainnya, dibayar aman melalui Stripe",
+      "es": "Visa, Mastercard y más, pago seguro con Stripe",
+      "pt": "Visa, Mastercard e outros, pagamento seguro pela Stripe",
+      "fr": "Visa, Mastercard et plus, paiement sécurisé via Stripe",
+      "de": "Visa, Mastercard und mehr, sicher bezahlt über Stripe"
+    }
+  }
+}

@@ -1,0 +1,129 @@
+<?php
+// Work that happens after the buyer's page has loaded: emails, webhooks, ad events, visit counts.
+// Jobs wait in the jobs table. `php venturi worker` runs them (from cron each minute, or as a
+// service); on hosting without cron, a few run after Studio and checkout pages have been sent.
+// A failed job tries again later (1 min, 5 min, 30 min, 2 h, 6 h), then gives up and is logged.
+
+declare(strict_types=1);
+
+namespace Venturi;
+
+final class Jobs
+{
+    private const BACKOFF = [60, 300, 1800, 7200, 21600];
+    private static array $handlers = [];
+
+    /** Register what runs a job type: fn(array $payload): void. Throw to retry later. */
+    public static function handle(string $type, callable $fn): void
+    {
+        self::$handlers[$type] = $fn;
+    }
+
+    /** Drop the handlers whose type starts with $prefix ("meta.": a module turned off). */
+    public static function forget(string $prefix): void
+    {
+        foreach (array_keys(self::$handlers) as $type) {
+            if (str_starts_with($type, $prefix)) {
+                unset(self::$handlers[$type]);
+            }
+        }
+    }
+
+    public static function push(string $type, array $payload = [], int $delaySeconds = 0, int $maxAttempts = 6): int
+    {
+        return Db::insert('jobs', [
+            'type' => $type,
+            'payload' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'run_at' => gmdate('Y-m-d H:i:s', time() + $delaySeconds),
+            'max_attempts' => $maxAttempts,
+            'created_at' => now(),
+        ]);
+    }
+
+    /** Run due jobs for up to $seconds. Returns how many ran. */
+    public static function work(int $seconds = 50, int $max = 500): int
+    {
+        $until = microtime(true) + $seconds;
+        $ran = 0;
+        while ($ran < $max && microtime(true) < $until) {
+            Packages::refreshModules();
+            $job = self::claim();
+            if (!$job) {
+                break;
+            }
+            self::runOne($job);
+            $ran++;
+        }
+        return $ran;
+    }
+
+    /** After the response is sent (PHP-FPM), run a few jobs, at most once per 20 s for the whole site. */
+    public static function afterResponse(): void
+    {
+        if (!INSTALLED || PHP_SAPI === 'cli') {
+            return;
+        }
+        $lock = STORAGE . '/tmp/after-response.lock';
+        if (is_file($lock) && filemtime($lock) > time() - 20) {
+            return;
+        }
+        @touch($lock);
+        register_shutdown_function(function () {
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+            try {
+                Visits::aggregate(2);
+                self::work(8, 25);
+            } catch (\Throwable $e) {
+                Log::error($e);
+            }
+        });
+    }
+
+    private static function claim(): ?array
+    {
+        return Db::tx(function () {
+            $job = Db::one('SELECT * FROM jobs WHERE done_at IS NULL AND failed_at IS NULL AND run_at <= ?
+                            AND (locked_until IS NULL OR locked_until < ?) ORDER BY run_at, id LIMIT 1 FOR UPDATE SKIP LOCKED', [now(), now()]);
+            if ($job) {
+                Db::update('jobs', ['locked_until' => gmdate('Y-m-d H:i:s', time() + 120), 'attempts' => (int) $job['attempts'] + 1], 'id = ?', [$job['id']]);
+                $job['attempts'] = (int) $job['attempts'] + 1;
+            }
+            return $job;
+        });
+    }
+
+    private static function runOne(array $job): void
+    {
+        $fn = self::$handlers[$job['type']] ?? null;
+        try {
+            if (!$fn) {
+                throw new \RuntimeException('No handler for job type ' . $job['type'] . ' (a module that is off?)');
+            }
+            $fn(json_col($job['payload']));
+            Db::update('jobs', ['done_at' => now(), 'locked_until' => null, 'last_error' => null], 'id = ?', [$job['id']]);
+        } catch (\Throwable $e) {
+            $attempt = (int) $job['attempts'];
+            if ($attempt >= (int) $job['max_attempts']) {
+                Db::update('jobs', ['failed_at' => now(), 'locked_until' => null, 'last_error' => substr($e->getMessage(), 0, 2000)], 'id = ?', [$job['id']]);
+                Log::warning('Job ' . $job['type'] . ' #' . $job['id'] . ' gave up after ' . $attempt . ' tries: ' . $e->getMessage());
+            } else {
+                $wait = self::BACKOFF[min($attempt - 1, count(self::BACKOFF) - 1)];
+                Db::update('jobs', ['run_at' => gmdate('Y-m-d H:i:s', time() + $wait), 'locked_until' => null, 'last_error' => substr($e->getMessage(), 0, 2000)], 'id = ?', [$job['id']]);
+            }
+        }
+    }
+
+    /** Remove finished jobs older than 14 days. */
+    public static function prune(): void
+    {
+        Db::run('DELETE FROM jobs WHERE done_at < ?', [gmdate('Y-m-d H:i:s', time() - 14 * 86400)]);
+    }
+
+    public static function stats(): array
+    {
+        return Db::one('SELECT SUM(done_at IS NULL AND failed_at IS NULL) AS waiting, SUM(failed_at IS NOT NULL) AS failed,
+                               MAX(done_at) AS last_done FROM jobs') ?: [];
+    }
+}

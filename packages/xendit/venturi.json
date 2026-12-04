@@ -1,0 +1,18 @@
+{
+  "id": "xendit",
+  "type": "payment",
+  "name": "Xendit",
+  "version": "1.0.0",
+  "description": "Buyers in Indonesia, the Philippines, Thailand, Vietnam and Malaysia pay with a card, bank transfer, e-wallet or QR on Xendit's hosted checkout page, with the payment methods you switched on there.",
+  "author": "Venturi",
+  "homepage": "https://www.xendit.co",
+  "currencies": ["IDR", "PHP", "THB", "VND", "MYR"],
+  "countries": ["ID", "PH", "TH", "VN", "MY"],
+  "capabilities": ["redirect", "webhook"],
+  "checkout": {
+    "label": "Card, bank transfer or e-wallet",
+    "labels": { "ms": "Kad, pindahan bank atau e-dompet", "id": "Kartu, transfer bank, atau e-wallet", "es": "Tarjeta, transferencia bancaria o monedero electrónico", "pt": "Cartão, transferência bancária ou carteira digital", "fr": "Carte, virement bancaire ou portefeuille électronique", "de": "Karte, Banküberweisung oder E-Wallet" },
+    "hint": "Visa, Mastercard, bank transfer, e-wallets and QR",
+    "hints": { "ms": "Visa, Mastercard, pindahan bank, e-dompet dan QR", "id": "Visa, Mastercard, transfer bank, e-wallet, dan QR", "es": "Visa, Mastercard, transferencia bancaria, monederos electrónicos y QR", "pt": "Visa, Mastercard, transferência bancária, carteiras digitais e QR", "fr": "Visa, Mastercard, virement bancaire, portefeuilles électroniques et QR", "de": "Visa, Mastercard, Banküberweisung, E-Wallets und QR" }
+  }
+}

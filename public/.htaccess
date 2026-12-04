@@ -1,0 +1,19 @@
+# Files that exist (assets, uploads) are sent as they are; everything else goes to index.php.
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Pass "Authorization: Bearer ..." on to PHP (some Apache setups drop it): the Developer API's keys.
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ index.php [L,QSA]
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(woff2|svg|css|js|webp|jpg|jpeg|png|gif|avif)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml application/json
+</IfModule>

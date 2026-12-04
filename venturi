@@ -1,0 +1,130 @@
+#!/usr/bin/env php
+<?php
+// Venturi on the command line. Run `php venturi` for the list.
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    exit;
+}
+require __DIR__ . '/app/boot.php';
+
+use Venturi\Db;
+use Venturi\Jobs;
+
+$cmd = $argv[1] ?? 'help';
+$args = array_slice($argv, 2);
+$out = fn(string $s) => fwrite(STDOUT, $s . "\n");
+
+if (!INSTALLED && $cmd !== 'help' && $cmd !== 'key') {
+    fwrite(STDERR, "Venturi isn't installed yet. Open the site in a browser to install it.\n");
+    exit(1);
+}
+if (INSTALLED) {
+    Venturi\Core::boot();
+    Venturi\Packages::bootModules();
+}
+
+switch ($cmd) {
+    case 'worker':
+        // From cron every minute: * * * * * php /path/to/venturi worker
+        // Or as a service: php venturi worker --forever
+        $forever = in_array('--forever', $args, true);
+        if ($forever && function_exists('passthru')) {
+            // Each round is a fresh PHP process, so an upgrade or an uploaded module version is
+            // picked up within a minute, without restarting the service.
+            $self = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' worker';
+            while (true) {
+                passthru($self);
+                sleep(2);
+            }
+        }
+        do {
+            Venturi\Visits::aggregate(24);
+            $n = Jobs::work($forever ? 55 : 50);
+            if ($n) {
+                $out(gmdate('H:i:s') . " ran $n job" . ($n === 1 ? '' : 's'));
+            }
+            if ($forever) {
+                sleep(2);
+            }
+        } while ($forever);
+        break;
+
+    case 'migrate':
+        $ran = Venturi\Migrator::up();
+        $out($ran ? 'Ran: ' . implode(', ', $ran) : 'Nothing to do: the database is up to date.');
+        break;
+
+    case 'publish':
+        foreach (Db::all('SELECT id, name FROM stores WHERE deleted_at IS NULL') as $s) {
+            $n = Venturi\Publisher::store((int) $s['id']);
+            $out("{$s['name']}: $n page" . ($n === 1 ? '' : 's') . ' published');
+        }
+        break;
+
+    case 'password':
+        $email = strtolower(trim($args[0] ?? ''));
+        $u = Db::one('SELECT id FROM users WHERE email = ?', [$email]);
+        if (!$u) {
+            fwrite(STDERR, "No account with that email.\n");
+            exit(1);
+        }
+        $pass = token(12);
+        Db::update('users', ['password' => password_hash($pass, PASSWORD_DEFAULT)], 'id = ?', [$u['id']]);
+        $out("New password for $email: $pass");
+        $out('Sign in with it, then change it in Your account.');
+        break;
+
+    case 'status':
+        $out('Venturi ' . VENTURI_VERSION . ' on PHP ' . PHP_VERSION);
+        $out('Database: ' . Db::value('SELECT VERSION()'));
+        $s = Jobs::stats();
+        $out("Jobs: {$s['waiting']} waiting, {$s['failed']} failed");
+        $pending = Venturi\Migrator::pending();
+        $out($pending ? 'Migrations waiting: ' . implode(', ', $pending) : 'Database is up to date.');
+        break;
+
+    case 'key':
+        $out(base64_encode(random_bytes(32)));
+        break;
+
+    case 'check':
+        // Check a package zip before uploading it (the same checks Studio runs).
+        $zip = $args[0] ?? '';
+        if ($zip === '' || !is_file($zip)) {
+            fwrite(STDERR, "Give the path to a package .zip: php venturi check my-pay.zip\n");
+            exit(1);
+        }
+        $r = Venturi\Packages::inspectZip($zip);
+        if (!$r['ok']) {
+            fwrite(STDERR, 'Not ready: ' . $r['error'] . "\n");
+            foreach ($r['details'] as $d) {
+                fwrite(STDERR, "  - $d\n");
+            }
+            exit(1);
+        }
+        foreach ($r['warnings'] as $w) {
+            $out("Note: $w");
+        }
+        $m = $r['manifest'];
+        $taken = Venturi\Packages::get($m['id']);
+        if ($taken && $taken['builtin']) {
+            fwrite(STDERR, "Not ready: the id \"{$m['id']}\" belongs to a built-in package. Give yours another id.\n");
+            exit(1);
+        }
+        $out("Looks good: {$m['name']} {$m['version']} ({$m['type']}, id {$m['id']})" . ($taken ? ', it will update the installed one.' : '.'));
+        $out('Upload it in Studio › ' . ($m['type'] === 'payment' ? 'Payments' : 'Modules') . '.');
+        break;
+
+    default:
+        $out("Venturi " . VENTURI_VERSION . "\n");
+        $out('  php venturi worker            run waiting jobs (emails, webhooks, ad events); use from cron each minute');
+        $out('  php venturi worker --forever  keep running (for a service)');
+        $out('  php venturi migrate           update the database after an upgrade');
+        $out('  php venturi publish           publish every live page again');
+        $out('  php venturi password EMAIL    set a new password for an account');
+        $out('  php venturi status            version, database and jobs');
+        $out('  php venturi key               print a new APP_KEY');
+        $out('  php venturi check FILE.zip    check a payment method or module zip before uploading it');
+}

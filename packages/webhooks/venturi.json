@@ -1,0 +1,9 @@
+{
+  "id": "webhooks",
+  "type": "module",
+  "name": "Webhooks",
+  "version": "1.0.0",
+  "group": "Connect",
+  "description": "Tell your other apps the moment something happens: a new order, a sale, a refund, a new lead. Connect Zapier, Make, n8n or your own app, and send sales to Google Sheets, a CRM or a team chat.",
+  "author": "Venturi"
+}

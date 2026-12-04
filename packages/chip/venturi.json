@@ -1,0 +1,18 @@
+{
+  "id": "chip",
+  "type": "payment",
+  "name": "CHIP",
+  "version": "1.0.0",
+  "description": "Malaysian buyers pay with FPX online banking, a card or an e-wallet on CHIP's secure page. A card saved with the first payment pays one-click upsells, and you can refund from the order.",
+  "author": "Venturi",
+  "homepage": "https://www.chip-in.asia",
+  "currencies": ["MYR"],
+  "countries": ["MY"],
+  "capabilities": ["redirect", "webhook", "one_click", "refund"],
+  "checkout": {
+    "label": "FPX, card or e-wallet",
+    "labels": { "ms": "FPX, kad atau e-dompet", "id": "FPX, kartu, atau e-wallet", "es": "FPX, tarjeta o monedero electrónico", "pt": "FPX, cartão ou carteira digital", "fr": "FPX, carte ou portefeuille électronique", "de": "FPX, Karte oder E-Wallet" },
+    "hint": "Online banking, Visa, Mastercard and e-wallets",
+    "hints": { "ms": "Perbankan dalam talian, Visa, Mastercard dan e-dompet", "id": "Internet banking, Visa, Mastercard, dan e-wallet", "es": "Banca en línea, Visa, Mastercard y monederos electrónicos", "pt": "Banco online, Visa, Mastercard e carteiras digitais", "fr": "Banque en ligne, Visa, Mastercard et portefeuilles électroniques", "de": "Online-Banking, Visa, Mastercard und E-Wallets" }
+  }
+}

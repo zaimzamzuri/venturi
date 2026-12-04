@@ -1,0 +1,11 @@
+{
+  "id": "meta",
+  "type": "module",
+  "name": "Meta Pixel and Conversions API",
+  "version": "1.0.0",
+  "group": "Ads and tracking",
+  "scope": "store",
+  "description": "Facebook and Instagram ads learn who buys. Page views and leads go from the browser, and every lead and sale also goes straight from your server, so ad blockers and iPhones can't hide them. Both carry the same event id, so Meta counts each one once.",
+  "author": "Venturi",
+  "homepage": "https://www.facebook.com/business/tools/meta-pixel"
+}
