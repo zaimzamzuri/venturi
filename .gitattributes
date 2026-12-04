@@ -4,3 +4,4 @@
 *.webp binary
 *.zip binary
 *.woff2 binary
+/.github export-ignore
