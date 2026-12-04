@@ -1,43 +1,592 @@
-# Venturi
+<div align="center">
 
-**Sales funnels and checkout you own.** Build the path from ad to sale: a sales page, an order form, one-click upsells and a thank-you page. Take payments with the services your buyers already trust, and keep every page, order and contact on your own server.
+<p><a href="https://zaimzamzuri.my/venturi/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.svg"><img src=".github/readme/hero-light.svg" width="830" alt="Venturi. Sales funnels and checkout you own. Narrow the path. Speed up the sale. Free and open source, AGPL-3.0, plain PHP and MySQL. A gauge reads 0.57 ms, the median time a published page takes to answer. Below, a venturi tube: visitors flow in wide on the left in blue, speed up through the narrow checkout, and leave on the right in coral, paid."></picture></a></p>
 
-Open source (AGPL-3.0). Plain PHP and MySQL: nothing to install but PHP, and it runs on ordinary hosting.
+**Venturi is a sales funnel and checkout that runs on your own server. Free, open source, no fee per funnel.**<br>Sales page, order form, one-click upsells and thank-you page, paid the way your buyers already pay.
 
----
+**[Website](https://zaimzamzuri.my/venturi/)** · [Set up](#set-up-in-minutes) · [Every feature](#every-feature) · [Payment methods](#payment-methods) · [Install](#install) · [License: AGPL-3.0](LICENSE)
+
+</div>
+
+```sh
+git clone https://github.com/zaimzamzuri/venturi.git
+```
+
+<sub>Then point your web root at <code>public/</code> and open the site in a browser: the installer does the rest. Details under <a href="#install">Install</a>.</sub>
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://zaimzamzuri.my/venturi/img/flow-dark.webp"><img src="https://zaimzamzuri.my/venturi/img/flow-light.webp" alt="Studio's flow map for a funnel: the sales page, the order form, an upsell and a downsell side by side, with a stream behind them as wide as the visitors who reach each page, and each page's visitors and sales."></picture>
+
+<p align="center"><sub>Studio's flow map: every page of a funnel, with a stream as wide as the visitors who reach it, so you see where people drop off.</sub></p>
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-01-dark.svg"><img src=".github/readme/band-01-light.svg" width="830" alt="Section 1 of 7: Why Venturi"></picture>
 
 ## Why Venturi
 
-- **Pages stay fast when an ad sends a crowd.** When you publish, Venturi writes each page as a ready-made file. Visitors get that file straight away: no database, no session, no framework in the way.
-- **Sell in the way your buyers pay.** Stripe, PayPal, CHIP, Bayarcash, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery and bank transfer. If a service is missing, add it as a zip (an AI can write it for you, see below).
-- **More from every buyer.** Order bumps on the order form, then one-click upsells and downsells after it. With Stripe, CHIP, Paystack and Flutterwave, a buyer who paid by card says yes to an upsell without typing the card again.
-- **Your ads learn who buys.** Switch on Meta, TikTok or Google and every lead and sale is sent from your server as well as from the browser, so ad blockers and iPhones don't hide them, and each one is counted once.
-- **Every word is yours.** Every text a buyer reads can be reworded, per store. Buyer pages come in English, Bahasa Melayu, Bahasa Indonesia, Spanish, Portuguese, French and German. Add your own CSS, scripts and tracking code to a store or to one page.
+For people who sell with ads: online sellers, marketers running Facebook, TikTok and Google ads, and agencies that run shops for their clients.
+
+- **Your ad money lands on a page that's already built.** When you publish, Venturi writes each page as a ready file. A visit reads that file: no database, no session, nothing to wait for. Pages stay fast when an ad sends a crowd.
+- **Every lead and sale reaches your ads, past ad blockers too.** Switch on Meta or TikTok and each lead and sale is also sent from your server, with the same event id as the browser's, so iPhones and ad blockers don't hide it and it counts once. Google Analytics and Google Ads get them from the page, each order counted once.
+- **More from every buyer.** An order bump on the order form, one-click upsells and downsells after it, and discount codes. With Stripe, CHIP, Paystack and Flutterwave, a buyer who paid by card says yes to an upsell without typing the card again.
+- **Sell the way your buyers pay.** Stripe, PayPal, CHIP, Bayarcash, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery and bank transfer. Missing one? Add it as a zip that an AI can write from the built-in guide.
+- **Nothing to pay per funnel, contact or store.** Venturi is free software. Run several stores from one install, each on its own domain or under a folder of your site.
+- **Every word, block and colour is yours.** Reword any text a buyer reads, per store. Pages in 7 languages. Your own HTML, CSS and tracking code for a store or for one page, and your own CSS classes on any block.
 - **No surprises with money.** A payment counts only when the payment service confirms exactly the amount and currency of that order, and a sale counts once, however many times the service confirms it.
-- **Your data stays with you.** Venturi doesn't call home. It only talks to the payment services and modules you switch on.
+- **Your data stays with you.** Pages, orders and contacts are files and rows on your server. Venturi doesn't call home: it only talks to the payment services and modules you switch on.
 
-## What's inside
+<br>
 
-**Flows and pages**
-- Start from a template: a sales page and checkout, a checkout with upsells, a one-page order form (made for cash on delivery), a lead magnet, an event sign-up, or an empty page.
-- A visual editor with 18 blocks: headlines, text, pictures, video, benefits, reviews, a guarantee, questions, a price box, a countdown, buttons, the order form, a sign-up form, yes/no buttons for upsells, order details for the thank-you page, spacing and custom code.
-- Seven colour themes and four font styles, set per store.
-- Split tests: up to four versions of a page, each visitor keeps seeing the same one, and Studio compares views and sales.
-- Several stores in one install, each on its own domain or under its own path.
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-02-dark.svg"><img src=".github/readme/band-02-light.svg" width="830" alt="Section 2 of 7: Fast and light"></picture>
 
-**Checkout and orders**
-- Order form with the fields you choose (phone, email, address), an order bump and discount codes.
-- Physical and digital products: stock, flat delivery fees with free delivery over an amount you set, and download links for files.
-- Orders to ship, mark sent with a tracking number, refund from Studio (where the payment service supports it), and unfinished orders to follow up on WhatsApp.
-- Receipts by email (SMTP or PHP mail), always sent in the background so a slow mail server never slows a checkout.
-- Contacts from every order and lead form, with tags and where they came from (UTM tags, Facebook, TikTok and Google click ids). Download them for your email tool or ad audiences at any time.
+## Fast, and light on your server
 
-**Modules** (switch on what you need, in Studio > Modules)
-- Meta Pixel and Conversions API, TikTok Pixel and Events API, Google Analytics and Google Ads.
-- Discount codes, a WhatsApp chat button, webhooks (Zapier, Make, n8n or your own app) and a developer API with private keys.
+A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-**Team**
-- Owners, admins and staff. Staff see orders and contacts only.
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 426 automated checks, whole sales from start to finish."></picture></p>
+
+- A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache; the order form 0.51 ms).
+- **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
+- A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
+- In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.01**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
+- Venturi is about **1.8 MB** of code (0.6 MB compressed) and 25 database tables. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
+
+<details>
+<summary>How we measured</summary>
+
+<br>
+
+| What | Result | How |
+|:---|:---|:---|
+| Published sales page, time to first byte | 0.57 ms (median) | nginx and PHP-FPM, 500 requests over the loopback |
+| The same page on Apache | 0.66 ms | Apache and PHP-FPM, same test |
+| Order form, time to first byte | 0.51 ms | nginx and PHP-FPM |
+| Database queries per visit | 0 | the database's own query counter, around 1,000 visits |
+| PHP files and memory per visit | 2 files, 2 MB | PHP's own counters (2 MB is its smallest step) |
+| Building a page, once per Publish | 1.49 ms sales page, 2.58 ms order form | 3 and 6 database queries |
+| First visit, demo sales page | about 110 KB, 4 requests | bytes sent; about 20 KB with the System font |
+| Largest paint, layout shift | 1.38 s, 0.01 | Chrome trace, phone 412 px wide, Slow 4G, 4x slower CPU |
+| Lighthouse (mobile), sales page | 100, 100, 100 | accessibility, best practices, SEO |
+
+Measured on 4 December 2026 on a test box: Debian 13 (WSL) on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8. Your server will give other numbers. What stays the same: a visit to a published page reads a file and does no database work.
+
+</details>
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-03-dark.svg"><img src=".github/readme/band-03-light.svg" width="830" alt="Section 3 of 7: Side by side"></picture>
+
+## Side by side
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/compare-dark.svg"><img src=".github/readme/compare-light.svg" width="830" alt="A first visit, side by side: the median mobile home page in the HTTP Archive Web Almanac 2025 against the Venturi demo sales page. Page weight 2,559 KB against about 110 KB. Requests 72 against 4. JavaScript 632 KB against 3.4 KB. Each row has its own scale."></picture></p>
+
+- The median mobile home page weighs **2,559 KB** in **72 requests**, with **632 KB** of JavaScript ([Web Almanac 2025, Page Weight](https://almanac.httparchive.org/en/2025/page-weight)). Venturi's demo sales page: about **110 KB** in **4** requests, with **3.4 KB** of script.
+- Google counts a page as good when the largest paint lands within 2.5 s, a tap gets an answer within 200 ms and layout shift stays at 0.1 or less. In 2025 only **48%** of mobile websites passed all three ([Web Almanac 2025, Performance](https://almanac.httparchive.org/en/2025/performance)). Among online stores, **35%** of WooCommerce stores and **76%** of Shopify stores passed ([Web Almanac 2025, Ecommerce, Figure 13.11](https://almanac.httparchive.org/en/2025/ecommerce)). Venturi's demo sales page: largest paint **1.38 s**, layout shift **0.01**.
+
+> [!NOTE]
+> The Almanac's Core Web Vitals come from real visitors (field data), and its page weights from millions of home pages crawled in July 2025. Venturi's figures are lab measurements of one demo page on a test box. They show the size of the gap, not a promise for every page you build.
+
+| | A hosted funnel platform | Venturi |
+|:---|:---|:---|
+| Where your pages, orders and contacts live | On the platform's servers | On your server, as files and database rows |
+| When you stop paying | The plan ends | Nothing to stop: it's free software you run |
+| Each extra funnel, contact or store | Whatever the plan allows | Free |
+| The code | The platform's | Yours to read and change ([AGPL-3.0](LICENSE)) |
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-04-dark.svg"><img src=".github/readme/band-04-light.svg" width="830" alt="Section 4 of 7: What you get"></picture>
+
+## What you get
+
+Everything comes in the one download. Nothing to buy, no add-on to unlock.
+
+- **Studio**, where you run it all: flows, pages, products, orders, contacts, payments, modules and settings, light or dark, on a computer or a phone.
+- **6 flow templates** (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up, or start empty) and a visual editor with **18 blocks**.
+- **14 payment methods**: 11 online payment services, cash on delivery, bank transfer and a test method.
+- **7 modules**: Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
+- **7 buyer languages**: English, Malay, Indonesian, Spanish, Portuguese, French and German, with every word yours to reword per store.
+- **Your look**: 7 accent colours or your own, 6 page backgrounds or your own light colour, 4 fonts, 4 corner styles, 4 section styles, and dark pages.
+- **Split tests** of up to 4 versions of any page, with visitors and sales for each.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **426** automated checks.
+
+<table>
+<tr>
+<td width="50%" align="center" valign="top"><img src="https://zaimzamzuri.my/venturi/img/sales-phone.webp" width="300" alt="The Venturi demo sales page on a phone."><br><sub>A sales page on a phone: built from blocks, published as a ready file.</sub></td>
+<td width="50%" align="center" valign="top"><img src="https://zaimzamzuri.my/venturi/img/checkout-phone.webp" width="300" alt="The Venturi order form on a phone."><br><sub>The order form: the fields you choose, an order bump and the ways your buyers pay.</sub></td>
+</tr>
+</table>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://zaimzamzuri.my/venturi/img/editor-dark.webp"><img src="https://zaimzamzuri.my/venturi/img/editor-light.webp" alt="Venturi's page editor in Studio, with a live preview of the page drawn by the same code that publishes it."></picture>
+
+<p align="center"><sub>The page editor: click any part of the preview to change it. The preview is drawn by the same code that publishes the page.</sub></p>
+
+<table>
+<tr>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zaimzamzuri.my/venturi/img/studio-dark.webp"><img src="https://zaimzamzuri.my/venturi/img/studio-light.webp" alt="Studio's Today page: sales, orders, visitors and conversion, compared with the period before."></picture><br><sub>Today: sales, orders, visitors and conversion, against the period before.</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zaimzamzuri.my/venturi/img/payments-dark.webp"><img src="https://zaimzamzuri.my/venturi/img/payments-light.webp" alt="Studio's Payments page: the payment methods built in, each switched on or off."></picture><br><sub>Payments: switch on the methods your buyers use, or add your own.</sub></td>
+</tr>
+</table>
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-05-dark.svg"><img src=".github/readme/band-05-light.svg" width="830" alt="Section 5 of 7: Set up in minutes"></picture>
+
+## Set up in minutes
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/setup-dark.svg"><img src=".github/readme/setup-light.svg" width="830" alt="Set up in minutes, with no build step and nothing else to install. 1. Upload Venturi: the folder, or a git clone, to any PHP and MySQL host. 2. Open it in a browser: the installer checks the server first. 3. Answer the installer: database, your first store and your account. 4. Add one cron line: it sends emails, ad events and webhooks. Done."></picture></p>
+
+1. **Upload Venturi** to a host with PHP 8.3 or newer and MySQL or MariaDB, or `git clone` it there.
+2. **Open your site in a browser.** The installer checks the server first.
+3. **Answer the installer**: the database, your first store (name, currency, country, time zone) and your account. It writes `config.php` for you.
+4. **Add one cron line.** It sends emails, ad events and webhooks in the background:
+
+   ```
+   * * * * * php /path/to/venturi/venturi worker
+   ```
+
+Then pick a template, change the words and press Publish. The full steps, with web server settings, are under [Install](#install).
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-06-dark.svg"><img src=".github/readme/band-06-light.svg" width="830" alt="Section 6 of 7: Every feature"></picture>
+
+## Every feature
+
+**299 features in 22 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+
+<details>
+<summary><b>Funnels and flows</b> · 16</summary>
+
+- **Start from a template.** Pick one of 6 ready flows (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up or start empty) and get the pages already in order.
+- **Eight kinds of page.** Mix landing pages, sales pages, lead forms, checkouts, upsells, downsells, thank-you pages and plain pages in any order you like.
+- **Example copy on every new page.** New pages arrive with headings, benefits, reviews, a price box and questions written for that kind of page, so you edit instead of facing a blank screen.
+- **Flow map.** See all your pages as small pictures in one row, with how many visitors reached each one and how many dropped off in between.
+- **Smart paths after yes and no.** A buyer who says yes to an upsell skips the downsell meant for a no, and you can choose exactly where yes, no and every Next button lead.
+- **Publish with a safety check.** Publishing warns you about an order form with no product, an upsell with no product, or example text you forgot to replace.
+- **Pause a flow.** Paused pages show a friendly "short break" page in your store's look and tell search engines to come back later.
+- **Duplicate a flow.** Copy a whole flow as a draft, with the links between its pages pointing at the new copies.
+- **Delete without losing sales.** Removing a flow keeps every order it brought in.
+- **Live flows stay current.** Changing a step's settings on a live flow publishes it again on its own, so buyers always get the latest version.
+- **Reorder steps.** Move any step left or right in the flow.
+- **Unpublished edits reminder.** A flow tells you when a page has changes that are not live yet.
+- **Your own page addresses.** Set the address of each page, with a warning that old links stop working if you change it later.
+- **Quick page actions.** Open the live page, copy its address, preview it, move it or remove it from one menu.
+- **Choose your home page.** Pick which page opens at your store's main address.
+- **Branded not-found page.** A mistyped address shows a not-found page in your store's look instead of a bare error.
+
+</details>
+
+<details>
+<summary><b>Page editor and blocks</b> · 26</summary>
+
+- **See what buyers see.** The editor preview is drawn by the same code that publishes the page, so what you see is what goes live.
+- **Phone and computer preview.** Switch the preview between phone size and computer size with one click.
+- **Autosave.** Your changes save on their own a moment after you stop, try again if the connection drops, and you are warned before leaving with unsaved work.
+- **Undo and redo.** Step back through up to 120 changes with Ctrl+Z and Ctrl+Shift+Z, and save at any time with Ctrl+S.
+- **Click to edit.** Click any part of the preview to open its settings.
+- **Drag to reorder.** Drag blocks into a new order, or move, copy and delete them, with a check before you remove an order form, yes/no buttons or a sign-up form.
+- **Blocks that fit the page.** The block list only offers blocks that work on the kind of page you are editing, so an order form never ends up on an upsell by mistake.
+- **18 ready blocks.** Build pages from 18 block types, from headlines and reviews to order forms and countdowns.
+- **Hero.** Open the page with a big headline, a short line, a button and a picture, centered or side by side.
+- **Text and Picture and text.** Tell your story in plain paragraphs, or next to a picture.
+- **Picture.** Show a picture as wide as the text, wider, or edge to edge, with alt text that is read aloud for people who can't see it.
+- **Video.** Paste a YouTube or Vimeo link and the page shows a cover picture first, loading the player only when someone presses play.
+- **Benefits.** List what the buyer gets as a checklist or as cards.
+- **Reviews.** Show customer reviews with stars, a photo, a name and a detail line.
+- **Guarantee.** Add a guarantee box that takes away the fear of buying.
+- **Questions.** Answer common questions in a tidy list before buyers have to ask.
+- **Price box.** Show the product's current price, the old price crossed out and a "Save X%" line, always in step with the product.
+- **Button.** Send people to the next step, any page of the flow, a section of the page, a web address, an email, a phone call or a WhatsApp chat.
+- **Countdown.** Add urgency with a timer that runs from each visitor's first view or to a set date in your time zone, and pin it to the top of the page if you like.
+- **Space.** Add breathing room between sections.
+- **Order form, sign-up form, yes/no buttons and order details.** Each page kind gets the block it needs: the order form on checkouts, the sign-up form on lead, landing and sales pages, yes and no buttons on upsells, and the order summary on thank-you pages.
+- **Section colours.** Give each block a plain, soft, accent or dark background to break the page into clear sections.
+- **Easy text styling.** Make words bold, italic or highlighted, add lists and links from a small toolbar.
+- **Link picker.** Point a link at a page in the flow, a section on the page or any web address without typing addresses by hand.
+- **Picture library.** Upload JPG, PNG, WebP or GIF pictures once and reuse them, or drop a picture straight onto a field.
+- **Lists you can rearrange.** Add, move and remove items in reviews, benefits and questions.
+
+</details>
+
+<details>
+<summary><b>Look and branding</b> · 11</summary>
+
+- **Accent colour.** Pick one of 7 ready colours or your own, and buttons, marks and highlights follow it.
+- **Page background.** Choose one of 6 soft backgrounds or your own colour.
+- **Fonts.** Choose from 4 font styles for your pages.
+- **Corners.** Make buttons and boxes square, soft, round or pill shaped.
+- **Dark pages.** Switch a store's pages to a dark look with one toggle.
+- **Always readable.** Text, button and highlight colours are picked for you so they stay easy to read on any colour you choose.
+- **No unreadable backgrounds.** A page background too dark for dark text is refused, so a page never becomes hard to read by accident.
+- **Your logo everywhere.** Your logo shows in the browser tab and at the top of your emails.
+- **Page footer.** Every page ends with your store name, the year, your own footer text and links to your Terms, Privacy, Refunds and Contact pages.
+- **Nice link previews.** Set a share title, description and picture for each page, so links look good when shared in chats and social posts.
+- **Coloured phone browser bar.** Phones tint their browser bar with your accent colour.
+
+</details>
+
+<details>
+<summary><b>Checkout</b> · 18</summary>
+
+- **One-page order form.** Product choice, buyer details, address, add-on offer, discount code, payment and a live total sit together in one short form.
+- **Let buyers choose.** Offer several products on one form, such as sizes, bundles or 1 or 3 bottles, each with a picture and its saving.
+- **Ask only what you need.** Make phone and email required, optional or hidden, and ask for an address always, never or only when something must be shipped.
+- **Address only when needed.** The address fields appear only when the buyer picks something that ships.
+- **Every country.** Buyers pick their country from a list of 256 countries and regions.
+- **Live total.** Subtotal, delivery, discount and total update as the buyer changes their choice.
+- **Prices checked on your server.** The final price is always worked out on your server, never trusted from the buyer's browser.
+- **Sold-out protection.** A product that runs out of stock can't be ordered.
+- **Free orders go straight through.** An order that comes to zero is confirmed at once, with no payment step.
+- **Nothing to retype.** If a payment fails, the form keeps what the buyer typed so they can try again quickly.
+- **Clear mistakes.** Wrong or missing fields are highlighted, the page scrolls to them, and each says what to fix ("Enter a valid email.") in the buyer's language.
+- **No double orders.** A second click on the order button is ignored while the first one is on its way.
+- **Payment methods per form.** Choose which payment methods each order form offers.
+- **Reassuring secure note.** The form tells buyers that checkout is secure and their details are encrypted.
+- **Payment check page.** While a payment is being confirmed, buyers see a page in your colours that checks every 3 seconds and explains a slow bank after about a minute and a half.
+- **Thank-you page with the order.** Buyers see their order, its status, how to pay if they still need to, and their download buttons.
+- **Works on fussy phones.** The thank-you link carries the order with it, because some phones lose cookies on the way back from a payment page.
+- **Many currencies.** Prices show correctly in 47 currencies, each with its own number of decimals, like none for yen and three for dinar.
+
+</details>
+
+<details>
+<summary><b>Order bumps, upsells and downsells</b> · 9</summary>
+
+- **Order bump.** Add a tick-box offer to the order form with its own wording and picture, like "Yes, add this for RM 19".
+- **One-click upsells.** With payment methods that support it, buyers say yes to an upsell and pay with the card they just used, without typing it again.
+- **Bank checks handled.** If the buyer's bank asks for an extra check on an upsell, they are sent to confirm it and come back.
+- **Upsells with any method.** When a payment method has no one-click option, the upsell takes a quick second payment instead.
+- **Upsells on cash orders.** For cash on delivery and bank transfer orders, a yes simply adds the item to the same order.
+- **Downsells.** Offer something smaller to buyers who said no to the upsell.
+- **Never charged twice.** An upsell can't be taken twice on the same order, even if the buyer presses again.
+- **One receipt with everything.** When upsells follow the order form, the receipt waits about 4 minutes so it includes what the buyer added.
+- **See what sold where.** Each order marks which items were the bump, the upsell or the downsell.
+
+</details>
+
+<details>
+<summary><b>Payment methods</b> · 24</summary>
+
+- **14 payment methods built in.** Take payments through 11 online payment services, cash on delivery, bank transfer and a test method, all included.
+- **Stripe.** Buyers pay on Stripe's secure page by card or any method you turn on in Stripe, with one-click upsells for card payments and refunds from Studio.
+- **PayPal.** Buyers pay with their PayPal account in 25 currencies, and you can refund from Studio.
+- **CHIP.** Malaysian buyers pay in ringgit with FPX online banking, a card or an e-wallet, with one-click upsells and refunds.
+- **Bayarcash.** Malaysian buyers pay in ringgit by FPX or a channel you pick, such as DuitNow, cards, e-wallets or pay later, from RM 1 to RM 30,000 per payment.
+- **Mollie.** Buyers pay with the methods you switch on in Mollie, in 29 currencies, with refunds from Studio.
+- **Razorpay.** Buyers pay by UPI, card, netbanking or wallet in 113 currencies, with refunds from Studio.
+- **Xendit.** Buyers in Indonesia, the Philippines, Thailand, Vietnam and Malaysia pay by card, bank transfer, e-wallet or QR in their own currency.
+- **Paystack.** Buyers pay by card, bank transfer, USSD or mobile money in NGN, GHS, KES, ZAR, USD or XOF, with one-click upsells and refunds.
+- **Flutterwave.** Buyers pay by card, mobile money or bank transfer in 18 currencies, with one-click upsells and refunds.
+- **Mercado Pago.** Buyers in Argentina, Brazil, Chile, Colombia, Mexico, Peru and Uruguay pay with a card, their Mercado Pago account or local methods, with refunds from Studio.
+- **Square.** Buyers pay by card or wallet on Square's page in USD, CAD, GBP, EUR, AUD or JPY, with refunds from Studio.
+- **Cash on delivery.** Buyers pay the courier when the parcel arrives, and you mark the order paid when the money comes in.
+- **Bank transfer.** Buyers see your bank details, or a DuitNow, PIX, UPI or other QR code you add, and you mark the order paid when the money is in.
+- **Your own payment instructions.** Write what buyers read for cash on delivery and bank transfer, and it shows on the thank-you page and in the receipt.
+- **Test payments.** Try a whole funnel, upsells and refunds included, with a Pay and Decline page and no real money.
+- **Test mode switch.** Every online payment method has a Test mode switch, and several warn you when a test key and Test mode don't match.
+- **Only methods that work.** Buyers only see payment methods that are switched on, accept your store's currency and are fully set up.
+- **Payment names in the buyer's language.** Labels like "Card" and their short hints appear in the store's language.
+- **Exact amount check.** An order is only marked paid when the payment service confirms exactly the right amount in the right currency, and anything else is flagged for you to check by hand.
+- **Signed confirmations.** Online payment methods check that a payment notice really came from the payment service before it counts.
+- **Setup help in Studio.** Each payment method shows its notification address to copy and a step-by-step setup guide.
+- **Clear warnings.** Studio tells you when buyers can't pay yet, or when only test payments are on.
+- **Safe removal.** A payment method can't be removed while orders are still waiting to be paid with it.
+
+</details>
+
+<details>
+<summary><b>Products and delivery</b> · 14</summary>
+
+- **Three kinds of product.** Sell things you ship, files to download, or services like coaching, classes and bookings.
+- **Was price.** Show an old price crossed out next to the real one, and Studio makes sure it is higher.
+- **Stock counting.** Count stock if you want to, and the product sells out at zero.
+- **Hide a product.** Switch a product off and it can't be bought until you switch it back on.
+- **Sell files.** Sell a file up to 1 GB in any of 23 common types, such as PDF, ZIP, e-book, audio and video.
+- **Safe download links.** Buyers get private download links that only work for paid orders and expire after 30 days.
+- **Description where it matters.** A short product description shows on the order form and in emails.
+- **SKU.** Keep your own stock code on each shipped product.
+- **Price changes go live.** Changing a price updates the live pages that sell it.
+- **Where it sells.** Each product lists the flows that sell it.
+- **Add several quickly.** Save a product and start the next one with one button.
+- **Delete safely.** Removing a product keeps its details on past orders.
+- **Product list at a glance.** See price, stock, how many sold and which products are hidden or sold out.
+- **Delivery fee and free delivery.** Charge a flat delivery fee and give free delivery above an amount you choose, only on orders with something to ship.
+
+</details>
+
+<details>
+<summary><b>Orders and fulfilment</b> · 19</summary>
+
+- **Order lists that match your work.** Switch between All sales, To be paid, To send, Sent and Unfinished.
+- **Find any order.** Search by order number, name, email, phone, tracking number or discount code, and filter by flow.
+- **Spreadsheet export.** Download orders as a CSV file that opens cleanly in spreadsheets.
+- **Order timeline.** See everything that happened to an order, step by step.
+- **Mark paid.** Mark cash on delivery and bank transfer orders as paid when the money arrives.
+- **Mark sent with tracking.** Mark an order as sent with its tracking number, and undo it if you clicked too soon.
+- **Copy the courier address.** Copy the buyer's name, address and phone in one click for your courier.
+- **Refunds from Studio.** Refund through the payment service when it supports it, or record a refund you made yourself.
+- **Stock comes back.** Cancelling or refunding an order puts its stock back.
+- **No accidental cancels.** An order with money paid on it can't be cancelled by mistake: Studio asks you to refund it instead.
+- **Private notes.** Keep a note on any order that only your team sees.
+- **Resend the receipt.** Send the receipt again, to a corrected email if the buyer made a typo.
+- **Message buyers on WhatsApp.** Open a WhatsApp chat with the buyer and a ready message, including a friendly nudge for orders that didn't go through.
+- **Ad click on each order.** See whether an order came from a Meta, Google or TikTok ad click.
+- **Their other orders.** See the buyer's earlier orders from the same page.
+- **Payments on the order.** See each payment taken for the order, from the checkout and from upsells.
+- **Your own order numbers.** Each store counts its orders with its own numbers.
+- **Abandoned checkouts sorted.** Orders left at the payment page for two days are marked abandoned automatically.
+- **Work waiting badge.** The Orders menu shows how many orders are waiting to be shipped or confirmed.
+
+</details>
+
+<details>
+<summary><b>Contacts and leads</b> · 10</summary>
+
+- **Every buyer and lead in one list.** Each order and sign-up becomes a contact, matched by email or phone so the same person isn't listed twice.
+- **Buyers and not-yet buyers.** Filter contacts by Everyone, Bought or Not bought yet, by tag, or by search.
+- **Automatic tags.** Lead forms tag every sign-up as a lead, plus any tags you choose for that form.
+- **Contact history.** See what each person spent, how many orders they placed, when they last ordered and every form they filled in.
+- **Edit contacts.** Change a contact's name, email, phone, tags and notes.
+- **Contacts export.** Download contacts as a spreadsheet, with a ready WhatsApp link for each one.
+- **Reach out fast.** Message a contact on WhatsApp or by email from their page.
+- **Lead forms with phone.** Ask for a phone number on lead forms as well as a name and email, and make it optional or required.
+- **Welcome email.** Send each new sign-up your own message (a guide link, a coupon) with their name filled in.
+- **Phone numbers that work.** Local numbers like 012-345 6789 are turned into full international numbers for WhatsApp and ad matching.
+
+</details>
+
+<details>
+<summary><b>Ads tracking and attribution</b> · 16</summary>
+
+- **Ad clicks remembered.** Meta, TikTok and Google ad click ids are kept for 90 days, so a sale is matched to the ad even if the buyer comes back later.
+- **Campaign tags kept.** The first visit's campaign tags, referrer and landing page are kept for 90 days and sent with each order to your apps.
+- **See which ad sold.** Each order and contact shows its source, campaign and ad, also in the new-order email and the spreadsheet exports.
+- **Counted once.** Browser and server events share the same event id, so ad platforms count each lead and sale only once.
+- **Meta Pixel.** Page views, offer views, checkout starts, leads and purchases go to Meta from every published page.
+- **Meta Conversions API.** Leads and sales are also sent straight from your server, so ad blockers, iPhones and closed tabs can't hide them.
+- **TikTok Pixel and Events API.** TikTok gets the same page views, leads and sales from the browser and from your server.
+- **Google Analytics.** Every visit, offer view, checkout start, lead and sale reaches Google Analytics with its value and items.
+- **Google Ads conversions.** Each sale counts as a Google Ads conversion with its value, once per order number, and leads can count too.
+- **Better matching, kept private.** The buyer's email and phone are hashed before they go to Meta, TikTok and Google, helping them match more sales to ad clicks.
+- **Upsells counted.** An upsell taken after the sale was already sent to Meta or TikTok is sent as a purchase of its own.
+- **Test before you spend.** Use a test event code and a "Send a test event" button to check your Meta or TikTok setup without touching real data.
+- **See what was sent.** A log shows the latest leads and sales sent from your server, and whether each arrived.
+- **Retries when platforms are down.** If an ad platform is busy or down, the event is tried again later instead of being lost.
+- **Ad settings per store.** Each store can have its own pixel, tag and conversion settings.
+- **No fake visits.** Editor previews never send tracking events.
+
+</details>
+
+<details>
+<summary><b>Split tests and stats</b> · 13</summary>
+
+- **Split tests.** Test up to 4 versions of any page against each other.
+- **Control the traffic.** Give each version its own share of visitors, or switch a version off.
+- **Fair tests.** Each visitor keeps seeing the same version for 30 days.
+- **Clear results.** See each version's visitors, conversions and rate, with advice to wait for a few hundred visitors before choosing.
+- **Pick a winner.** End a test with one click: the winning version stays and gets every visitor.
+- **Flow numbers.** See visitors, sales, conversion, revenue and revenue per visitor for each flow.
+- **Pick the period.** View a flow's numbers for 1, 7, 30 or 90 days.
+- **Today page.** Start each day with sales, orders, visitors and conversion, compared with the period before.
+- **Sales chart.** See the last 14 days of sales as a chart, with a table for screen readers.
+- **Your time zone.** Days in every report follow your store's time zone.
+- **Real visitors only.** Unique visitors are counted per day, and bots and link previews are left out.
+- **Flows at a glance.** Every flow card shows its visitors, sales, revenue and conversion.
+- **Sales per discount code.** See how much each discount code brought in.
+
+</details>
+
+<details>
+<summary><b>Speed and publishing</b> · 11</summary>
+
+- **Ready-made pages.** Published pages are saved as finished HTML and sent without touching the database, so they load fast even on small hosting.
+- **Pictures sized for every screen.** Uploaded pictures are turned into WebP at three sizes, and each screen loads the size it needs, only when it scrolls into view.
+- **Phone photos the right way up.** Photos taken sideways on a phone are turned upright.
+- **Fonts from your own server.** The page font is loaded from your server, not from an outside font service.
+- **Long browser caching.** Pictures, fonts, styles and scripts are kept by browsers for a year.
+- **Slow work in the background.** Emails, ad events, webhooks and publishing run in the background, so buyers never wait for them.
+- **Works without cron.** On hosting without scheduled tasks, Studio and checkout visits run waiting jobs now and then.
+- **Updates reach live pages.** After a Venturi update with a new page design, every page is published again on its own.
+- **Search engine basics.** Pages get a canonical address and description, and order forms and thank-you pages are hidden from search engines by default.
+- **Never half a page.** A page is written completely before it goes live, so a buyer never loads a broken one.
+- **Your own domain or folder.** Run each store on its own domain or under a folder of your main site.
+
+</details>
+
+<details>
+<summary><b>Wording and languages</b> · 6</summary>
+
+- **7 languages.** Buyer pages, emails and messages come in English, Malay, Indonesian, Spanish, Portuguese, French and German.
+- **Language per store.** Each store picks its own language.
+- **Your own words.** Change any phrase on order forms, upsells, thank-you pages and footers, and your words replace the translation.
+- **Easy wording page.** Search phrases, see how many you changed in each group, and reset to the original at any time.
+- **Emails and messages too.** Reword receipt emails, the payment check page and your WhatsApp messages, with fill-ins for the name, order, store and total.
+- **Translated chat greeting.** The WhatsApp button's first message is written in the store's language.
+
+</details>
+
+<details>
+<summary><b>Custom code</b> · 8</summary>
+
+- **Your own CSS.** Add CSS to every page, with a list of the classes and colour settings you can use.
+- **Code in the head and before the end.** Add code to the head of every live page and before the end of the body.
+- **Code for one page.** Add CSS, head code and end code to a single page.
+- **Custom code block.** Admins can drop their own HTML anywhere on a page, and scripts in it stay off in the editor preview.
+- **Outside scripts allowed safely.** Addresses found in your code are allowed on your pages automatically, you can list more (wildcards included), or allow any secure address.
+- **Live pages only.** Your code runs on live pages and not in the editor preview, so a broken script can't lock you out of editing.
+- **Anchors and classes.** Give any block an anchor for links and up to 8 CSS classes for your own styling.
+- **Recolour with CSS.** Buttons follow the accent colour setting, so one line of CSS can recolour them.
+
+</details>
+
+<details>
+<summary><b>Modules and packages</b> · 19</summary>
+
+- **Extra features when you want them.** Modules stay off until you need them, and a module that's off isn't even loaded, so it never slows a page.
+- **7 modules built in.** Discount codes, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included.
+- **Discount codes.** Make codes for a percent off, an amount off or free delivery.
+- **Code limits.** Set a minimum order, how many times a code works and the day it ends in your time zone.
+- **Make one up.** Let Venturi invent an easy-to-read code like SAVE20-K7QX.
+- **Switch codes on and off.** Pause a code without deleting it, and buyers are told it isn't valid.
+- **Codes where buyers can use them.** The discount codes page tells you which order forms ask for a code and which don't.
+- **WhatsApp chat button.** Put a round WhatsApp button in a corner of your pages so buyers with a question can chat with you, with a first message already typed.
+- **Button your way.** Choose the number, first message, a short label, the corner and which pages show it.
+- **Light button.** The chat button needs no script, so pages stay fast.
+- **Upload your own.** Upload a module or payment method as a zip; it is checked before anything is installed and starts switched off.
+- **Careful zip checks.** Uploads are checked for unsafe paths, links, file types, size, PHP errors and risky functions before they install.
+- **Updates keep settings.** Uploading a newer version keeps its saved settings.
+- **Crash guard.** A package that crashes PHP stays off until its files change, so one bad package can't take your site down.
+- **Settings per store.** Modules like ad tracking and discount codes keep separate settings for each store.
+- **Download as zip.** Download any module or payment method as a zip to back it up or move it.
+- **Make a payment method with AI.** Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use.
+- **Three-step guide.** The AI page walks you through downloading the blueprint, copying the instructions and uploading the result.
+- **Build your own modules.** A module can add blocks to the editor, background jobs, its own tables, Studio pages and code on your pages, all documented with every hook it can use.
+
+</details>
+
+<details>
+<summary><b>Team and access</b> · 9</summary>
+
+- **Three roles.** Owners do everything, admins do everything but the team and code uploads, and staff see only orders and contacts.
+- **Staff start where they work.** Staff land straight on the orders list.
+- **Refunds by admins only.** Only owners and admins can refund money.
+- **Add a teammate.** Add a person with a one-time password and copy their sign-in details in one click for a private message.
+- **Switch someone off.** Pause a person's access for a while, or remove them while keeping what they did in the log.
+- **Never locked out.** There must always be at least one active owner.
+- **Who did what.** An activity log shows the latest changes made in Studio and who made them.
+- **Your account.** Change your name, email and password, and see what you did lately.
+- **Last seen.** The team list shows when each person last signed in.
+
+</details>
+
+<details>
+<summary><b>Stores and Studio</b> · 9</summary>
+
+- **Several stores.** Run several stores from one install, each with its own currency, country, language and time zone.
+- **Switch stores fast.** Change stores from the menu at the top of Studio.
+- **Safe currency changes.** Studio stops a currency change that would mix up prices on existing products and orders.
+- **Delete a store safely.** Deleting a store needs its name typed in and keeps its orders.
+- **Search or jump.** Press Ctrl+K, Cmd+K or / to find pages, flows, products, orders and contacts, or jump to any part of Studio.
+- **Light and dark Studio.** Studio follows your device's light or dark setting, and you can switch it yourself.
+- **Works on your phone.** On a phone, Studio has a bottom menu for the main pages.
+- **First sale checklist.** A short checklist guides you to your first sale, and you can hide it when you are done.
+- **Unsaved change warnings.** Studio forms warn you before you leave with changes you didn't save.
+
+</details>
+
+<details>
+<summary><b>Email</b> · 8</summary>
+
+- **Branded receipts.** Buyers get a receipt with your logo, your colour, the items, totals and their address.
+- **How to pay in the receipt.** Cash on delivery and bank transfer buyers get the payment instructions in their receipt.
+- **Downloads in the receipt.** Digital products arrive as download buttons in the receipt.
+- **Replies come to you.** Buyers who reply to a receipt reach your store email.
+- **New order alerts.** Get an email for each new order, at your own address or another one, or switch them off.
+- **Send your way.** Send email through your server, through any SMTP service with STARTTLS or SSL, or write it to a log while testing.
+- **Test email.** Send yourself a test email to check the setup.
+- **Emails never block a sale.** Emails are queued and sent in the background, and tried again if sending fails.
+
+</details>
+
+<details>
+<summary><b>Developer API and webhooks</b> · 15</summary>
+
+- **Developer API.** Let your own app read orders, contacts, products and stores, and mark orders as sent.
+- **Keys you control.** Make a key per app, shown only once and stored as a fingerprint, and revoke it at any moment.
+- **Read-only by default.** A key can only read unless you turn on "Allow changes".
+- **One store or all.** Limit a key to one store or let it see every store.
+- **Fair use limit.** Each key can make 120 requests a minute, and every answer says how many are left.
+- **Mark sent from your app.** Your app can mark an order as sent with a tracking number, just like Studio does.
+- **Filters and pages.** Filter orders by status, number or date, search contacts, and page through long lists.
+- **Works on picky hosts.** If a host drops the usual key header, the key can be sent in another header instead.
+- **Webhooks.** Tell your other apps the moment there is a new order, a sale, an upsell, a status change, a refund, a new contact or a new lead.
+- **Signed deliveries.** Each webhook is signed with its own secret, so your app can prove it came from your store.
+- **Retries.** A failed delivery is tried again, six tries over about 9 hours.
+- **Test and resend.** Send a test to check a webhook, and send any delivery again from the log.
+- **Delivery log.** See the last 25 deliveries and whether each arrived.
+- **Per store or every store.** Send a webhook for one store, or for every store including ones you add later.
+- **Pause a webhook.** Stop sending to an address without deleting it.
+
+</details>
+
+<details>
+<summary><b>Security and privacy</b> · 18</summary>
+
+- **Secrets locked away.** Payment keys, saved cards, webhook secrets and the email password are encrypted, so a copied database is useless without your config file.
+- **Sign-in protection.** Sign-in tries are limited per address and per email, and the answer takes the same time whether an account exists or not.
+- **Password change signs out others.** Changing your password signs you out on every other device.
+- **Forms can't be forged.** Every Studio form carries a secret token, so other sites can't act in your name.
+- **Safe session cookies.** Studio cookies are hidden from scripts, sent only to your site and only over HTTPS when you use it.
+- **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose.
+- **Studio can't be framed.** Studio pages can't be shown inside another site.
+- **Payments can't be faked.** A return from a payment page only counts for its own payment, and each payment service's answer is checked.
+- **Counted once.** Each sale is announced once, even if a payment service sends its notice several times.
+- **Spam stopped.** Order and lead forms carry hidden spam traps, and orders, discount codes, sign-ups and downloads are limited to a sensible number of tries.
+- **Safe spreadsheets.** Exported spreadsheets can't run hidden formulas.
+- **Webhooks stay on the internet.** Webhooks refuse addresses inside a private network, even through DNS tricks.
+- **Secure outside calls.** Calls to payment services and ad platforms only go over HTTPS, with certificate checks and time limits.
+- **Private folders blocked.** Code, data and storage folders can't be opened from the web.
+- **Hard-to-guess links.** Order pages and downloads use long random links.
+- **Visit counts without IP addresses.** The visit log keeps a random visitor id, not the visitor's IP address.
+- **No calling home.** Venturi doesn't send your data anywhere you didn't set up.
+- **Wrong API keys slowed down.** Too many tries with a wrong API key from one address are blocked for 10 minutes.
+
+</details>
+
+<details>
+<summary><b>Install, update and command line</b> · 12</summary>
+
+- **Browser installer.** Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file.
+- **Server check first.** The installer tells you what your server is missing before you start.
+- **Smart defaults.** The installer guesses your currency from your browser's language.
+- **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself.
+- **Apache or nginx.** Run on Apache with the included files, or on nginx with the example settings.
+- **Database updates on their own.** After an update, database changes run once when someone opens Studio.
+- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip.
+- **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.
+- **Health page.** See if anything needs a look, waiting and failed jobs, the cron line to copy, server checks and packages that didn't load.
+- **Retry failed jobs.** Try failed background jobs again, or clear them, with one button.
+- **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day.
+- **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download.
+
+</details>
+
+<details>
+<summary><b>Quality (tests)</b> · 8</summary>
+
+- **Built-in checks.** One command runs Venturi's own checks and says which pass.
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish.
+- **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder.
+- **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background.
+- **Translations complete.** Each language is checked for missing, empty or broken phrases.
+- **Bad packages refused.** The checks prove that unsafe or broken package zips are turned away.
+- **Guides match the code.** The checks make sure the module and payment blueprints only describe things that exist.
+- **Security rules tested.** Page security policies, encryption and address handling are checked on every run.
+
+</details>
 
 ## Payment methods
 
@@ -71,14 +620,64 @@ You don't have to write it yourself. Studio > Payments > **Make one with AI** gi
 
 Before anything is installed, Venturi checks the zip: the manifest, a safe file list, PHP that parses, the right namespace, no scripts in the icon, no Composer. You can run the same checks first with `php venturi check my-package.zip`. A package runs PHP on your server, so only upload packages whose code you have read or trust.
 
-## Requirements
+## Questions
+
+<details>
+<summary><b>Is it really free, for my business and my clients' shops?</b></summary>
+
+Yes. Venturi is free software under the AGPL-3.0: use it, change it, and run it for your shops or your clients' shops, with no fee per funnel, contact or store. If you change Venturi and let other people use your changed version over a network, you must offer them its source code under the same license.
+
+</details>
+
+<details>
+<summary><b>What do I need to run it?</b></summary>
+
+PHP 8.3 or newer, MySQL 8.0 or MariaDB 10.6 or newer, Apache or nginx, and a cron line. No Node, no Redis, no queue server and no build step, so ordinary shared hosting will do.
+
+</details>
+
+<details>
+<summary><b>My payment service isn't on the list. Can I still use it?</b></summary>
+
+Yes. Studio > Payments > **Make one with AI** gives you a guide to hand to an AI assistant with your payment service's documentation. It writes a payment method zip, and you upload it. Until then, cash on delivery and bank transfer (with your own QR code) work anywhere.
+
+</details>
+
+<details>
+<summary><b>Will my ads still see the sales from iPhones and ad blockers?</b></summary>
+
+Switch on the Meta or TikTok module and each lead and sale is also sent from your server (Meta Conversions API, TikTok Events API), with the same event id as the browser's, so it reaches the ad platform once even when the browser's pixel is blocked. Google Ads counts each sale from the thank-you page, once per order number, with the buyer's email and phone hashed for better matching.
+
+</details>
+
+<details>
+<summary><b>Can I run shops for clients?</b></summary>
+
+Yes. One install runs several stores, each with its own currency, country, language, time zone, look and orders, on its own domain or under a folder. Give your team the right access: owners, admins, and staff who see orders and contacts only.
+
+</details>
+
+<details>
+<summary><b>Does Venturi send data anywhere?</b></summary>
+
+No. Venturi doesn't call home. It only talks to the payment services and modules you switch on, and published pages load nothing from other servers unless you add a module, a video or your own code that does.
+
+</details>
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-07-dark.svg"><img src=".github/readme/band-07-light.svg" width="830" alt="Section 7 of 7: Install"></picture>
+
+## Install
+
+**What you need**
 
 - PHP 8.3 or newer with `pdo_mysql`, `curl`, `openssl`, `sodium` and `mbstring`. `gd` (resized WebP pictures) and `zip` (uploading packages) are recommended.
 - MySQL 8.0 or newer, or MariaDB 10.6 or newer (the job queue uses `SKIP LOCKED`).
 - Apache (the `.htaccess` files are included) or nginx.
 - A cron job, or another way to run the background worker (below).
 
-## Install
+**Steps**
 
 1. Upload the Venturi folder to your server, or clone it.
 2. Point your site's web root at the `public/` folder. If your host can't do that, put Venturi in the web root: the included `.htaccess` sends visitors to `public/` and blocks every other folder.
@@ -154,7 +753,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules and publishing, in an empty database of its own. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules and publishing, in an empty database of its own: 426 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 
@@ -167,3 +766,16 @@ Please report security problems privately (on GitHub: Security > Report a vulner
 ## License
 
 Venturi is free software under the [GNU Affero General Public License v3.0](LICENSE). You can use it, change it, and run it for your shops or your clients' shops. If you change Venturi and let other people use your changed version over a network, you must offer them its source code under the same license.
+
+<div align="center">
+<br>
+
+<a href="https://zaimzamzuri.my/venturi/"><img src="public/assets/favicon.svg" width="72" height="72" alt="Venturi"></a>
+
+**Narrow the path. Speed up the sale.**<br>Your pages, your orders, your server: free, fast, and yours to change.
+
+**[Get Venturi](#install)** · [Website](https://zaimzamzuri.my/venturi/) · [Every feature](#every-feature)
+
+<br>
+<sub>More free tools by zaimzamzuri: <a href="https://zaimzamzuri.my/project-own/">Project OWN (Open Web Node)</a> · <a href="https://zaimzamzuri.my/own-devkit/">OWN DevKit</a> · <a href="https://zaimzamzuri.my/launch-x/">LaunchX</a> · <a href="https://zaimzamzuri.my/riftline/">Riftline</a> · <a href="https://zaimzamzuri.my/oled-saver/">OLED Saver</a> · <a href="https://zaimzamzuri.my/dns-picker/">DNS Picker</a> · <a href="https://zaimzamzuri.my/">All projects</a></sub>
+</div>
