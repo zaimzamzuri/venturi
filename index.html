@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venturi: free sales funnels and checkout you host yourself</title>
+<meta name="description" content="Free, open-source sales funnels and checkout on your own server: sales pages, order forms, order bumps, one-click upsells, cash on delivery, 11 online payment services, and every sale sent to Meta, TikTok and Google. No fee per funnel.">
+<link rel="canonical" href="https://zaimzamzuri.my/venturi/">
+<meta name="theme-color" content="#0c0d10">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zaimzamzuri.my/venturi/">
+<meta property="og:site_name" content="Venturi">
+<meta property="og:title" content="Venturi: sales funnels and checkout you own">
+<meta property="og:description" content="Narrow the path. Speed up the sale. Free, open-source funnels and checkout on your own server: pages that answer in 0.57 ms, one-click upsells, cash on delivery, and no fee per funnel.">
+<meta property="og:image" content="https://zaimzamzuri.my/venturi/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Venturi: sales funnels and checkout you own. A flow of visitors narrows through the checkout and comes out as sales.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Venturi: sales funnels and checkout you own">
+<meta name="twitter:description" content="Free, open-source funnels and checkout on your own server. Published pages answer in 0.57 ms with 0 database queries. One-click upsells, cash on delivery, 11 online payment services.">
+<meta name="twitter:image" content="https://zaimzamzuri.my/venturi/img/social.png">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('vt-site-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  document.documentElement.classList.add('js');
+})();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Venturi",
+  "description": "Free, open-source sales funnels and checkout that you host on your own server: sales pages, one-page order forms, order bumps, one-click upsells and downsells, 11 online payment services plus cash on delivery and bank transfer, split tests, several stores in one install, and every lead and sale sent to your ads (Meta and TikTok also straight from your server; Google Analytics and Google Ads from the page, with email and phone hashed). No fee per funnel, contact or store.",
+  "url": "https://zaimzamzuri.my/venturi/",
+  "downloadUrl": "https://github.com/zaimzamzuri/venturi/archive/refs/heads/main.zip",
+  "softwareVersion": "0.1.0",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any server with PHP 8.3 or newer and MySQL 8 or MariaDB 10.6 or newer",
+  "isAccessibleForFree": true,
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "codeRepository": "https://github.com/zaimzamzuri/venturi",
+  "programmingLanguage": "PHP",
+  "image": "https://zaimzamzuri.my/venturi/img/social.png",
+  "screenshot": "https://zaimzamzuri.my/venturi/img/flow-light.webp",
+  "author": {"@type": "Person", "name": "zaimzamzuri", "url": "https://github.com/zaimzamzuri"}
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Is Venturi really free?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Venturi is open source under the AGPL-3.0 licence, and there is no fee per funnel, contact, store or sale. You pay for your own hosting, and each payment service charges its usual fees."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What do I need to run it?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Hosting with PHP 8.3 or newer and MySQL 8 or MariaDB 10.6 or newer, plus one cron line. Ordinary shared hosting is enough: no Node, no Redis, no queue server and no build step. On hosting without cron, visits to Studio and checkout run waiting jobs now and then."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Which payment methods does it take?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Stripe, PayPal, CHIP, Bayarcash, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery, bank transfer with your own DuitNow, PIX, UPI or other QR code, and a test method. Missing one? Studio gives you a guide that an AI assistant can use to write it as a zip you upload."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does it take FPX and cash on delivery?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. CHIP and Bayarcash take FPX online banking in ringgit, and cash on delivery and bank transfer are built in. On a cash on delivery or bank transfer order, a yes to an upsell simply adds the item to the same order."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Will my ads see the sales?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Meta and TikTok get every lead and sale from the page and also straight from your server, with the same event id so each counts once. Ad blockers, iPhones and closed tabs can't hide the copy from your server. Google Analytics and Google Ads get them from the page, with the buyer's email and phone hashed for better matching. Ad clicks are remembered for 90 days."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How fast are the pages?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A published page is a ready-made file, so showing it needs no database. On our test server a sales page answered in 0.57 ms, and a first visit downloads about 110 KB. These are lab measurements, not field data from real visitors: your hosting and your visitors' connection count too."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Do I need to know code?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. The browser installer sets it up, templates arrive with example copy, and you edit a page by clicking on it. Code is there when you want it: your own CSS and HTML, modules, webhooks and a developer API."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can I run several stores, or shops for clients?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. One install runs several stores, each with its own domain or folder, currency, country, language, time zone and ad settings. Your team signs in as owner, admin or staff, and staff see only orders and contacts."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can I change the words and the design?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Pick an accent colour, background, font and corner style, or add your own CSS and code for every page or just one. Every phrase buyers read on order forms, upsells, thank-you pages, footers and emails can be reworded, in any of the 7 languages."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Where does my data live?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "On your server: pages are files, and orders, contacts and settings are rows in your own database. Venturi doesn't send your data anywhere you didn't set up, payment keys are encrypted, and you can download orders and contacts as a spreadsheet any time."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How do updates work?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Replace every file except config.php, storage/ and public/media/, then open Studio. Database changes run by themselves, and live pages are written again with the new design."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What does the AGPL-3.0 licence mean for me?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "You can use Venturi for any business, change it and run it for clients, free. If you let people use a changed copy over a network, you must offer them its source code under the same licence."
+   }
+  }
+ ]
+}
+</script>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+/* While Archivo loads, wide headings use a local bold face scaled to the same width, so lines break the same and nothing jumps. */
+@font-face{font-family:"Archivo Wide";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("LiberationSans-Bold");font-weight:100 900;size-adjust:116%}
+:root{
+  --bg:#f7f6f3;--bg2:#efede7;--card:#fff;--ink:#101114;--ink2:#43464f;--ink3:#585b65;--line:#e2dfd8;--line2:#cfcbc1;
+  --blue:#3d7bff;--blue-ink:#1d55d4;--coral:#ff5a36;--coral-ink:#b8330c;--on-coral:#101114;
+  --s1:#2f6bef;--s2:#e0441c;--s3:#00866c;--s4:#a86f00;--trk1:#dce5fb;--trk2:#fbdcd3;--grid:#e9e7e2;--axis:#bdbab3;
+  --code:#14161b;--code-ink:#eceae4;--code-dim:#a9acb4;--tube1:rgba(61,123,255,.16);--tube2:rgba(255,90,54,.18);
+  --shadow:0 1px 2px rgba(16,17,20,.05),0 8px 28px rgba(16,17,20,.07);
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,Menlo,monospace;
+  --sans:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;--wide:Archivo,"Archivo Wide",system-ui,sans-serif;
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#0c0d10;--bg2:#111318;--card:#16181d;--ink:#f2f1ed;--ink2:#b9bcc4;--ink3:#a3a6ae;--line:#25272e;--line2:#363942;
+  --blue-ink:#86aaff;--coral:#ff6a48;--coral-ink:#ff9478;
+  --s1:#4f86f7;--s2:#f0582f;--s3:#00a888;--s4:#d28e05;--trk1:#1d2943;--trk2:#3b221b;--grid:#23252c;--axis:#3d4049;
+  --code:#07080a;--tube1:rgba(79,134,247,.2);--tube2:rgba(240,88,47,.22);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--sans);font-stretch:100%;overflow-x:hidden}
+a{color:var(--blue-ink);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+img{max-width:100%;height:auto;display:block}
+.w{width:min(1180px,100% - 40px);margin:0 auto}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:99}
+.skip:focus{left:12px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+h1,h2,h3{font-family:var(--wide);font-stretch:125%;font-weight:850;letter-spacing:-.02em;line-height:1.02;margin:0}
+h2{font-size:clamp(30px,4.6vw,56px)}
+h3{font-size:20px;font-stretch:112%;font-weight:780;letter-spacing:-.01em;line-height:1.2}
+p{margin:0 0 14px}
+code,kbd,.mono{font-family:var(--mono);font-size:.9em}
+.i{width:20px;height:20px;flex:none}
+svg.i{fill:none}
+
+/* Header */
+.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .w{display:flex;align-items:center;gap:18px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-stretch:125%;font-weight:850;font-size:21px;letter-spacing:-.02em}
+.brand svg{width:30px;height:30px;border-radius:9px}[data-theme=dark] .brand svg{box-shadow:0 0 0 1px var(--line2)}
+.nav{display:flex;gap:2px;margin-left:auto;align-items:center}
+.nav a{color:var(--ink2);text-decoration:none;font-size:14.5px;font-weight:560;padding:7px 10px;border-radius:8px}
+.nav a:hover{color:var(--ink);background:var(--bg2)}
+.tbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.tbtn .sun{display:none}[data-theme=dark] .tbtn .sun{display:block}[data-theme=dark] .tbtn .moon{display:none}
+.gh{font-weight:650!important;color:var(--ink)!important;border:1px solid var(--line2);margin-left:6px}
+@media (max-width:960px){.nav .opt{display:none}}
+@media (max-width:560px){.nav a:not(.gh){display:none}}
+
+/* Buttons */
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;font:700 17px/1 var(--sans);font-stretch:108%;text-decoration:none;border:0;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn.hot{background:var(--coral);color:var(--on-coral);box-shadow:0 10px 26px -10px color-mix(in srgb,var(--coral) 80%,transparent)}
+.btn.hot:hover{transform:translateY(-2px)}
+.btn.line{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.line:hover{background:var(--ink);color:var(--bg)}
+.btn svg{width:19px;height:19px}
+
+/* Hero */
+.hero{padding:56px 0 30px;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font:600 13px/1 var(--mono);letter-spacing:.04em;color:var(--ink2);text-transform:uppercase;margin-bottom:22px}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px color-mix(in srgb,var(--coral) 22%,transparent)}
+.hero h1{font-size:clamp(40px,7vw,100px);line-height:.94;letter-spacing:-.035em;max-width:none}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--s1) 0%,var(--s2) 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lede{font-size:clamp(18px,1.9vw,22px);line-height:1.5;color:var(--ink2);max-width:44ch;margin:0 0 28px}
+.hero .lede b{color:var(--ink);font-weight:650}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:start;margin-top:30px}
+.hero-side{display:flex;flex-direction:column;gap:12px;padding-top:4px;border-left:1px solid var(--line2);padding-left:28px}
+.pitch{font:800 clamp(22px,2.4vw,30px)/1.1 var(--wide);font-stretch:118%;letter-spacing:-.015em;margin:0}
+.pitch span{display:block;color:var(--ink3)}
+@media (max-width:900px){.hero-grid{grid-template-columns:1fr;gap:16px;margin-top:22px}.hero-side{order:-1;border-left:0;padding:0}.hero-side .note{display:none}}
+
+.lab{position:relative;margin-top:34px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+.lab-head{display:flex;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);font:600 12px/1.3 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.lab-head b{color:var(--ink);font-weight:650}
+.lab-head .live{display:inline-flex;align-items:center;gap:8px}
+.lab-head .live i{width:7px;height:7px;border-radius:50%;background:#1fa463;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.25}}
+#tube{display:block;width:100%;height:auto}
+#tube .wall{fill:none;stroke:var(--ink);stroke-width:1.6}
+#tube .lbl{font:600 12px var(--mono);letter-spacing:.06em;fill:var(--ink2)}
+#tube .lbl.big{font:700 13px var(--mono);fill:var(--ink)}
+#tube .tick{stroke:var(--axis);stroke-width:1}
+.readout{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px 11px;text-align:center;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);min-width:190px}
+.readout b{display:block;font:700 30px/1.05 var(--mono);letter-spacing:-.02em}
+.readout small{display:block;font:500 12px/1.35 var(--sans);opacity:.9;margin-top:4px}
+.readout:after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:var(--ink);transform:translateX(-50%) rotate(45deg);border-radius:2px}
+@media (max-width:760px){.readout{position:static;transform:none;margin:0 14px 14px;min-width:0}.readout:after{display:none}}
+.lab-foot{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.lab-foot div{padding:12px 18px;font-size:14px;color:var(--ink2);line-height:1.4}
+.lab-foot div+div{border-left:1px solid var(--line)}
+.lab-foot b{display:block;color:var(--ink);font:650 12px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.lab-foot .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+@media (max-width:640px){.lab-foot{grid-template-columns:1fr}.lab-foot div+div{border-left:0;border-top:1px solid var(--line)}}
+
+.proof{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:26px 0 0;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+.proof div{padding:16px 18px}
+.proof div+div{border-left:1px solid var(--line)}
+.proof b{display:block;font:700 26px/1.1 var(--mono);letter-spacing:-.02em}
+.proof span{display:block;font-size:14px;color:var(--ink2);line-height:1.35;margin-top:5px}
+@media (max-width:900px){.proof{grid-template-columns:repeat(2,1fr)}.proof div+div{border-left:0}.proof div{border-top:1px solid var(--line)}.proof div:nth-child(-n+2){border-top:0}.proof div:nth-child(2n){border-left:1px solid var(--line)}.proof div:last-child{grid-column:1/-1}}
+
+/* Sections */
+section.sec{padding:96px 0;border-top:1px solid var(--line)}
+section.alt{background:var(--bg2)}
+.kicker{display:flex;align-items:center;gap:12px;font:650 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--coral-ink);margin-bottom:18px}
+.kicker span{color:var(--ink3)}
+.kicker:after{content:"";height:1px;flex:1;background:var(--line2);max-width:120px}
+.sec-head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:end;margin-bottom:40px}
+.sec-head p{font-size:19px;color:var(--ink2);margin:0;max-width:52ch}
+@media (max-width:900px){.sec-head{grid-template-columns:1fr;gap:16px}section.sec{padding:72px 0}}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow);min-width:0}
+.card h3{margin-bottom:6px}
+.card .sub{font-size:15px;color:var(--ink2);margin:0 0 18px;line-height:1.5}
+.note{font-size:14px;color:var(--ink3);line-height:1.5;margin:14px 0 0}
+.note a{color:var(--blue-ink)}
+
+/* Charts */
+.chart{position:relative;min-height:28px}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font:500 13px var(--sans);fill:var(--ink2)}
+.chart text.v{font:700 13px var(--mono);fill:var(--ink)}
+.chart text.n{font:600 14px var(--sans);fill:var(--ink)}
+.chart text.ax{font:500 12px var(--mono);fill:var(--ink3)}
+.chart .gl{stroke:var(--grid);stroke-width:1}
+.chart .bl{stroke:var(--axis);stroke-width:1}
+.chart .hit{fill:transparent;cursor:default;outline:none}
+.chart .mk{transition:opacity .15s}
+.chart .hov .mk{opacity:.82}
+.chart .hit:focus-visible{stroke:var(--blue);stroke-width:2}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px;padding:0;list-style:none;font-size:14px;color:var(--ink2)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:3px;flex:none}
+.tv{margin-top:14px;font-size:14px}
+.tv summary{cursor:pointer;color:var(--blue-ink);font-weight:600;width:max-content;max-width:100%}
+.tv table{border-collapse:collapse;width:100%;margin-top:10px;font-size:14px}
+.tv th,.tv td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tv td.r,.tv th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tv table{overflow-wrap:anywhere}
+@media (max-width:600px){.tv th,.tv td{padding:7px 6px}}
+.tv thead th{font-weight:650;color:var(--ink2);font-size:13px}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.35;max-width:260px;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;box-shadow:0 10px 26px -10px rgba(0,0,0,.5)}
+#tip.on{opacity:1;transform:none}
+#tip b{display:block;font:700 15px/1.2 var(--mono)}
+#tip span{display:block;opacity:.92}
+.multi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.multi h4{margin:0 0 4px;font-size:15px;font-weight:650}
+.multi p{font-size:13px;color:var(--ink3);margin:0 0 6px}
+@media (max-width:800px){.multi{grid-template-columns:1fr}}
+
+/* Stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.tiles>div{background:var(--card);padding:18px 20px}
+.tiles b{display:block;font:750 clamp(30px,3.4vw,40px)/1.05 var(--sans);font-stretch:118%;letter-spacing:-.02em}
+.tiles b small{font-size:.5em;font-weight:650;letter-spacing:0;margin-left:3px}
+.tiles span{display:block;font-size:14.5px;color:var(--ink2);line-height:1.4;margin-top:6px}
+@media (max-width:700px){.tiles{grid-template-columns:1fr 1fr}}
+.twostep{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch}
+.twostep .st{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:var(--bg)}
+.twostep .st .k{font:650 12px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
+.twostep .st b{display:block;font:750 34px/1.1 var(--sans);font-stretch:118%;margin:10px 0 4px;letter-spacing:-.02em}
+.twostep .st span{font-size:14.5px;color:var(--ink2);line-height:1.4;display:block}
+.twostep .arrow{display:grid;place-items:center;color:var(--ink3)}
+@media (max-width:560px){.twostep{grid-template-columns:1fr}.twostep .arrow{transform:rotate(90deg)}}
+.hundreds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hundreds div{border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;background:var(--bg)}
+.hundreds b{display:block;font:750 40px/1 var(--sans);font-stretch:118%;letter-spacing:-.02em;color:var(--ink)}
+.hundreds span{display:block;font-size:14px;color:var(--ink2);margin-top:8px;line-height:1.3}
+.ring{width:64px;height:64px;margin:0 auto 10px;display:block}
+@media (max-width:560px){.hundreds{gap:8px}.hundreds div{padding:12px 6px}.hundreds b{font-size:30px}.ring{width:48px;height:48px}.hundreds span{font-size:13px}}
+.ring circle{fill:none;stroke-width:6}
+.ring .t{stroke:color-mix(in srgb,#1fa463 22%,var(--card))}
+.ring .f{stroke:#1a8f55}
+[data-theme=dark] .ring .f{stroke:#3fcf86}
+.needs-wrap{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:22px}.needs{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;align-items:center}.needs li.h{border:0;background:none;padding:0 6px 0 0;font:650 12px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
+.needs li{border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-size:14.5px;background:var(--card);color:var(--ink)}
+.needs li.no{color:var(--ink2);background:transparent;border-style:dashed}
+
+/* Compare table */
+.cmp{width:100%;border-collapse:separate;border-spacing:0;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.cmp th,.cmp td{padding:16px 20px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.cmp tr:last-child th,.cmp tr:last-child td{border-bottom:0}
+.cmp thead th{font:650 13px/1.3 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);background:var(--bg)}
+.cmp thead th.us{color:var(--ink);background:color-mix(in srgb,var(--coral) 12%,var(--card))}
+.cmp tbody th{font-weight:650;width:30%}
+.cmp td.us{background:color-mix(in srgb,var(--coral) 7%,var(--card));font-weight:560}
+.cmp td.us:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--coral);margin-right:9px;vertical-align:1px}
+@media (max-width:700px){.cmp,.cmp tbody,.cmp tr,.cmp th,.cmp td{display:block;width:100%!important}.cmp thead{display:none}.cmp tbody th{border-bottom:0;padding-bottom:4px}.cmp td{border-bottom:0;padding-top:6px;padding-bottom:6px}.cmp td:before{display:block;font:650 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);content:attr(data-h);margin:0 0 2px;width:auto;height:auto;border-radius:0;background:none}.cmp td.us:before{content:attr(data-h);display:block;background:none;width:auto;height:auto}.cmp tr{border-bottom:1px solid var(--line);padding:8px 0}}
+
+/* Gallery */
+.shot{margin:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.shot img{width:100%}
+.shot figcaption{padding:14px 18px;font-size:15px;color:var(--ink2);border-top:1px solid var(--line);line-height:1.45}
+.shot figcaption b{color:var(--ink)}
+.big-shot{margin-bottom:20px}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.phone{margin:0;border-radius:34px;padding:10px;background:#101114;box-shadow:var(--shadow)}
+[data-theme=dark] .phone{background:#2a2d35}
+.phone img{border-radius:25px;aspect-ratio:780/1130;object-fit:cover;object-position:top}
+.phone figcaption{color:#e9e8e3;font-size:14px;padding:10px 8px 4px;line-height:1.4}
+.gal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.gal{grid-template-columns:1fr}}
+.box{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:34px}
+.box div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.box svg{width:24px;height:24px;color:var(--coral-ink);margin-bottom:10px}
+.box b{display:block;font-size:17px;font-weight:700;margin-bottom:4px}
+.box span{font-size:14.5px;color:var(--ink2);line-height:1.45;display:block}
+@media (max-width:1000px){.box{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.box{grid-template-columns:1fr}}
+
+/* Setup */
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;position:relative}
+.steps li:before{content:"0" counter(s);font:700 13px/1 var(--mono);color:var(--coral-ink);letter-spacing:.06em;display:block;margin-bottom:14px}
+.steps b{display:block;font-size:18px;font-weight:750;font-stretch:110%;margin-bottom:6px;line-height:1.25}
+.steps span{font-size:15px;color:var(--ink2);line-height:1.5;display:block}
+@media (max-width:1000px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
+.cmd{display:flex;align-items:center;gap:10px;background:var(--code);color:var(--code-ink);border-radius:14px;padding:6px 6px 6px 18px;font:500 15px/1.4 var(--mono);margin-top:18px;max-width:100%}
+.cmd code{flex:1;overflow-x:auto;white-space:nowrap;padding:10px 0;font-size:15px;scrollbar-width:thin}
+.cmd code i{color:var(--code-dim);font-style:normal;user-select:none;margin-right:10px}
+.copy{flex:none;border:0;border-radius:10px;background:#2a2d35;color:#f2f1ed;font:600 13px var(--sans);padding:10px 14px;cursor:pointer}
+.copy:hover{background:#3a3e48}
+pre.code{background:var(--code);color:var(--code-ink);border-radius:14px;padding:16px 18px;overflow-x:auto;font:500 14px/1.6 var(--mono);margin:12px 0 0}
+pre.code .c{color:var(--code-dim)}
+
+/* Features */
+.ftools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
+.ftools input{flex:1;min-width:220px;height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);padding:0 16px;font:500 16px var(--sans)}
+.ftools button{height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);padding:0 16px;font:600 15px var(--sans);cursor:pointer}
+.ftools output{font:600 13px var(--mono);color:var(--ink3);min-width:120px}
+.vx-list{display:grid;gap:10px}
+details.vx-grp{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+details.vx-grp>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 20px;cursor:pointer}
+details.vx-grp>summary::-webkit-details-marker{display:none}
+.vx-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--bg2);color:var(--ink)}
+.vx-ic svg{width:22px;height:22px}
+.vx-gt{display:block;font-weight:750;font-size:18px;font-stretch:110%;line-height:1.25}
+.vx-pt{display:block;font-size:14.5px;color:var(--ink2);line-height:1.45;margin-top:2px}
+.vx-n{display:flex;align-items:center;gap:10px;font:650 13px var(--mono);color:var(--ink3);white-space:nowrap}
+.vx-n svg{width:18px;height:18px;transition:transform .2s}
+details.vx-grp[open] .vx-n svg{transform:rotate(180deg)}
+details.vx-grp ul{margin:0;padding:4px 20px 18px 78px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;list-style:none}
+details.vx-grp li{font-size:15px;line-height:1.5;color:var(--ink2);padding-left:16px;position:relative}
+details.vx-grp li:before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:2px;background:var(--coral)}
+details.vx-grp li b{color:var(--ink);font-weight:680}
+details.vx-grp li.hide{display:none}
+@media (max-width:800px){details.vx-grp ul{grid-template-columns:1fr;padding-left:20px}details.vx-grp>summary{grid-template-columns:minmax(0,1fr) auto}.vx-ic{display:none}}
+
+/* FAQ */
+.faq{display:grid;gap:10px;max-width:900px}
+details.qa{background:var(--card);border:1px solid var(--line);border-radius:16px}
+details.qa summary{cursor:pointer;padding:18px 20px;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px;line-height:1.35}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary:after{content:"+";font:500 24px/1 var(--mono);color:var(--ink3)}
+details.qa[open] summary:after{content:"\2212"}
+details.qa div{padding:0 20px 16px;color:var(--ink2);font-size:16px}
+
+/* Install */
+.inst{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.inst ul,.inst ol{padding-left:20px;margin:0}
+.inst li{margin:0 0 8px;font-size:15.5px;color:var(--ink2)}
+.inst li b{color:var(--ink)}
+@media (max-width:900px){.inst{grid-template-columns:1fr}}
+
+/* Final call + footer */
+.cta{padding:90px 0;text-align:center;border-top:1px solid var(--line);background:radial-gradient(60% 80% at 50% 0%,color-mix(in srgb,var(--coral) 10%,transparent),transparent 70%)}
+.cta h2{font-size:clamp(34px,5.6vw,72px);max-width:16ch;margin:0 auto 18px}
+.cta p{font-size:19px;color:var(--ink2);max-width:50ch;margin:0 auto 28px}
+.cta .btns{justify-content:center}
+footer{border-top:1px solid var(--line);padding:40px 0 30px;font-size:14.5px;color:var(--ink2)}
+footer .w{display:flex;gap:16px 28px;align-items:flex-start}
+footer .fl{display:flex;flex-wrap:wrap;gap:8px 18px}
+footer a{color:var(--ink)}
+footer p{margin:0}
+footer .own-more span{opacity:1;color:var(--ink2)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs><linearGradient id="vg" x1="5" y1="0" x2="27" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3d7bff"/><stop offset=".5" stop-color="#ff5a36"/><stop offset="1" stop-color="#ffb39c"/></linearGradient></defs>
+<symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#111216"/><path d="M4.5 8.2c6.8 0 7.9 5.4 11.5 5.4s4.7-5.4 11.5-5.4M4.5 23.8c6.8 0 7.9-5.4 11.5-5.4s4.7 5.4 11.5 5.4" fill="none" stroke="#f6f5f1" stroke-width="2.3" stroke-linecap="round"/><path d="M7 16h18" stroke="url(#vg)" stroke-width="2.3" stroke-linecap="round"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="4"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-flows" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M2.5 5.5c5.5 0 6.2 4.6 9.5 4.6s4-4.6 9.5-4.6M2.5 18.5c5.5 0 6.2-4.6 9.5-4.6s4 4.6 9.5 4.6M6.5 12h11"/></symbol>
+<symbol id="i-layout" viewBox="0 0 24 24"><rect fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" x="3.5" y="3.5" width="17" height="17" rx="2"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M3.5 9h17M9.5 9v11.5"/></symbol>
+<symbol id="i-payments" viewBox="0 0 24 24"><rect fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" x="2.5" y="5" width="19" height="14" rx="2.5"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M2.5 9.5h19M6.5 15h4"/></symbol>
+<symbol id="i-offer" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 2.8l2.3 1.7 2.8-.2.9 2.7 2.4 1.5-.8 2.7.8 2.7-2.4 1.5-.9 2.7-2.8-.2L12 21.2l-2.3-1.7-2.8.2-.9-2.7-2.4-1.5.8-2.7-.8-2.7 2.4-1.5.9-2.7 2.8.2z"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="m9.5 14.5 5-5"/><circle fill="currentColor" cx="9.7" cy="9.7" r="1.1"/><circle fill="currentColor" cx="14.3" cy="14.3" r="1.1"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M5 20v-8M10 20V5M15 20v-6M20 20V9M3 20.5h18"/></symbol>
+<symbol id="i-split" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M3 12h5.5c3 0 4-5 7-5H20M8.5 12c3 0 4 5 7 5H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="9"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8h13v-8M10 20v-5h4v5"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M11 3.5c.6 4.2 2.6 6.2 6.8 6.8-4.2.6-6.2 2.6-6.8 6.8-.6-4.2-2.6-6.2-6.8-6.8 4.2-.6 6.2-2.6 6.8-6.8zM18.5 15c.3 1.7 1 2.4 2.7 2.7-1.7.3-2.4 1-2.7 2.7-.3-1.7-1-2.4-2.7-2.7 1.7-.3 2.4-1 2.7-2.7z"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M3 4h2.5l2.2 11h10.6L20.5 7H6.3"/><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="9" cy="19.5" r="1.5"/><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="17" cy="19.5" r="1.5"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M2.5 6.5h11v10h-11zM13.5 10h4l3 3.5v3h-7"/><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="6.5" cy="18" r="1.8"/><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="17" cy="18" r="1.8"/></symbol>
+<symbol id="i-orders" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M9 8h6M9 12h6M9 16h3"/></symbol>
+<symbol id="i-contacts" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="9" cy="8" r="3.5"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.8 3 2.6 3.5 5.2"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/></symbol>
+<symbol id="i-modules" viewBox="0 0 24 24"><rect fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" x="3.5" y="13.5" width="7" height="7" rx="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M17 14v6M14 17h6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" x="5" y="10.5" width="14" height="10" rx="2"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" x="3" y="5" width="18" height="14" rx="2"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
+<symbol id="i-webhook" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="6" cy="17" r="2.5"/><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="18" cy="17" r="2.5"/><circle fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="6" r="2.5"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M10.8 8.3 7.2 14.7M13.2 8.3l3.6 6.4M8.5 17h7"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6z"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11M7 10l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="w">
+    <a class="brand" href="#top" aria-label="Venturi, back to the top"><svg aria-hidden="true"><use href="#mark"/></svg>venturi</a>
+    <nav class="nav" aria-label="On this page">
+      <a href="#speed">Speed</a>
+      <a class="opt" href="#light">Light</a>
+      <a class="opt" href="#compare">Compare</a>
+      <a href="#see">What you get</a>
+      <a class="opt" href="#setup">Setup</a>
+      <a href="#features">Features</a>
+      <a class="opt" href="#faq">FAQ</a>
+      <a class="gh" href="https://github.com/zaimzamzuri/venturi">GitHub</a>
+    </nav>
+    <button class="tbtn" type="button" id="theme" aria-label="Switch between light and dark"><svg class="i moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-h">
+  <div class="w">
+    <div class="eyebrow"><i></i>Free and open source · AGPL-3.0 · v0.1.0</div>
+    <h1 id="hero-h">Sales funnels and checkout <em>you own.</em></h1>
+    <div class="hero-grid">
+      <div>
+        <p class="lede">Sales pages, order forms and one-click upsells on your own server. <b>Pages open before interest fades</b>, every sale reaches your ads, and there's <b>no fee per funnel, per contact or per store.</b></p>
+        <div class="btns">
+          <a class="btn hot" href="https://github.com/zaimzamzuri/venturi">Get it free<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+          <a class="btn line" href="#see">See it work</a>
+        </div>
+      </div>
+      <div class="hero-side">
+        <p class="pitch">Narrow the path. <span>Speed up the sale.</span></p>
+        <p class="note" style="margin:0;max-width:44ch">In a venturi tube, a flow speeds up where the tube narrows. Venturi does that to your funnel: one short path from ad to paid order, with nothing in the way.</p>
+      </div>
+    </div>
+
+    <figure class="lab" aria-labelledby="lab-cap" style="margin-left:0;margin-right:0">
+      <div class="lab-head"><span class="live"><i></i><b>Flow lab</b></span><span id="lab-cap">Visitors in, sales out</span></div>
+      <svg id="tube" role="img" aria-label="A tube that is wide on the left where visitors arrive, narrow in the middle at the checkout, and wider again on the right where orders come out paid. Dots flow through it and speed up in the narrow part."></svg>
+      <div class="readout" aria-hidden="false"><b>0.57&nbsp;ms</b><small>for a published sales page to answer, measured</small></div>
+      <div class="lab-foot">
+        <div><b><span class="dot" style="background:var(--s1)"></span>Wide inlet</b>Your ad traffic lands on a page that's already built.</div>
+        <div><b>Narrow throat</b>One short order form, the way your buyers pay.</div>
+        <div><b><span class="dot" style="background:var(--s2)"></span>Fast outlet</b>Paid orders, upsells, and every sale sent to your ads.</div>
+      </div>
+    </figure>
+
+    <div class="proof" role="list" aria-label="At a glance">
+      <div role="listitem"><b>Free</b><span>open source, AGPL-3.0, your server</span></div>
+      <div role="listitem"><b>0</b><span>database queries to show a published page</span></div>
+      <div role="listitem"><b>~110&nbsp;KB</b><span>a first visit, picture and font included</span></div>
+      <div role="listitem"><b>14</b><span>payment methods built in, plus your own</span></div>
+      <div role="listitem"><b>426</b><span>automated checks before every release</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="speed" aria-labelledby="speed-h">
+  <div class="w">
+    <div class="kicker">01 <span>Speed</span></div>
+    <div class="sec-head">
+      <h2 id="speed-h">Pages that open before interest fades.</h2>
+      <p>When you press Publish, Venturi writes each page as a ready-made file. A visitor from your ad gets that file straight away: no database, no page builder working it out again on every visit.</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Time to answer, published pages</h3>
+        <p class="sub">Median of 500 requests, measured on a test server. Lower is faster.</p>
+        <div class="chart" id="c-ttfb"></div>
+        <details class="tv"><summary>Show the numbers</summary>
+          <table><thead><tr><th>Page and web server</th><th class="r">Time to first byte</th></tr></thead><tbody>
+            <tr><td>Sales page, nginx and PHP-FPM</td><td class="r">0.57 ms</td></tr>
+            <tr><td>Sales page, Apache and PHP-FPM</td><td class="r">0.66 ms</td></tr>
+            <tr><td>Order form, nginx and PHP-FPM</td><td class="r">0.51 ms</td></tr>
+          </tbody></table></details>
+      </div>
+      <div class="card">
+        <h3>Publish does the work once</h3>
+        <p class="sub">Building a page takes a few database queries. Venturi does it when you publish, so a busy ad day never does.</p>
+        <div class="twostep">
+          <div class="st"><span class="k">When you publish</span><b>1.49&nbsp;ms</b><span>to build the sales page, with 3 database queries. Once.</span></div>
+          <div class="arrow" aria-hidden="true"><svg class="i"><use href="#i-arrow-right"/></svg></div>
+          <div class="st"><span class="k">Every visit after</span><b>0 queries</b><span>1,000 visits to the sales page caused 0 database queries.</span></div>
+        </div>
+        <p class="note">The order form builds in 2.58 ms with 6 queries, also only when you publish. Prices are still worked out on your server when the buyer orders.</p>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:20px">
+      <div class="card">
+        <h3>On a slow phone connection</h3>
+        <p class="sub">Chrome lab test of the sales page: phone screen 412 px wide, Slow 4G, processor slowed 4 times. Each bar's full length is Google's limit for a good page.</p>
+        <div class="chart" id="c-lab"></div>
+        <details class="tv"><summary>Show the numbers</summary>
+          <table><thead><tr><th>Measure</th><th class="r">Venturi</th><th class="r">Good is</th></tr></thead><tbody>
+            <tr><td>Largest Contentful Paint (main content shows)</td><td class="r">1.38 s</td><td class="r">2.5 s or less</td></tr>
+            <tr><td>Cumulative Layout Shift (nothing jumps)</td><td class="r">0.01</td><td class="r">0.1 or less</td></tr>
+          </tbody></table></details>
+        <p class="note">A lab test on one computer, not field data from real visitors.</p>
+      </div>
+      <div class="card">
+        <h3>Built to be found and used</h3>
+        <p class="sub">Lighthouse on the demo sales page, phone settings. Every buyer page is built the same way.</p>
+        <div class="hundreds">
+          <div><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="27"/><circle class="f" cx="32" cy="32" r="27"/></svg><b>100</b><span>Accessibility</span></div>
+          <div><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="27"/><circle class="f" cx="32" cy="32" r="27"/></svg><b>100</b><span>Best practices</span></div>
+          <div><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="27"/><circle class="f" cx="32" cy="32" r="27"/></svg><b>100</b><span>SEO</span></div>
+        </div>
+        <p class="note">Order forms are kept out of search results on purpose. Each page gets a canonical address, a description and share previews.</p>
+      </div>
+    </div>
+    <details class="tv" style="margin-top:22px"><summary>How these were measured</summary>
+      <p class="note" style="margin-top:10px">Test server: Debian 13 in WSL on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8, measured on 4 December 2026 with Venturi 0.1.0 on a demo sales page. Times to first byte are the median of 500 requests over the server's own network (no internet in between), so they show the work Venturi does, not your visitors' distance from the server. Database queries were counted with the database server's own query counter before and after 1,000 visits.</p>
+    </details>
+  </div>
+</section>
+
+<section class="sec alt" id="light" aria-labelledby="light-h">
+  <div class="w">
+    <div class="kicker">02 <span>Light</span></div>
+    <div class="sec-head">
+      <h2 id="light-h">Light on a phone. Light on your server.</h2>
+      <p>Buyers on a phone download about 110 KB the first time, picture and font included. Your server loads 2 PHP files to show a page. That's why it runs on ordinary hosting.</p>
+    </div>
+    <div class="card">
+      <h3>What a first visit downloads: about 110 KB</h3>
+      <p class="sub">The demo sales page, compressed as it travels. Pick the System font and the font part is 0: about 20 KB in all.</p>
+      <ul class="legend" id="lg-weight"></ul>
+      <div class="chart" id="c-weight"></div>
+      <details class="tv"><summary>Show the numbers</summary>
+        <table><thead><tr><th>Part</th><th class="r">Size</th><th class="r">Share</th></tr></thead><tbody>
+          <tr><td>Font (Archivo, loaded from your own server)</td><td class="r">90.1 KB</td><td class="r">82%</td></tr>
+          <tr><td>Picture (WebP, sized for the screen)</td><td class="r">9.0 KB</td><td class="r">8%</td></tr>
+          <tr><td>Page (HTML and styles)</td><td class="r">7.7 KB</td><td class="r">7%</td></tr>
+          <tr><td>Script</td><td class="r">3.4 KB</td><td class="r">3%</td></tr>
+          <tr><td><b>All of it, in 4 requests</b></td><td class="r"><b>110.2 KB</b></td><td class="r">100%</td></tr>
+        </tbody></table>
+        <p class="note">KB here means 1,000 bytes. Pictures further down the page load only when the buyer scrolls to them.</p></details>
+    </div>
+    <div class="tiles" style="margin-top:20px" role="list">
+      <div role="listitem"><b>2</b><span>PHP files loaded to show a published page</span></div>
+      <div role="listitem"><b>2<small>MB</small></b><span>peak memory for that visit, PHP's smallest step</span></div>
+      <div role="listitem"><b>0</b><span>database queries per visit, measured over 1,000 visits</span></div>
+      <div role="listitem"><b>0.6<small>MB</small></b><span>the whole download as tar.gz (0.69 MB as a zip; about 1.8 MB and 198 files unpacked)</span></div>
+      <div role="listitem"><b>25</b><span>database tables for every store, order and setting</span></div>
+      <div role="listitem"><b>0</b><span>requests to other servers, unless you switch on a module or add code</span></div>
+    </div>
+    <div class="needs-wrap">
+      <ul class="needs" aria-label="What it needs"><li class="h">Needs</li><li>PHP 8.3+</li><li>MySQL 8 or MariaDB 10.6+</li><li>One cron line</li></ul>
+      <ul class="needs" aria-label="What it doesn't need"><li class="h">Doesn't need</li><li class="no">Node</li><li class="no">Redis</li><li class="no">A queue server</li><li class="no">A build step</li><li class="no">Add-on packages</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="compare" aria-labelledby="compare-h">
+  <div class="w">
+    <div class="kicker">03 <span>Compare</span></div>
+    <div class="sec-head">
+      <h2 id="compare-h">Next to the rest of the web.</h2>
+      <p>The HTTP Archive measures millions of websites every year. Here is the typical phone home page from its 2025 Web Almanac, next to Venturi's demo sales page.</p>
+    </div>
+    <div class="card">
+      <h3>What a phone downloads for one page</h3>
+      <p class="sub">Each panel has its own scale. Shorter is lighter.</p>
+      <ul class="legend"><li><i style="background:var(--s1)"></i>Median mobile home page, Web Almanac 2025</li><li><i style="background:var(--s2)"></i>Venturi demo sales page, first visit</li></ul>
+      <div class="multi">
+        <div><h4>Page weight</h4><p>Kilobytes, all files</p><div class="chart" id="c-m1"></div></div>
+        <div><h4>Requests</h4><p>Files fetched</p><div class="chart" id="c-m2"></div></div>
+        <div><h4>JavaScript</h4><p>Kilobytes of script</p><div class="chart" id="c-m3"></div></div>
+      </div>
+      <details class="tv"><summary>Show the numbers</summary>
+        <table><thead><tr><th>Measure</th><th class="r">Median mobile home page</th><th class="r">Venturi sales page</th></tr></thead><tbody>
+          <tr><td>Page weight</td><td class="r">2,559 KB</td><td class="r">110 KB (about 20 KB with the System font)</td></tr>
+          <tr><td>Requests</td><td class="r">72</td><td class="r">4</td></tr>
+          <tr><td>JavaScript</td><td class="r">632 KB</td><td class="r">3.4 KB</td></tr>
+        </tbody></table></details>
+      <p class="note">Source: <a href="https://almanac.httparchive.org/en/2025/page-weight">Web Almanac 2025, Page Weight chapter</a> (crawl of July 2025). The Almanac measures home pages across the web; Venturi's figure is one demo sales page, measured by us. It shows the scale, not a race.</p>
+    </div>
+    <div class="grid2" style="margin-top:20px">
+      <div class="card">
+        <h3>Most phone sites miss Google's Core Web Vitals</h3>
+        <p class="sub">Share of sites whose real visitors on phones get good Core Web Vitals, 2025.</p>
+        <div class="chart" id="c-cwv"></div>
+        <details class="tv"><summary>Show the numbers</summary>
+          <table><thead><tr><th>Sites</th><th class="r">Good Core Web Vitals on phones</th></tr></thead><tbody>
+            <tr><td>All websites</td><td class="r">48%</td></tr>
+            <tr><td>WooCommerce stores</td><td class="r">35%</td></tr>
+            <tr><td>Shopify stores</td><td class="r">76%</td></tr>
+          </tbody></table></details>
+        <p class="note">Sources: <a href="https://almanac.httparchive.org/en/2025/performance">Web Almanac 2025, Performance</a> (Figure 7.1) and <a href="https://almanac.httparchive.org/en/2025/ecommerce">Ecommerce</a> (Figure 13.11). These are field data from real Chrome users. Venturi has no field data yet: its lab test above showed the main content in 1.38 s, inside the 2.5 s limit.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column">
+        <h3>Why speed is money</h3>
+        <p class="sub" style="margin-bottom:12px">You pay for the click whether the page opens or not.</p>
+        <ul class="inst" style="display:block;padding-left:20px;margin:0">
+          <li><b>Ads send people in a hurry.</b> A page that's already built is on their screen while they still want what they tapped.</li>
+          <li><b>Sales your ads can see.</b> Meta and TikTok also get every lead and sale straight from your server, so ad blockers and iPhones don't hide them. Google Analytics and Google Ads get them from the page, with email and phone hashed. Your ads learn who buys.</li>
+          <li><b>More from each buyer.</b> An order bump on the form, then one-click upsells and downsells. Same ad, bigger order.</li>
+          <li><b>No meter running.</b> No fee per funnel, contact or store, so a good month doesn't push you into a bigger plan.</li>
+        </ul>
+      </div>
+    </div>
+    <h3 style="margin:44px 0 14px;font-size:24px">A monthly funnel platform, or your own</h3>
+    <table class="cmp">
+      <thead><tr><th scope="col"><span class="sr">Question</span></th><th scope="col">A hosted funnel platform</th><th scope="col" class="us">Venturi</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Where your pages, orders and contacts live</th><td data-h="Hosted platform">On the platform's servers</td><td class="us" data-h="Venturi">On your server: files and rows in your own database</td></tr>
+        <tr><th scope="row">When you stop paying</th><td data-h="Hosted platform">The plan stops, and the pages with it</td><td class="us" data-h="Venturi">Nothing to stop: it's free, and it keeps running</td></tr>
+        <tr><th scope="row">Price per funnel, contact or store</th><td data-h="Hosted platform">Set by the plan you pick</td><td class="us" data-h="Venturi">None. Run several stores in one install</td></tr>
+        <tr><th scope="row">The code behind your checkout</th><td data-h="Hosted platform">Run and changed by the platform</td><td class="us" data-h="Venturi">Yours to read and change (AGPL-3.0)</td></tr>
+        <tr><th scope="row">A payment service it doesn't have</th><td data-h="Hosted platform">Up to what the platform supports</td><td class="us" data-h="Venturi">Add it as a zip; an AI can write it from the built-in guide</td></tr>
+        <tr><th scope="row">Your contacts, to take elsewhere</th><td data-h="Hosted platform">An export, while your account is open</td><td class="us" data-h="Venturi">In your database, and a spreadsheet download any time</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Hosted platforms differ in what they offer; this compares the two ways of working, not any one product.</p>
+  </div>
+</section>
+
+<section class="sec alt" id="see" aria-labelledby="see-h">
+  <div class="w">
+    <div class="kicker">04 <span>What you get</span></div>
+    <div class="sec-head">
+      <h2 id="see-h">Everything in the box.</h2>
+      <p>Studio is where you build and run it all: flows, pages, products, orders, contacts, payments and ads. Your buyers only ever see fast, clean pages in your colours. (Screenshots show a demo store with made-up orders.)</p>
+    </div>
+    <figure class="shot big-shot">
+      <img src="img/flow-light.webp" data-dark="img/flow-dark.webp" width="1600" height="720" loading="lazy" alt="A flow in Venturi Studio: the sales page, checkout, upsell and downsell as small live previews in a row, with a blue stream behind them that narrows as visitors move on, and visitors, orders and yes counts under each page.">
+      <figcaption><b>The flow map.</b> Your pages in order, drawn as a stream as wide as the visitors who reach each one. You see at a glance where people drop off, and fix that page first.</figcaption>
+    </figure>
+    <div class="gal">
+      <figure class="shot">
+        <img src="img/studio-light.webp" data-dark="img/studio-dark.webp" width="1600" height="1000" loading="lazy" alt="Studio's Today page: sales, orders, visitors and conversion compared with yesterday, sales for the last 14 days as bars, and the latest orders.">
+        <figcaption><b>Today.</b> Sales, orders, visitors and conversion against yesterday, the last 14 days, and the newest orders.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/editor-light.webp" data-dark="img/editor-dark.webp" width="1600" height="1000" loading="lazy" alt="The page editor: a list of blocks on the left, the live page in the middle, and the settings of the selected countdown block on the right.">
+        <figcaption><b>The editor.</b> Click any part of the page to change it. The preview is drawn by the same code that publishes it.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/payments-light.webp" data-dark="img/payments-dark.webp" width="1600" height="1000" loading="lazy" alt="Studio's Payments page: bank transfer and cash on delivery switched on, test payments in test mode, and Bayarcash, CHIP, Mollie, PayPal, Razorpay, Stripe and Xendit ready to switch on, plus a card to add your own.">
+        <figcaption><b>Payments.</b> Switch on the ways your buyers pay. Missing one? Add it as a zip that an AI can write from the built-in guide.</figcaption>
+      </figure>
+      <div class="phones">
+        <figure class="phone"><img src="img/sales-phone.webp" width="780" height="1688" loading="lazy" alt="The demo sales page on a phone: a countdown at the top, a free gift note and the product picture."><figcaption>The sales page your ad opens.</figcaption></figure>
+        <figure class="phone"><img src="img/checkout-phone.webp" width="780" height="1688" loading="lazy" alt="The order form on a phone: the country, then the payment choices bank transfer, cash on delivery (picked) and test payment, then the subtotal and delivery."><figcaption>The order form, the way buyers pay.</figcaption></figure>
+      </div>
+    </div>
+    <div class="box" role="list">
+      <div role="listitem"><svg aria-hidden="true"><use href="#i-flows"/></svg><b>6 ready flows</b><span>Sales page and checkout, checkout with upsells, a one-page order form, a lead magnet, an event sign-up, or start empty.</span></div>
+      <div role="listitem"><svg aria-hidden="true"><use href="#i-layout"/></svg><b>18 blocks</b><span>Headlines, reviews, guarantee, price box, countdown, video, questions, order form and more.</span></div>
+      <div role="listitem"><svg aria-hidden="true"><use href="#i-payments"/></svg><b>14 payment methods</b><span>11 online services, cash on delivery, bank transfer with your QR, and test payments.</span></div>
+      <div role="listitem"><svg aria-hidden="true"><use href="#i-offer"/></svg><b>Bumps and upsells</b><span>One-click upsells with cards saved by Stripe, CHIP, Paystack and Flutterwave. Downsells too.</span></div>
+      <div role="listitem"><svg aria-hidden="true"><use href="#i-chart"/></svg><b>Ads that see sales</b><span>Meta and TikTok from the page and your server, each sale counted once. Google Analytics and Google Ads from the page.</span></div>
+      <div role="listitem"><svg aria-hidden="true"><use href="#i-split"/></svg><b>Split tests</b><span>Up to 4 versions of a page. Each visitor keeps theirs; keep the winner in one click.</span></div>
+      <div role="listitem"><svg aria-hidden="true"><use href="#i-globe"/></svg><b>7 buyer languages</b><span>English, Malay, Indonesian, Spanish, Portuguese, French, German. Reword any phrase.</span></div>
+      <div role="listitem"><svg aria-hidden="true"><use href="#i-store"/></svg><b>Many stores, one install</b><span>Own domain or folder, currency, language and time zone per store. Made for agencies.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="setup" aria-labelledby="setup-h">
+  <div class="w">
+    <div class="kicker">05 <span>Setup</span></div>
+    <div class="sec-head">
+      <h2 id="setup-h">Set up in minutes.</h2>
+      <p>No build step and nothing else to install. If your host runs PHP and MySQL, it runs Venturi.</p>
+    </div>
+    <ol class="steps">
+      <li><b>Upload Venturi</b><span>The folder, or a git clone, to any host with PHP 8.3 or newer and MySQL or MariaDB.</span></li>
+      <li><b>Open it in a browser</b><span>The installer checks the server first and tells you anything that's missing.</span></li>
+      <li><b>Answer the installer</b><span>Database, your first store (name, currency, country, time zone) and your account. It writes the config file.</span></li>
+      <li><b>Add one cron line</b><span>It sends emails, ad events and webhooks in the background. Then pick a template and press Publish.</span></li>
+    </ol>
+    <div class="cmd"><code><i>$</i>git clone https://github.com/zaimzamzuri/venturi.git</code><button class="copy" type="button" data-copy="git clone https://github.com/zaimzamzuri/venturi.git">Copy</button></div>
+    <div class="cmd"><code><i>cron</i>* * * * * php /path/to/venturi/venturi worker</code><button class="copy" type="button" data-copy="* * * * * php /path/to/venturi/venturi worker">Copy</button></div>
+    <p class="note">No git? <a href="https://github.com/zaimzamzuri/venturi/archive/refs/heads/main.zip">Download the zip</a> (0.69 MB) and upload the folder. No cron on your host? Visits to Studio and checkout run waiting jobs now and then.</p>
+  </div>
+</section>
+
+<section class="sec alt" id="features" aria-labelledby="features-h">
+  <div class="w">
+    <div class="kicker">06 <span>Every feature</span></div>
+    <div class="sec-head">
+      <h2 id="features-h">299 things it does.</h2>
+      <p>Every feature in 22 groups, read from the code. Open a group, or search. The <a href="https://github.com/zaimzamzuri/venturi/blob/main/docs/FEATURES.md">same list on GitHub</a> points each line at the file that does it.</p>
+    </div>
+    <div class="ftools">
+      <label for="fq" class="sr">Search the features</label>
+      <input id="fq" type="search" placeholder="Search: upsell, WhatsApp, FPX, refund…" autocomplete="off">
+      <button type="button" id="fall">Open all</button>
+      <output id="fcount" aria-live="polite"></output>
+    </div>
+    <div class="vx-list">
+<details class="vx-grp" id="f-funnels-and-flows"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-flows"/></svg></span><span><span class="vx-gt">Funnels and flows</span><span class="vx-pt">Six ready flows, eight kinds of page, and a map that shows where visitors drop off.</span></span><span class="vx-n">16<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Start from a template.</b> Pick one of 6 ready flows (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up or start empty) and get the pages already in order.</li><li><b>Eight kinds of page.</b> Mix landing pages, sales pages, lead forms, checkouts, upsells, downsells, thank-you pages and plain pages in any order you like.</li><li><b>Example copy on every new page.</b> New pages arrive with headings, benefits, reviews, a price box and questions written for that kind of page, so you edit instead of facing a blank screen.</li><li><b>Flow map.</b> See all your pages as small pictures in one row, with how many visitors reached each one and how many dropped off in between.</li><li><b>Smart paths after yes and no.</b> A buyer who says yes to an upsell skips the downsell meant for a no, and you can choose exactly where yes, no and every Next button lead.</li><li><b>Publish with a safety check.</b> Publishing warns you about an order form with no product, an upsell with no product, or example text you forgot to replace.</li><li><b>Pause a flow.</b> Paused pages show a friendly "short break" page in your store's look and tell search engines to come back later.</li><li><b>Duplicate a flow.</b> Copy a whole flow as a draft, with the links between its pages pointing at the new copies.</li><li><b>Delete without losing sales.</b> Removing a flow keeps every order it brought in.</li><li><b>Live flows stay current.</b> Changing a step's settings on a live flow publishes it again on its own, so buyers always get the latest version.</li><li><b>Reorder steps.</b> Move any step left or right in the flow.</li><li><b>Unpublished edits reminder.</b> A flow tells you when a page has changes that are not live yet.</li><li><b>Your own page addresses.</b> Set the address of each page, with a warning that old links stop working if you change it later.</li><li><b>Quick page actions.</b> Open the live page, copy its address, preview it, move it or remove it from one menu.</li><li><b>Choose your home page.</b> Pick which page opens at your store's main address.</li><li><b>Branded not-found page.</b> A mistyped address shows a not-found page in your store's look instead of a bare error.</li></ul></details>
+<details class="vx-grp" id="f-page-editor-and-blocks"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-layout"/></svg></span><span><span class="vx-gt">Page editor and blocks</span><span class="vx-pt">18 blocks, click to edit, autosave and undo. The preview is drawn by the code that publishes.</span></span><span class="vx-n">26<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>See what buyers see.</b> The editor preview is drawn by the same code that publishes the page, so what you see is what goes live.</li><li><b>Phone and computer preview.</b> Switch the preview between phone size and computer size with one click.</li><li><b>Autosave.</b> Your changes save on their own a moment after you stop, try again if the connection drops, and you are warned before leaving with unsaved work.</li><li><b>Undo and redo.</b> Step back through up to 120 changes with Ctrl+Z and Ctrl+Shift+Z, and save at any time with Ctrl+S.</li><li><b>Click to edit.</b> Click any part of the preview to open its settings.</li><li><b>Drag to reorder.</b> Drag blocks into a new order, or move, copy and delete them, with a check before you remove an order form, yes/no buttons or a sign-up form.</li><li><b>Blocks that fit the page.</b> The block list only offers blocks that work on the kind of page you are editing, so an order form never ends up on an upsell by mistake.</li><li><b>18 ready blocks.</b> Build pages from 18 block types, from headlines and reviews to order forms and countdowns.</li><li><b>Hero.</b> Open the page with a big headline, a short line, a button and a picture, centered or side by side.</li><li><b>Text and Picture and text.</b> Tell your story in plain paragraphs, or next to a picture.</li><li><b>Picture.</b> Show a picture as wide as the text, wider, or edge to edge, with alt text that is read aloud for people who can't see it.</li><li><b>Video.</b> Paste a YouTube or Vimeo link and the page shows a cover picture first, loading the player only when someone presses play.</li><li><b>Benefits.</b> List what the buyer gets as a checklist or as cards.</li><li><b>Reviews.</b> Show customer reviews with stars, a photo, a name and a detail line.</li><li><b>Guarantee.</b> Add a guarantee box that takes away the fear of buying.</li><li><b>Questions.</b> Answer common questions in a tidy list before buyers have to ask.</li><li><b>Price box.</b> Show the product's current price, the old price crossed out and a "Save X%" line, always in step with the product.</li><li><b>Button.</b> Send people to the next step, any page of the flow, a section of the page, a web address, an email, a phone call or a WhatsApp chat.</li><li><b>Countdown.</b> Add urgency with a timer that runs from each visitor's first view or to a set date in your time zone, and pin it to the top of the page if you like.</li><li><b>Space.</b> Add breathing room between sections.</li><li><b>Order form, sign-up form, yes/no buttons and order details.</b> Each page kind gets the block it needs: the order form on checkouts, the sign-up form on lead, landing and sales pages, yes and no buttons on upsells, and the order summary on thank-you pages.</li><li><b>Section colours.</b> Give each block a plain, soft, accent or dark background to break the page into clear sections.</li><li><b>Easy text styling.</b> Make words bold, italic or highlighted, add lists and links from a small toolbar.</li><li><b>Link picker.</b> Point a link at a page in the flow, a section on the page or any web address without typing addresses by hand.</li><li><b>Picture library.</b> Upload JPG, PNG, WebP or GIF pictures once and reuse them, or drop a picture straight onto a field.</li><li><b>Lists you can rearrange.</b> Add, move and remove items in reviews, benefits and questions.</li></ul></details>
+<details class="vx-grp" id="f-look-and-branding"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-sparkle"/></svg></span><span><span class="vx-gt">Look and branding</span><span class="vx-pt">Your colour, background, font and corners, kept easy to read on every choice.</span></span><span class="vx-n">11<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Accent colour.</b> Pick one of 7 ready colours or your own, and buttons, marks and highlights follow it.</li><li><b>Page background.</b> Choose one of 6 soft backgrounds or your own colour.</li><li><b>Fonts.</b> Choose from 4 font styles for your pages.</li><li><b>Corners.</b> Make buttons and boxes square, soft, round or pill shaped.</li><li><b>Dark pages.</b> Switch a store's pages to a dark look with one toggle.</li><li><b>Always readable.</b> Text, button and highlight colours are picked for you so they stay easy to read on any colour you choose.</li><li><b>No unreadable backgrounds.</b> A page background too dark for dark text is refused, so a page never becomes hard to read by accident.</li><li><b>Your logo everywhere.</b> Your logo shows in the browser tab and at the top of your emails.</li><li><b>Page footer.</b> Every page ends with your store name, the year, your own footer text and links to your Terms, Privacy, Refunds and Contact pages.</li><li><b>Nice link previews.</b> Set a share title, description and picture for each page, so links look good when shared in chats and social posts.</li><li><b>Coloured phone browser bar.</b> Phones tint their browser bar with your accent colour.</li></ul></details>
+<details class="vx-grp" id="f-checkout"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-cart"/></svg></span><span><span class="vx-gt">Checkout</span><span class="vx-pt">One short form with a live total, prices checked on your server, 47 currencies.</span></span><span class="vx-n">18<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>One-page order form.</b> Product choice, buyer details, address, add-on offer, discount code, payment and a live total sit together in one short form.</li><li><b>Let buyers choose.</b> Offer several products on one form, such as sizes, bundles or 1 or 3 bottles, each with a picture and its saving.</li><li><b>Ask only what you need.</b> Make phone and email required, optional or hidden, and ask for an address always, never or only when something must be shipped.</li><li><b>Address only when needed.</b> The address fields appear only when the buyer picks something that ships.</li><li><b>Every country.</b> Buyers pick their country from a list of 256 countries and regions.</li><li><b>Live total.</b> Subtotal, delivery, discount and total update as the buyer changes their choice.</li><li><b>Prices checked on your server.</b> The final price is always worked out on your server, never trusted from the buyer's browser.</li><li><b>Sold-out protection.</b> A product that runs out of stock can't be ordered.</li><li><b>Free orders go straight through.</b> An order that comes to zero is confirmed at once, with no payment step.</li><li><b>Nothing to retype.</b> If a payment fails, the form keeps what the buyer typed so they can try again quickly.</li><li><b>Clear mistakes.</b> Wrong or missing fields are highlighted, the page scrolls to them, and each says what to fix ("Enter a valid email.") in the buyer's language.</li><li><b>No double orders.</b> A second click on the order button is ignored while the first one is on its way.</li><li><b>Payment methods per form.</b> Choose which payment methods each order form offers.</li><li><b>Reassuring secure note.</b> The form tells buyers that checkout is secure and their details are encrypted.</li><li><b>Payment check page.</b> While a payment is being confirmed, buyers see a page in your colours that checks every 3 seconds and explains a slow bank after about a minute and a half.</li><li><b>Thank-you page with the order.</b> Buyers see their order, its status, how to pay if they still need to, and their download buttons.</li><li><b>Works on fussy phones.</b> The thank-you link carries the order with it, because some phones lose cookies on the way back from a payment page.</li><li><b>Many currencies.</b> Prices show correctly in 47 currencies, each with its own number of decimals, like none for yen and three for dinar.</li></ul></details>
+<details class="vx-grp" id="f-order-bumps-upsells-and-downsells"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-offer"/></svg></span><span><span class="vx-gt">Order bumps, upsells and downsells</span><span class="vx-pt">A tick-box add-on, one-click upsells and downsells. Never charged twice.</span></span><span class="vx-n">9<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Order bump.</b> Add a tick-box offer to the order form with its own wording and picture, like "Yes, add this for RM 19".</li><li><b>One-click upsells.</b> With payment methods that support it, buyers say yes to an upsell and pay with the card they just used, without typing it again.</li><li><b>Bank checks handled.</b> If the buyer's bank asks for an extra check on an upsell, they are sent to confirm it and come back.</li><li><b>Upsells with any method.</b> When a payment method has no one-click option, the upsell takes a quick second payment instead.</li><li><b>Upsells on cash orders.</b> For cash on delivery and bank transfer orders, a yes simply adds the item to the same order.</li><li><b>Downsells.</b> Offer something smaller to buyers who said no to the upsell.</li><li><b>Never charged twice.</b> An upsell can't be taken twice on the same order, even if the buyer presses again.</li><li><b>One receipt with everything.</b> When upsells follow the order form, the receipt waits about 4 minutes so it includes what the buyer added.</li><li><b>See what sold where.</b> Each order marks which items were the bump, the upsell or the downsell.</li></ul></details>
+<details class="vx-grp" id="f-payment-methods"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-payments"/></svg></span><span><span class="vx-gt">Payment methods</span><span class="vx-pt">11 online payment services, cash on delivery, bank transfer with your QR, and test payments.</span></span><span class="vx-n">24<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>14 payment methods built in.</b> Take payments through 11 online payment services, cash on delivery, bank transfer and a test method, all included.</li><li><b>Stripe.</b> Buyers pay on Stripe's secure page by card or any method you turn on in Stripe, with one-click upsells for card payments and refunds from Studio.</li><li><b>PayPal.</b> Buyers pay with their PayPal account in 25 currencies, and you can refund from Studio.</li><li><b>CHIP.</b> Malaysian buyers pay in ringgit with FPX online banking, a card or an e-wallet, with one-click upsells and refunds.</li><li><b>Bayarcash.</b> Malaysian buyers pay in ringgit by FPX or a channel you pick, such as DuitNow, cards, e-wallets or pay later, from RM 1 to RM 30,000 per payment.</li><li><b>Mollie.</b> Buyers pay with the methods you switch on in Mollie, in 29 currencies, with refunds from Studio.</li><li><b>Razorpay.</b> Buyers pay by UPI, card, netbanking or wallet in 113 currencies, with refunds from Studio.</li><li><b>Xendit.</b> Buyers in Indonesia, the Philippines, Thailand, Vietnam and Malaysia pay by card, bank transfer, e-wallet or QR in their own currency.</li><li><b>Paystack.</b> Buyers pay by card, bank transfer, USSD or mobile money in NGN, GHS, KES, ZAR, USD or XOF, with one-click upsells and refunds.</li><li><b>Flutterwave.</b> Buyers pay by card, mobile money or bank transfer in 18 currencies, with one-click upsells and refunds.</li><li><b>Mercado Pago.</b> Buyers in Argentina, Brazil, Chile, Colombia, Mexico, Peru and Uruguay pay with a card, their Mercado Pago account or local methods, with refunds from Studio.</li><li><b>Square.</b> Buyers pay by card or wallet on Square's page in USD, CAD, GBP, EUR, AUD or JPY, with refunds from Studio.</li><li><b>Cash on delivery.</b> Buyers pay the courier when the parcel arrives, and you mark the order paid when the money comes in.</li><li><b>Bank transfer.</b> Buyers see your bank details, or a DuitNow, PIX, UPI or other QR code you add, and you mark the order paid when the money is in.</li><li><b>Your own payment instructions.</b> Write what buyers read for cash on delivery and bank transfer, and it shows on the thank-you page and in the receipt.</li><li><b>Test payments.</b> Try a whole funnel, upsells and refunds included, with a Pay and Decline page and no real money.</li><li><b>Test mode switch.</b> Every online payment method has a Test mode switch, and several warn you when a test key and Test mode don't match.</li><li><b>Only methods that work.</b> Buyers only see payment methods that are switched on, accept your store's currency and are fully set up.</li><li><b>Payment names in the buyer's language.</b> Labels like "Card" and their short hints appear in the store's language.</li><li><b>Exact amount check.</b> An order is only marked paid when the payment service confirms exactly the right amount in the right currency, and anything else is flagged for you to check by hand.</li><li><b>Signed confirmations.</b> Online payment methods check that a payment notice really came from the payment service before it counts.</li><li><b>Setup help in Studio.</b> Each payment method shows its notification address to copy and a step-by-step setup guide.</li><li><b>Clear warnings.</b> Studio tells you when buyers can't pay yet, or when only test payments are on.</li><li><b>Safe removal.</b> A payment method can't be removed while orders are still waiting to be paid with it.</li></ul></details>
+<details class="vx-grp" id="f-products-and-delivery"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-truck"/></svg></span><span><span class="vx-gt">Products and delivery</span><span class="vx-pt">Things you ship, files to download and services, with stock, was prices and free delivery.</span></span><span class="vx-n">14<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Three kinds of product.</b> Sell things you ship, files to download, or services like coaching, classes and bookings.</li><li><b>Was price.</b> Show an old price crossed out next to the real one, and Studio makes sure it is higher.</li><li><b>Stock counting.</b> Count stock if you want to, and the product sells out at zero.</li><li><b>Hide a product.</b> Switch a product off and it can't be bought until you switch it back on.</li><li><b>Sell files.</b> Sell a file up to 1 GB in any of 23 common types, such as PDF, ZIP, e-book, audio and video.</li><li><b>Safe download links.</b> Buyers get private download links that only work for paid orders and expire after 30 days.</li><li><b>Description where it matters.</b> A short product description shows on the order form and in emails.</li><li><b>SKU.</b> Keep your own stock code on each shipped product.</li><li><b>Price changes go live.</b> Changing a price updates the live pages that sell it.</li><li><b>Where it sells.</b> Each product lists the flows that sell it.</li><li><b>Add several quickly.</b> Save a product and start the next one with one button.</li><li><b>Delete safely.</b> Removing a product keeps its details on past orders.</li><li><b>Product list at a glance.</b> See price, stock, how many sold and which products are hidden or sold out.</li><li><b>Delivery fee and free delivery.</b> Charge a flat delivery fee and give free delivery above an amount you choose, only on orders with something to ship.</li></ul></details>
+<details class="vx-grp" id="f-orders-and-fulfilment"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-orders"/></svg></span><span><span class="vx-gt">Orders and fulfilment</span><span class="vx-pt">Lists that match your day: to be paid, to send, sent. Tracking, refunds and WhatsApp.</span></span><span class="vx-n">19<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Order lists that match your work.</b> Switch between All sales, To be paid, To send, Sent and Unfinished.</li><li><b>Find any order.</b> Search by order number, name, email, phone, tracking number or discount code, and filter by flow.</li><li><b>Spreadsheet export.</b> Download orders as a CSV file that opens cleanly in spreadsheets.</li><li><b>Order timeline.</b> See everything that happened to an order, step by step.</li><li><b>Mark paid.</b> Mark cash on delivery and bank transfer orders as paid when the money arrives.</li><li><b>Mark sent with tracking.</b> Mark an order as sent with its tracking number, and undo it if you clicked too soon.</li><li><b>Copy the courier address.</b> Copy the buyer's name, address and phone in one click for your courier.</li><li><b>Refunds from Studio.</b> Refund through the payment service when it supports it, or record a refund you made yourself.</li><li><b>Stock comes back.</b> Cancelling or refunding an order puts its stock back.</li><li><b>No accidental cancels.</b> An order with money paid on it can't be cancelled by mistake: Studio asks you to refund it instead.</li><li><b>Private notes.</b> Keep a note on any order that only your team sees.</li><li><b>Resend the receipt.</b> Send the receipt again, to a corrected email if the buyer made a typo.</li><li><b>Message buyers on WhatsApp.</b> Open a WhatsApp chat with the buyer and a ready message, including a friendly nudge for orders that didn't go through.</li><li><b>Ad click on each order.</b> See whether an order came from a Meta, Google or TikTok ad click.</li><li><b>Their other orders.</b> See the buyer's earlier orders from the same page.</li><li><b>Payments on the order.</b> See each payment taken for the order, from the checkout and from upsells.</li><li><b>Your own order numbers.</b> Each store counts its orders with its own numbers.</li><li><b>Abandoned checkouts sorted.</b> Orders left at the payment page for two days are marked abandoned automatically.</li><li><b>Work waiting badge.</b> The Orders menu shows how many orders are waiting to be shipped or confirmed.</li></ul></details>
+<details class="vx-grp" id="f-contacts-and-leads"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-contacts"/></svg></span><span><span class="vx-gt">Contacts and leads</span><span class="vx-pt">Every buyer and lead in one list, tagged, with their history and a WhatsApp link.</span></span><span class="vx-n">10<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Every buyer and lead in one list.</b> Each order and sign-up becomes a contact, matched by email or phone so the same person isn't listed twice.</li><li><b>Buyers and not-yet buyers.</b> Filter contacts by Everyone, Bought or Not bought yet, by tag, or by search.</li><li><b>Automatic tags.</b> Lead forms tag every sign-up as a lead, plus any tags you choose for that form.</li><li><b>Contact history.</b> See what each person spent, how many orders they placed, when they last ordered and every form they filled in.</li><li><b>Edit contacts.</b> Change a contact's name, email, phone, tags and notes.</li><li><b>Contacts export.</b> Download contacts as a spreadsheet, with a ready WhatsApp link for each one.</li><li><b>Reach out fast.</b> Message a contact on WhatsApp or by email from their page.</li><li><b>Lead forms with phone.</b> Ask for a phone number on lead forms as well as a name and email, and make it optional or required.</li><li><b>Welcome email.</b> Send each new sign-up your own message (a guide link, a coupon) with their name filled in.</li><li><b>Phone numbers that work.</b> Local numbers like 012-345 6789 are turned into full international numbers for WhatsApp and ad matching.</li></ul></details>
+<details class="vx-grp" id="f-ads-tracking-and-attribution"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-chart"/></svg></span><span><span class="vx-gt">Ads tracking and attribution</span><span class="vx-pt">Meta and TikTok from the page and your server, Google from the page. Each sale counted once.</span></span><span class="vx-n">16<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Ad clicks remembered.</b> Meta, TikTok and Google ad click ids are kept for 90 days, so a sale is matched to the ad even if the buyer comes back later.</li><li><b>Campaign tags kept.</b> The first visit's campaign tags, referrer and landing page are kept for 90 days and sent with each order to your apps.</li><li><b>See which ad sold.</b> Each order and contact shows its source, campaign and ad, also in the new-order email and the spreadsheet exports.</li><li><b>Counted once.</b> Browser and server events share the same event id, so ad platforms count each lead and sale only once.</li><li><b>Meta Pixel.</b> Page views, offer views, checkout starts, leads and purchases go to Meta from every published page.</li><li><b>Meta Conversions API.</b> Leads and sales are also sent straight from your server, so ad blockers, iPhones and closed tabs can't hide them.</li><li><b>TikTok Pixel and Events API.</b> TikTok gets the same page views, leads and sales from the browser and from your server.</li><li><b>Google Analytics.</b> Every visit, offer view, checkout start, lead and sale reaches Google Analytics with its value and items.</li><li><b>Google Ads conversions.</b> Each sale counts as a Google Ads conversion with its value, once per order number, and leads can count too.</li><li><b>Better matching, kept private.</b> The buyer's email and phone are hashed before they go to Meta, TikTok and Google, helping them match more sales to ad clicks.</li><li><b>Upsells counted.</b> An upsell taken after the sale was already sent to Meta or TikTok is sent as a purchase of its own.</li><li><b>Test before you spend.</b> Use a test event code and a "Send a test event" button to check your Meta or TikTok setup without touching real data.</li><li><b>See what was sent.</b> A log shows the latest leads and sales sent from your server, and whether each arrived.</li><li><b>Retries when platforms are down.</b> If an ad platform is busy or down, the event is tried again later instead of being lost.</li><li><b>Ad settings per store.</b> Each store can have its own pixel, tag and conversion settings.</li><li><b>No fake visits.</b> Editor previews never send tracking events.</li></ul></details>
+<details class="vx-grp" id="f-split-tests-and-stats"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-split"/></svg></span><span><span class="vx-gt">Split tests and stats</span><span class="vx-pt">Up to 4 versions of a page, and the numbers that matter for every flow.</span></span><span class="vx-n">13<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Split tests.</b> Test up to 4 versions of any page against each other.</li><li><b>Control the traffic.</b> Give each version its own share of visitors, or switch a version off.</li><li><b>Fair tests.</b> Each visitor keeps seeing the same version for 30 days.</li><li><b>Clear results.</b> See each version's visitors, conversions and rate, with advice to wait for a few hundred visitors before choosing.</li><li><b>Pick a winner.</b> End a test with one click: the winning version stays and gets every visitor.</li><li><b>Flow numbers.</b> See visitors, sales, conversion, revenue and revenue per visitor for each flow.</li><li><b>Pick the period.</b> View a flow's numbers for 1, 7, 30 or 90 days.</li><li><b>Today page.</b> Start each day with sales, orders, visitors and conversion, compared with the period before.</li><li><b>Sales chart.</b> See the last 14 days of sales as a chart, with a table for screen readers.</li><li><b>Your time zone.</b> Days in every report follow your store's time zone.</li><li><b>Real visitors only.</b> Unique visitors are counted per day, and bots and link previews are left out.</li><li><b>Flows at a glance.</b> Every flow card shows its visitors, sales, revenue and conversion.</li><li><b>Sales per discount code.</b> See how much each discount code brought in.</li></ul></details>
+<details class="vx-grp" id="f-speed-and-publishing"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-bolt"/></svg></span><span><span class="vx-gt">Speed and publishing</span><span class="vx-pt">Pages saved as ready files, pictures sized for each screen, fonts from your own server.</span></span><span class="vx-n">11<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Ready-made pages.</b> Published pages are saved as finished HTML and sent without touching the database, so they load fast even on small hosting.</li><li><b>Pictures sized for every screen.</b> Uploaded pictures are turned into WebP at three sizes, and each screen loads the size it needs, only when it scrolls into view.</li><li><b>Phone photos the right way up.</b> Photos taken sideways on a phone are turned upright.</li><li><b>Fonts from your own server.</b> The page font is loaded from your server, not from an outside font service.</li><li><b>Long browser caching.</b> Pictures, fonts, styles and scripts are kept by browsers for a year.</li><li><b>Slow work in the background.</b> Emails, ad events, webhooks and publishing run in the background, so buyers never wait for them.</li><li><b>Works without cron.</b> On hosting without scheduled tasks, Studio and checkout visits run waiting jobs now and then.</li><li><b>Updates reach live pages.</b> After a Venturi update with a new page design, every page is published again on its own.</li><li><b>Search engine basics.</b> Pages get a canonical address and description, and order forms and thank-you pages are hidden from search engines by default.</li><li><b>Never half a page.</b> A page is written completely before it goes live, so a buyer never loads a broken one.</li><li><b>Your own domain or folder.</b> Run each store on its own domain or under a folder of your main site.</li></ul></details>
+<details class="vx-grp" id="f-wording-and-languages"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-globe"/></svg></span><span><span class="vx-gt">Wording and languages</span><span class="vx-pt">7 buyer languages, and any phrase reworded in your own words.</span></span><span class="vx-n">6<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>7 languages.</b> Buyer pages, emails and messages come in English, Malay, Indonesian, Spanish, Portuguese, French and German.</li><li><b>Language per store.</b> Each store picks its own language.</li><li><b>Your own words.</b> Change any phrase on order forms, upsells, thank-you pages and footers, and your words replace the translation.</li><li><b>Easy wording page.</b> Search phrases, see how many you changed in each group, and reset to the original at any time.</li><li><b>Emails and messages too.</b> Reword receipt emails, the payment check page and your WhatsApp messages, with fill-ins for the name, order, store and total.</li><li><b>Translated chat greeting.</b> The WhatsApp button's first message is written in the store's language.</li></ul></details>
+<details class="vx-grp" id="f-custom-code"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-code"/></svg></span><span><span class="vx-gt">Custom code</span><span class="vx-pt">Your CSS, head and body code for every page or just one, and classes on any block.</span></span><span class="vx-n">8<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Your own CSS.</b> Add CSS to every page, with a list of the classes and colour settings you can use.</li><li><b>Code in the head and before the end.</b> Add code to the head of every live page and before the end of the body.</li><li><b>Code for one page.</b> Add CSS, head code and end code to a single page.</li><li><b>Custom code block.</b> Admins can drop their own HTML anywhere on a page, and scripts in it stay off in the editor preview.</li><li><b>Outside scripts allowed safely.</b> Addresses found in your code are allowed on your pages automatically, you can list more (wildcards included), or allow any secure address.</li><li><b>Live pages only.</b> Your code runs on live pages and not in the editor preview, so a broken script can't lock you out of editing.</li><li><b>Anchors and classes.</b> Give any block an anchor for links and up to 8 CSS classes for your own styling.</li><li><b>Recolour with CSS.</b> Buttons follow the accent colour setting, so one line of CSS can recolour them.</li></ul></details>
+<details class="vx-grp" id="f-modules-and-packages"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-modules"/></svg></span><span><span class="vx-gt">Modules and packages</span><span class="vx-pt">7 modules built in, and your own as a checked zip that an AI can write.</span></span><span class="vx-n">19<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Extra features when you want them.</b> Modules stay off until you need them, and a module that's off isn't even loaded, so it never slows a page.</li><li><b>7 modules built in.</b> Discount codes, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included.</li><li><b>Discount codes.</b> Make codes for a percent off, an amount off or free delivery.</li><li><b>Code limits.</b> Set a minimum order, how many times a code works and the day it ends in your time zone.</li><li><b>Make one up.</b> Let Venturi invent an easy-to-read code like SAVE20-K7QX.</li><li><b>Switch codes on and off.</b> Pause a code without deleting it, and buyers are told it isn't valid.</li><li><b>Codes where buyers can use them.</b> The discount codes page tells you which order forms ask for a code and which don't.</li><li><b>WhatsApp chat button.</b> Put a round WhatsApp button in a corner of your pages so buyers with a question can chat with you, with a first message already typed.</li><li><b>Button your way.</b> Choose the number, first message, a short label, the corner and which pages show it.</li><li><b>Light button.</b> The chat button needs no script, so pages stay fast.</li><li><b>Upload your own.</b> Upload a module or payment method as a zip; it is checked before anything is installed and starts switched off.</li><li><b>Careful zip checks.</b> Uploads are checked for unsafe paths, links, file types, size, PHP errors and risky functions before they install.</li><li><b>Updates keep settings.</b> Uploading a newer version keeps its saved settings.</li><li><b>Crash guard.</b> A package that crashes PHP stays off until its files change, so one bad package can't take your site down.</li><li><b>Settings per store.</b> Modules like ad tracking and discount codes keep separate settings for each store.</li><li><b>Download as zip.</b> Download any module or payment method as a zip to back it up or move it.</li><li><b>Make a payment method with AI.</b> Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use.</li><li><b>Three-step guide.</b> The AI page walks you through downloading the blueprint, copying the instructions and uploading the result.</li><li><b>Build your own modules.</b> A module can add blocks to the editor, background jobs, its own tables, Studio pages and code on your pages, all documented with every hook it can use.</li></ul></details>
+<details class="vx-grp" id="f-team-and-access"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-lock"/></svg></span><span><span class="vx-gt">Team and access</span><span class="vx-pt">Owners, admins and staff, and a log of who did what.</span></span><span class="vx-n">9<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Three roles.</b> Owners do everything, admins do everything but the team and code uploads, and staff see only orders and contacts.</li><li><b>Staff start where they work.</b> Staff land straight on the orders list.</li><li><b>Refunds by admins only.</b> Only owners and admins can refund money.</li><li><b>Add a teammate.</b> Add a person with a one-time password and copy their sign-in details in one click for a private message.</li><li><b>Switch someone off.</b> Pause a person's access for a while, or remove them while keeping what they did in the log.</li><li><b>Never locked out.</b> There must always be at least one active owner.</li><li><b>Who did what.</b> An activity log shows the latest changes made in Studio and who made them.</li><li><b>Your account.</b> Change your name, email and password, and see what you did lately.</li><li><b>Last seen.</b> The team list shows when each person last signed in.</li></ul></details>
+<details class="vx-grp" id="f-stores-and-studio"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-store"/></svg></span><span><span class="vx-gt">Stores and Studio</span><span class="vx-pt">Several stores in one install, each with its own currency, language and time zone.</span></span><span class="vx-n">9<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Several stores.</b> Run several stores from one install, each with its own currency, country, language and time zone.</li><li><b>Switch stores fast.</b> Change stores from the menu at the top of Studio.</li><li><b>Safe currency changes.</b> Studio stops a currency change that would mix up prices on existing products and orders.</li><li><b>Delete a store safely.</b> Deleting a store needs its name typed in and keeps its orders.</li><li><b>Search or jump.</b> Press Ctrl+K, Cmd+K or / to find pages, flows, products, orders and contacts, or jump to any part of Studio.</li><li><b>Light and dark Studio.</b> Studio follows your device's light or dark setting, and you can switch it yourself.</li><li><b>Works on your phone.</b> On a phone, Studio has a bottom menu for the main pages.</li><li><b>First sale checklist.</b> A short checklist guides you to your first sale, and you can hide it when you are done.</li><li><b>Unsaved change warnings.</b> Studio forms warn you before you leave with changes you didn't save.</li></ul></details>
+<details class="vx-grp" id="f-email"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-mail"/></svg></span><span><span class="vx-gt">Email</span><span class="vx-pt">Branded receipts, new order alerts, and email that never holds up a sale.</span></span><span class="vx-n">8<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Branded receipts.</b> Buyers get a receipt with your logo, your colour, the items, totals and their address.</li><li><b>How to pay in the receipt.</b> Cash on delivery and bank transfer buyers get the payment instructions in their receipt.</li><li><b>Downloads in the receipt.</b> Digital products arrive as download buttons in the receipt.</li><li><b>Replies come to you.</b> Buyers who reply to a receipt reach your store email.</li><li><b>New order alerts.</b> Get an email for each new order, at your own address or another one, or switch them off.</li><li><b>Send your way.</b> Send email through your server, through any SMTP service with STARTTLS or SSL, or write it to a log while testing.</li><li><b>Test email.</b> Send yourself a test email to check the setup.</li><li><b>Emails never block a sale.</b> Emails are queued and sent in the background, and tried again if sending fails.</li></ul></details>
+<details class="vx-grp" id="f-developer-api-and-webhooks"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-webhook"/></svg></span><span><span class="vx-gt">Developer API and webhooks</span><span class="vx-pt">Read orders and contacts from your app, and hear about every sale as it happens.</span></span><span class="vx-n">15<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Developer API.</b> Let your own app read orders, contacts, products and stores, and mark orders as sent.</li><li><b>Keys you control.</b> Make a key per app, shown only once and stored as a fingerprint, and revoke it at any moment.</li><li><b>Read-only by default.</b> A key can only read unless you turn on "Allow changes".</li><li><b>One store or all.</b> Limit a key to one store or let it see every store.</li><li><b>Fair use limit.</b> Each key can make 120 requests a minute, and every answer says how many are left.</li><li><b>Mark sent from your app.</b> Your app can mark an order as sent with a tracking number, just like Studio does.</li><li><b>Filters and pages.</b> Filter orders by status, number or date, search contacts, and page through long lists.</li><li><b>Works on picky hosts.</b> If a host drops the usual key header, the key can be sent in another header instead.</li><li><b>Webhooks.</b> Tell your other apps the moment there is a new order, a sale, an upsell, a status change, a refund, a new contact or a new lead.</li><li><b>Signed deliveries.</b> Each webhook is signed with its own secret, so your app can prove it came from your store.</li><li><b>Retries.</b> A failed delivery is tried again, six tries over about 9 hours.</li><li><b>Test and resend.</b> Send a test to check a webhook, and send any delivery again from the log.</li><li><b>Delivery log.</b> See the last 25 deliveries and whether each arrived.</li><li><b>Per store or every store.</b> Send a webhook for one store, or for every store including ones you add later.</li><li><b>Pause a webhook.</b> Stop sending to an address without deleting it.</li></ul></details>
+<details class="vx-grp" id="f-security-and-privacy"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-shield"/></svg></span><span><span class="vx-gt">Security and privacy</span><span class="vx-pt">Encrypted secrets, locked-down pages, and no IP addresses in the visit log.</span></span><span class="vx-n">18<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Secrets locked away.</b> Payment keys, saved cards, webhook secrets and the email password are encrypted, so a copied database is useless without your config file.</li><li><b>Sign-in protection.</b> Sign-in tries are limited per address and per email, and the answer takes the same time whether an account exists or not.</li><li><b>Password change signs out others.</b> Changing your password signs you out on every other device.</li><li><b>Forms can't be forged.</b> Every Studio form carries a secret token, so other sites can't act in your name.</li><li><b>Safe session cookies.</b> Studio cookies are hidden from scripts, sent only to your site and only over HTTPS when you use it.</li><li><b>Locked-down pages.</b> Every buyer page has a strict security policy that only runs scripts you added on purpose.</li><li><b>Studio can't be framed.</b> Studio pages can't be shown inside another site.</li><li><b>Payments can't be faked.</b> A return from a payment page only counts for its own payment, and each payment service's answer is checked.</li><li><b>Counted once.</b> Each sale is announced once, even if a payment service sends its notice several times.</li><li><b>Spam stopped.</b> Order and lead forms carry hidden spam traps, and orders, discount codes, sign-ups and downloads are limited to a sensible number of tries.</li><li><b>Safe spreadsheets.</b> Exported spreadsheets can't run hidden formulas.</li><li><b>Webhooks stay on the internet.</b> Webhooks refuse addresses inside a private network, even through DNS tricks.</li><li><b>Secure outside calls.</b> Calls to payment services and ad platforms only go over HTTPS, with certificate checks and time limits.</li><li><b>Private folders blocked.</b> Code, data and storage folders can't be opened from the web.</li><li><b>Hard-to-guess links.</b> Order pages and downloads use long random links.</li><li><b>Visit counts without IP addresses.</b> The visit log keeps a random visitor id, not the visitor's IP address.</li><li><b>No calling home.</b> Venturi doesn't send your data anywhere you didn't set up.</li><li><b>Wrong API keys slowed down.</b> Too many tries with a wrong API key from one address are blocked for 10 minutes.</li></ul></details>
+<details class="vx-grp" id="f-install-update-and-command-line"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-download"/></svg></span><span><span class="vx-gt">Install, update and command line</span><span class="vx-pt">A browser installer, database updates on their own, and handy commands.</span></span><span class="vx-n">12<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Browser installer.</b> Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file.</li><li><b>Server check first.</b> The installer tells you what your server is missing before you start.</li><li><b>Smart defaults.</b> The installer guesses your currency from your browser's language.</li><li><b>Works on locked-down hosting.</b> If the folder isn't writable, the installer shows the config file for you to save yourself.</li><li><b>Apache or nginx.</b> Run on Apache with the included files, or on nginx with the example settings.</li><li><b>Database updates on their own.</b> After an update, database changes run once when someone opens Studio.</li><li><b>Command line tools.</b> Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip.</li><li><b>Worker as a service.</b> Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.</li><li><b>Health page.</b> See if anything needs a look, waiting and failed jobs, the cron line to copy, server checks and packages that didn't load.</li><li><b>Retry failed jobs.</b> Try failed background jobs again, or clear them, with one button.</li><li><b>Daily tidy-up.</b> Old visit marks, finished jobs, temporary files and old logs are cleared once a day.</li><li><b>Nothing extra to install.</b> Plain PHP and MySQL, with no add-on packages to download.</li></ul></details>
+<details class="vx-grp" id="f-quality-tests"><summary><span class="vx-ic" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span><span class="vx-gt">Quality (tests)</span><span class="vx-pt">Automated checks run real sales, colours, translations and security rules.</span></span><span class="vx-n">8<svg aria-hidden="true"><use href="#i-chev"/></svg></span></summary><ul><li><b>Built-in checks.</b> One command runs Venturi's own checks and says which pass.</li><li><b>Whole sales tested.</b> With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish.</li><li><b>Your shop is safe from tests.</b> The checks refuse to run on your shop's own database and write only to a temporary folder.</li><li><b>Colours checked.</b> Every colour choice is tested so words, marks and buttons stay readable on every background.</li><li><b>Translations complete.</b> Each language is checked for missing, empty or broken phrases.</li><li><b>Bad packages refused.</b> The checks prove that unsafe or broken package zips are turned away.</li><li><b>Guides match the code.</b> The checks make sure the module and payment blueprints only describe things that exist.</li><li><b>Security rules tested.</b> Page security policies, encryption and address handling are checked on every run.</li></ul></details>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="faq" aria-labelledby="faq-h">
+  <div class="w">
+    <div class="kicker">07 <span>Questions</span></div>
+    <div class="sec-head"><h2 id="faq-h">Questions sellers ask.</h2><p>Straight answers. Anything else, ask on GitHub.</p></div>
+    <div class="faq">
+<details class="qa"><summary>Is Venturi really free?</summary><div><p>Yes. Venturi is open source under the AGPL-3.0 licence, and there is no fee per funnel, contact, store or sale. You pay for your own hosting, and each payment service charges its usual fees.</p></div></details>
+<details class="qa"><summary>What do I need to run it?</summary><div><p>Hosting with PHP 8.3 or newer and MySQL 8 or MariaDB 10.6 or newer, plus one cron line. Ordinary shared hosting is enough: no Node, no Redis, no queue server and no build step. On hosting without cron, visits to Studio and checkout run waiting jobs now and then.</p></div></details>
+<details class="qa"><summary>Which payment methods does it take?</summary><div><p>Stripe, PayPal, CHIP, Bayarcash, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery, bank transfer with your own DuitNow, PIX, UPI or other QR code, and a test method. Missing one? Studio gives you a guide that an AI assistant can use to write it as a zip you upload.</p></div></details>
+<details class="qa"><summary>Does it take FPX and cash on delivery?</summary><div><p>Yes. CHIP and Bayarcash take FPX online banking in ringgit, and cash on delivery and bank transfer are built in. On a cash on delivery or bank transfer order, a yes to an upsell simply adds the item to the same order.</p></div></details>
+<details class="qa"><summary>Will my ads see the sales?</summary><div><p>Yes. Meta and TikTok get every lead and sale from the page and also straight from your server, with the same event id so each counts once. Ad blockers, iPhones and closed tabs can&#x27;t hide the copy from your server. Google Analytics and Google Ads get them from the page, with the buyer&#x27;s email and phone hashed for better matching. Ad clicks are remembered for 90 days.</p></div></details>
+<details class="qa"><summary>How fast are the pages?</summary><div><p>A published page is a ready-made file, so showing it needs no database. On our test server a sales page answered in 0.57 ms, and a first visit downloads about 110 KB. These are lab measurements, not field data from real visitors: your hosting and your visitors&#x27; connection count too.</p></div></details>
+<details class="qa"><summary>Do I need to know code?</summary><div><p>No. The browser installer sets it up, templates arrive with example copy, and you edit a page by clicking on it. Code is there when you want it: your own CSS and HTML, modules, webhooks and a developer API.</p></div></details>
+<details class="qa"><summary>Can I run several stores, or shops for clients?</summary><div><p>Yes. One install runs several stores, each with its own domain or folder, currency, country, language, time zone and ad settings. Your team signs in as owner, admin or staff, and staff see only orders and contacts.</p></div></details>
+<details class="qa"><summary>Can I change the words and the design?</summary><div><p>Yes. Pick an accent colour, background, font and corner style, or add your own CSS and code for every page or just one. Every phrase buyers read on order forms, upsells, thank-you pages, footers and emails can be reworded, in any of the 7 languages.</p></div></details>
+<details class="qa"><summary>Where does my data live?</summary><div><p>On your server: pages are files, and orders, contacts and settings are rows in your own database. Venturi doesn&#x27;t send your data anywhere you didn&#x27;t set up, payment keys are encrypted, and you can download orders and contacts as a spreadsheet any time.</p></div></details>
+<details class="qa"><summary>How do updates work?</summary><div><p>Replace every file except config.php, storage/ and public/media/, then open Studio. Database changes run by themselves, and live pages are written again with the new design.</p></div></details>
+<details class="qa"><summary>What does the AGPL-3.0 licence mean for me?</summary><div><p>You can use Venturi for any business, change it and run it for clients, free. If you let people use a changed copy over a network, you must offer them its source code under the same licence.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="sec alt" id="install" aria-labelledby="install-h">
+  <div class="w">
+    <div class="kicker">08 <span>Install</span></div>
+    <div class="sec-head"><h2 id="install-h">Install, step by step.</h2><p>The full guide, with the web server settings, is in the <a href="https://github.com/zaimzamzuri/venturi#install">README on GitHub</a>.</p></div>
+    <div class="inst">
+      <div class="card">
+        <h3>What you need</h3>
+        <ul style="margin-top:12px">
+          <li><b>PHP 8.3 or newer</b> with pdo_mysql, curl, openssl, sodium and mbstring. gd (pictures in WebP) and zip (uploading packages) are recommended.</li>
+          <li><b>MySQL 8.0 or newer, or MariaDB 10.6 or newer.</b></li>
+          <li><b>Apache</b> (the .htaccess files are included) or <b>nginx</b>.</li>
+          <li><b>A cron job</b>, or another way to run the background worker.</li>
+        </ul>
+        <h3 style="margin-top:22px">Update</h3>
+        <p class="note" style="margin-top:8px;font-size:15.5px;color:var(--ink2)">Replace every file except config.php, storage/ and public/media/, then open Studio. Database changes run by themselves, and live pages are written again with the new design.</p>
+      </div>
+      <div class="card">
+        <h3>Steps</h3>
+        <ol style="margin-top:12px">
+          <li>Upload the Venturi folder to your server, or clone it.</li>
+          <li>Point the site's web root at the <code>public/</code> folder. If your host can't, put Venturi in the web root: the included .htaccess sends visitors to public/ and blocks the code and data folders.</li>
+          <li>Create an empty database and a user for it.</li>
+          <li>Open your site in a browser and follow the installer.</li>
+          <li>Add the worker to cron, or run <code>php venturi worker --forever</code> as a service.</li>
+        </ol>
+        <pre class="code" aria-label="Command line tools"><span class="c"># command line</span>
+php venturi worker          <span class="c"># run background jobs</span>
+php venturi publish         <span class="c"># write every live page again</span>
+php venturi status          <span class="c"># versions, jobs, database</span>
+php venturi check FILE.zip  <span class="c"># check a package first</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="cta-h">
+  <div class="w">
+    <h2 id="cta-h">Your next ad deserves a faster page.</h2>
+    <p>Free and open source. Your server, your data, your words. Set it up tonight and send tomorrow's traffic to it.</p>
+    <div class="btns">
+      <a class="btn hot" href="https://github.com/zaimzamzuri/venturi">Get Venturi free<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a class="btn line" href="#features">See every feature</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="w">
+    <div style="flex:1;min-width:0">
+      <div class="fl">
+        <a class="brand" href="#top" style="font-size:18px"><svg aria-hidden="true" style="width:24px;height:24px"><use href="#mark"/></svg>venturi</a>
+        <a href="https://github.com/zaimzamzuri/venturi">GitHub</a>
+        <a href="https://github.com/zaimzamzuri/venturi/blob/main/docs/FEATURES.md">Feature list</a>
+        <a href="https://github.com/zaimzamzuri/venturi/blob/main/LICENSE">Licence (AGPL-3.0)</a>
+        <a href="https://github.com/zaimzamzuri/venturi/security">Report a security issue</a>
+      </div>
+      <p style="margin-top:14px">Made by <a href="https://github.com/zaimzamzuri">zaimzamzuri</a>. Free and open source. Set in Archivo (SIL Open Font License), loaded from this site.</p>
+      <nav class="own-more" aria-label="More free tools by zaimzamzuri"><b>More free tools by zaimzamzuri</b><div><a href="https://zaimzamzuri.my/project-own/">Project OWN<span>Open Web Node: a free server panel</span></a><a href="https://zaimzamzuri.my/own-devkit/">OWN DevKit<span>A portable dev stack for Windows</span></a><a href="https://zaimzamzuri.my/launch-x/">LaunchX<span>A free SaaS starter in plain PHP</span></a><a href="https://zaimzamzuri.my/riftline/">Riftline<span>Lower your game ping, free</span></a><a href="https://zaimzamzuri.my/oled-saver/">OLED Saver<span>Burn-in protection for just your OLED</span></a><a href="https://zaimzamzuri.my/dns-picker/">DNS Picker<span>The fastest DNS for your Windows PC</span></a><a href="https://zaimzamzuri.my/">All projects<span>Everything, in one place</span></a></div></nav>
+<style>:has(> .own-more){flex-wrap:wrap}.own-more{flex:1 0 100%;width:100%;margin:6px 0 18px;font-size:14px}.own-more b{display:block;margin-bottom:10px}.own-more div{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.own-more a{display:block;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:10px 12px}.own-more a:hover{border-color:color-mix(in srgb,currentColor 40%,transparent)}.own-more span{display:block;opacity:.7;font-size:12.5px;margin-top:2px}</style>
+    </div>
+  </div>
+</footer>
+<div id="tip" role="status" aria-live="off"></div>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var css = function (n) { return getComputedStyle(root).getPropertyValue(n).trim(); };
+
+  // Screenshots in the page's theme: one picture each, its source swapped (so only one is ever downloaded).
+  function themeImgs() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    $$('img[data-dark]').forEach(function (i) {
+      if (!i.getAttribute('data-light')) i.setAttribute('data-light', i.getAttribute('src'));
+      var want = i.getAttribute(dark ? 'data-dark' : 'data-light');
+      if (i.getAttribute('src') !== want) i.setAttribute('src', want);
+    });
+  }
+  themeImgs();
+
+  // Theme toggle (remembered on this device).
+  $('#theme').addEventListener('click', function () {
+    var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', t);
+    try { localStorage.setItem('vt-site-theme', t); } catch (e) {}
+    themeImgs();
+    drawAll();
+  });
+
+  // Copy buttons.
+  $$('.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); };
+      if (navigator.clipboard) navigator.clipboard.writeText(b.getAttribute('data-copy')).then(done, function () {}); else done();
+    });
+  });
+
+  // Lighthouse rings: full circles (score 100).
+  $$('.ring .f').forEach(function (c) { var r = 27, l = 2 * Math.PI * r; c.setAttribute('stroke-dasharray', l); c.setAttribute('stroke-dashoffset', 0); c.setAttribute('transform', 'rotate(-90 32 32)'); });
+
+  // ---------- Tooltip (values lead, labels follow; text only) ----------
+  var tip = $('#tip');
+  function showTip(el, value, label) {
+    tip.textContent = '';
+    var b = document.createElement('b'); b.textContent = value; tip.appendChild(b);
+    var s = document.createElement('span'); s.textContent = label; tip.appendChild(s);
+    var r = el.getBoundingClientRect();
+    tip.classList.add('on');
+    var tw = tip.offsetWidth, th = tip.offsetHeight;
+    var x = Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), innerWidth - tw - 8);
+    var y = r.top - th - 10; if (y < 70) y = r.bottom + 10;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.classList.remove('on'); }
+  function hover(g, hit, value, label) {
+    hit.setAttribute('tabindex', '0');
+    hit.setAttribute('role', 'img');
+    hit.setAttribute('aria-label', label + ': ' + value);
+    var on = function () { g.classList.add('hov'); showTip(hit, value, label); };
+    var off = function () { g.classList.remove('hov'); hideTip(); };
+    hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off);
+    hit.addEventListener('focus', on); hit.addEventListener('blur', off);
+  }
+  addEventListener('scroll', hideTip, { passive: true });
+
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, cls, anchor) {
+    var t = el('text', { x: x, y: y, 'class': cls || '', 'text-anchor': anchor || 'start' }, parent);
+    t.textContent = s; return t;
+  }
+  // A bar with a 4px rounded data end and a square end at the baseline (left).
+  function hbarPath(x, y, w, h) {
+    var r = Math.min(4, w / 2, h / 2);
+    if (w <= 0) return '';
+    return 'M' + x + ',' + y + 'h' + (w - r) + 'a' + r + ',' + r + ' 0 0 1 ' + r + ',' + r + 'v' + (h - 2 * r) + 'a' + r + ',' + r + ' 0 0 1 ' + (-r) + ',' + r + 'h' + (-(w - r)) + 'z';
+  }
+
+  // ---------- Horizontal bars: label above each bar, value at the tip ----------
+  function hbars(id, rows, o) {
+    var box = document.getElementById(id); if (!box) return;
+    box.textContent = '';
+    var W = Math.max(220, box.clientWidth), bh = o.bar || 20, gap = o.gap || 18, lab = o.labels === false ? 0 : 22, axis = o.ticks ? 24 : 0;
+    var right = o.right || 64, H = rows.length * (lab + bh + gap) - gap + axis + 4;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'group', 'aria-label': o.title || '' }, box);
+    var pw = W - right, sx = function (v) { return v / o.max * pw; };
+    if (o.ticks) o.ticks.forEach(function (t) {
+      var x = Math.round(sx(t)) + .5;
+      el('line', { x1: x, x2: x, y1: 0, y2: H - axis, 'class': t === 0 ? 'bl' : 'gl' }, svg);
+      txt(svg, x, H - 6, o.tickFmt ? o.tickFmt(t) : String(t), 'ax', t === 0 ? 'start' : 'middle');
+    });
+    rows.forEach(function (r, i) {
+      var y0 = i * (lab + bh + gap), g = el('g', {}, svg);
+      if (lab) txt(g, 0, y0 + 15, r.l, 'n');
+      var y = y0 + lab, w = Math.max(2, sx(r.v));
+      el('path', { d: hbarPath(0, y, w, bh), fill: css(r.c || '--s2'), 'class': 'mk' }, g);
+      txt(g, w + 8, y + bh / 2 + 5, r.vs || String(r.v), 'v');
+      var hit = el('rect', { x: 0, y: y - 4, width: Math.max(w + 60, 40), height: bh + 8, 'class': 'hit' }, g);
+      hover(g, hit, r.vs || String(r.v), r.tip || r.l);
+    });
+  }
+
+  // ---------- Meter list: name, bar against its own limit, figure ----------
+  function meters(id, rows, o) {
+    var box = document.getElementById(id); if (!box) return;
+    box.textContent = '';
+    var W = Math.max(220, box.clientWidth), bh = 12, rowH = 54, H = rows.length * rowH;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'group', 'aria-label': o.title || '' }, box);
+    rows.forEach(function (r, i) {
+      var y0 = i * rowH, g = el('g', {}, svg);
+      txt(g, 0, y0 + 16, r.l, 'n');
+      txt(g, W, y0 + 16, r.vs, 'v', 'end');
+      var y = y0 + 26;
+      el('rect', { x: 0, y: y, width: W, height: bh, rx: 6, fill: css(r.track) }, g);
+      var w = Math.max(bh, r.v / r.max * W);
+      el('rect', { x: 0, y: y, width: w, height: bh, rx: 6, fill: css(r.c), 'class': 'mk' }, g);
+      if (r.mark != null) {
+        var mx = Math.round(r.mark / r.max * W) + .5;
+        el('line', { x1: mx, x2: mx, y1: y - 4, y2: y + bh + 4, stroke: css('--ink'), 'stroke-width': 2 }, g);
+      }
+      var hit = el('rect', { x: 0, y: y0, width: W, height: rowH - 6, 'class': 'hit' }, g);
+      hover(g, hit, r.vs, r.tip || r.l);
+    });
+  }
+
+  // ---------- Tall segmented bar: one whole split into parts ----------
+  function segbar(id, legendId, parts, o) {
+    var box = document.getElementById(id); if (!box) return;
+    box.textContent = '';
+    var W = Math.max(220, box.clientWidth), H = 28, gap = 2, total = parts.reduce(function (a, p) { return a + p.v; }, 0);
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'group', 'aria-label': o.title || '' }, box);
+    var usable = W - gap * (parts.length - 1), x = 0;
+    var lg = document.getElementById(legendId); if (lg) lg.textContent = '';
+    parts.forEach(function (p, i) {
+      var w = p.v / total * usable, g = el('g', {}, svg), share = Math.round(p.v / total * 100) + '%';
+      el('rect', { x: x, y: 0, width: Math.max(1, w), height: H, rx: 4, fill: css(p.c), 'class': 'mk' }, g);
+      var t = txt(g, x + 8, H / 2 + 5, share, 'v');
+      t.setAttribute('style', 'fill:' + inkOn(css(p.c)));
+      if (t.getComputedTextLength() + 14 > w) t.remove();
+      var hit = el('rect', { x: x, y: -4, width: Math.max(w, 16), height: H + 8, 'class': 'hit' }, g);
+      hover(g, hit, p.vs + ' · ' + share, p.l);
+      if (lg) { var li = document.createElement('li'), sw = document.createElement('i'); sw.style.background = 'var(' + p.c + ')'; li.appendChild(sw); li.appendChild(document.createTextNode(p.l + ' ' + p.vs)); lg.appendChild(li); }
+      x += w + gap;
+    });
+  }
+
+  // Label colour on a filled mark: white or near-black, whichever reads better.
+  function inkOn(hex) {
+    var c = [1, 3, 5].map(function (i) { var v = parseInt(hex.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    var L = .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+    return (1.05 / (L + .05)) >= ((L + .05) / (.0035 + .05)) ? '#ffffff' : '#0b0b0b';
+  }
+  var fmtMs = function (t) { return t === 0 ? '0' : t === .8 ? '0.8 ms' : t.toFixed(1); };
+  function drawAll() {
+    hbars('c-ttfb', [
+      { l: 'Sales page, nginx', v: .57, vs: '0.57 ms', tip: 'Sales page, nginx and PHP-FPM, median of 500' },
+      { l: 'Sales page, Apache', v: .66, vs: '0.66 ms', tip: 'Sales page, Apache and PHP-FPM, median of 500' },
+      { l: 'Order form, nginx', v: .51, vs: '0.51 ms', tip: 'Order form, nginx and PHP-FPM, median of 500' }
+    ], { max: .8, ticks: [0, .2, .4, .6, .8], tickFmt: fmtMs, title: 'Time to answer in milliseconds', right: 70 });
+    meters('c-lab', [
+      { l: 'Main content shows (LCP)', v: 1.38, max: 2.5, vs: '1.38 s of 2.5 s', c: '--s2', track: '--trk2', tip: 'Largest Contentful Paint; good is 2.5 s or less' },
+      { l: 'Layout shift (CLS)', v: .01, max: .1, vs: '0.01 of 0.1', c: '--s2', track: '--trk2', tip: 'Cumulative Layout Shift; good is 0.1 or less' }
+    ], { title: 'Lab test results against Google\'s good limits' });
+    segbar('c-weight', 'lg-weight', [
+      { l: 'Font', v: 90.1, vs: '90.1 KB', c: '--s1', ink: '#fff' },
+      { l: 'Picture', v: 9.0, vs: '9.0 KB', c: '--s2', ink: '#0b0b0b' },
+      { l: 'Page', v: 7.7, vs: '7.7 KB', c: '--s3', ink: '#0b0b0b' },
+      { l: 'Script', v: 3.4, vs: '3.4 KB', c: '--s4', ink: '#0b0b0b' }
+    ], { title: 'A first visit of 110 KB, split into font, picture, page and script' });
+    var two = function (id, a, b, max, unit, ticks) {
+      hbars(id, [
+        { l: '', v: a, vs: a.toLocaleString('en') + unit, c: '--s1', tip: 'Median mobile home page (Web Almanac 2025)' },
+        { l: '', v: b, vs: b.toLocaleString('en') + unit, c: '--s2', tip: 'Venturi demo sales page' }
+      ], { max: max, labels: false, bar: 22, gap: 10, right: 76, ticks: ticks, tickFmt: function (t) { return t.toLocaleString('en'); } });
+    };
+    two('c-m1', 2559, 110, 3000, ' KB', [0, 1000, 2000, 3000]);
+    two('c-m2', 72, 4, 80, '', [0, 40, 80]);
+    two('c-m3', 632, 3.4, 800, ' KB', [0, 400, 800]);
+    meters('c-cwv', [
+      { l: 'Shopify stores', v: 76, max: 100, vs: '76%', c: '--s1', track: '--trk1' },
+      { l: 'All websites', v: 48, max: 100, vs: '48%', c: '--s1', track: '--trk1' },
+      { l: 'WooCommerce stores', v: 35, max: 100, vs: '35%', c: '--s1', track: '--trk1' }
+    ], { title: 'Share of sites with good Core Web Vitals on phones, 2025' });
+  }
+
+  // ---------- The flow lab: a venturi tube; dots speed up where it narrows ----------
+  var tube = document.getElementById('tube'), parts = [], geo = null, running = false, last = 0;
+  function buildTube() {
+    var W = Math.max(320, tube.parentNode.clientWidth), H = Math.round(Math.min(400, Math.max(190, W * .34)));
+    var narrow = W < 760;
+    var cy = narrow ? H * .52 : H * .62, wIn = H * (narrow ? .38 : .3), wT = H * .075, wOut = H * .17;
+    var x1 = W * .2, x2 = W * .48, x3 = W * .6;
+    var hw = function (x) {
+      if (x <= x1) return wIn;
+      if (x <= x2) { var t = (x - x1) / (x2 - x1); return wT + (wIn - wT) * (1 + Math.cos(Math.PI * t)) / 2; }
+      if (x <= x3) return wT;
+      var u = (x - x3) / (W - x3); return wT + (wOut - wT) * (1 - Math.cos(Math.PI * Math.min(1, u * 1.15))) / 2;
+    };
+    tube.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    tube.textContent = '';
+    var defs = el('defs', {}, tube), lg = el('linearGradient', { id: 'tg', x1: 0, x2: 1, y1: 0, y2: 0 }, defs);
+    el('stop', { offset: '0', 'stop-color': css('--tube1') }, lg);
+    el('stop', { offset: '.45', 'stop-color': css('--tube1') }, lg);
+    el('stop', { offset: '.62', 'stop-color': css('--tube2') }, lg);
+    el('stop', { offset: '1', 'stop-color': css('--tube2') }, lg);
+    var top = [], bot = [];
+    for (var x = 0; x <= W; x += 6) { top.push([x, cy - hw(x)]); bot.push([x, cy + hw(x)]); }
+    top.push([W, cy - hw(W)]); bot.push([W, cy + hw(W)]);
+    var line = function (pts) { return pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(''); };
+    el('path', { d: line(top) + line(bot.slice().reverse()).replace('M', 'L') + 'Z', fill: 'url(#tg)' }, tube);
+    el('path', { d: line(top), 'class': 'wall' }, tube);
+    el('path', { d: line(bot), 'class': 'wall' }, tube);
+    // Instrument ticks under the tube.
+    var tb = cy + wIn + 14;
+    for (var tx = 10; tx < W; tx += 24) el('line', { x1: tx + .5, x2: tx + .5, y1: tb, y2: tb + (Math.round(tx / 24) % 4 === 0 ? 9 : 5), 'class': 'tick' }, tube);
+    var ly = cy - wIn - 14;
+    txt(tube, 14, ly, 'VISITORS', 'lbl big');
+    txt(tube, 14, ly + 18 > cy - wIn - 2 ? ly - 18 : ly - 18, narrow ? '' : 'WIDE · SLOW', 'lbl');
+    txt(tube, (x2 + x3) / 2, cy + wT + 26, 'CHECKOUT', 'lbl big', 'middle');
+    if (!narrow) txt(tube, (x2 + x3) / 2, cy + wT + 44, 'NARROW · FAST', 'lbl', 'middle');
+    txt(tube, W - 14, cy - wOut - 14, 'PAID', 'lbl big', 'end');
+    var n = Math.round(Math.min(110, Math.max(40, W / 11)));
+    var cIn = css('--s1'), cOut = css('--s2'), g = el('g', {}, tube);
+    parts = [];
+    for (var i = 0; i < n; i++) {
+      var p = { x: Math.random() * W, s: (Math.random() * 2 - 1) * .86, r: 2.2 + Math.random() * 1.6, e: el('circle', { r: 3 }, g) };
+      parts.push(p);
+    }
+    geo = { W: W, H: H, cy: cy, hw: hw, wIn: wIn, x2: x2, x3: x3, cIn: cIn, cOut: cOut };
+    placeAll(0);
+  }
+  function mix(a, b, t) {
+    var pa = [parseInt(a.substr(1, 2), 16), parseInt(a.substr(3, 2), 16), parseInt(a.substr(5, 2), 16)];
+    var pb = [parseInt(b.substr(1, 2), 16), parseInt(b.substr(3, 2), 16), parseInt(b.substr(5, 2), 16)];
+    return 'rgb(' + pa.map(function (v, i) { return Math.round(v + (pb[i] - v) * t); }).join(',') + ')';
+  }
+  function placeAll(dt) {
+    var G = geo, base = G.W / 7.5;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], w = G.hw(p.x);
+      p.x += base * (G.wIn / w) * dt * (.85 + .3 * (1 - Math.abs(p.s)));
+      if (p.x > G.W + 6) { p.x = -6; p.s = (Math.random() * 2 - 1) * .86; }
+      w = G.hw(Math.max(0, Math.min(G.W, p.x)));
+      var t = Math.max(0, Math.min(1, (p.x - G.x2) / (G.x3 - G.x2 + G.W * .08)));
+      p.e.setAttribute('cx', p.x.toFixed(1));
+      p.e.setAttribute('cy', (G.cy + p.s * w).toFixed(1));
+      p.e.setAttribute('r', (p.r * (1 - .25 * t)).toFixed(2));
+      p.e.setAttribute('fill', mix(G.cIn, G.cOut, t));
+    }
+  }
+  function frame(ts) {
+    if (!running) return;
+    var dt = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts;
+    placeAll(dt);
+    requestAnimationFrame(frame);
+  }
+  function start() { if (reduce || running) return; running = true; last = 0; requestAnimationFrame(frame); }
+  function stop() { running = false; }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { es[0].isIntersecting ? start() : stop(); }).observe(tube);
+  } else start();
+  document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+
+  // ---------- Features: search and open all ----------
+  var groups = $$('details.vx-grp'), q = $('#fq'), out = $('#fcount'), all = $('#fall');
+  var total = $$('details.vx-grp li').length;
+  function filter() {
+    var s = q.value.trim().toLowerCase(), shown = 0;
+    groups.forEach(function (g) {
+      var n = 0;
+      $$('li', g).forEach(function (li) { var hit = !s || li.textContent.toLowerCase().indexOf(s) >= 0; li.classList.toggle('hide', !hit); if (hit) n++; });
+      g.hidden = s && n === 0; if (s && n) g.open = true; if (!s) g.open = false;
+      shown += n;
+    });
+    out.textContent = s ? shown + ' of ' + total + ' match' : '';
+  }
+  q.addEventListener('input', filter);
+  all.addEventListener('click', function () {
+    var open = all.textContent === 'Open all';
+    groups.forEach(function (g) { g.open = open; });
+    all.textContent = open ? 'Close all' : 'Open all';
+  });
+  if (location.hash && location.hash.indexOf('#f-') === 0) { var t = document.getElementById(location.hash.slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }
+
+  var rt = null, lastW = innerWidth;
+  addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (innerWidth !== lastW) { lastW = innerWidth; drawAll(); buildTube(); } }, 150); });
+  var redrawTube = function () { buildTube(); };
+  $('#theme').addEventListener('click', redrawTube);
+  drawAll();
+  buildTube();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawAll(); buildTube(); });
+})();
+</script>
+</body>
+</html>
