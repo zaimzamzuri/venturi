@@ -52,7 +52,7 @@ final class Publisher
     {
         $stores = Db::all('SELECT id, slug, domain, prefix FROM stores WHERE deleted_at IS NULL ORDER BY id');
         $map = ['base' => base_path(), 'reserved' => array_fill_keys(Flow::RESERVED, 1), 'hosts' => [], 'prefixes' => [], 'root' => null,
-            'https' => str_starts_with(url(), 'https://'), 'pages' => []];
+            'https' => str_starts_with(self::siteAddress(), 'https://'), 'pages' => []];
         foreach ($stores as $s) {
             if ($s['domain']) {
                 $map['hosts'][strtolower($s['domain'])] = (int) $s['id'];
@@ -146,7 +146,7 @@ final class Publisher
                 $blockCode .= (string) ($b['d']['code'] ?? '') . "\n";
             }
         }
-        $origin = self::origin($store);
+        $origin = self::origin($store, true);
         $canonical = $origin . self::path($store, $step['slug']);
         $font = $theme['font'] === 'archivo'
             ? '<link rel="preload" href="' . e(site_path('assets/fonts/archivo-latin.woff2')) . '" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(' . e(site_path('assets/fonts/archivo-latin.woff2')) . ') format("woff2")}</style>'
@@ -226,13 +226,24 @@ final class Publisher
         return base_path() . ($store['prefix'] !== '' ? '/' . $store['prefix'] : '') . '/' . $slug;
     }
 
-    /** The store's own origin: its domain, or this site's. */
-    public static function origin(array $store): string
+    /** The store's own origin: its domain, or this site's (for published pages: the address the Studio uses). */
+    public static function origin(array $store, bool $published = false): string
     {
         if ($store['domain'] ?? '') {
             return 'https://' . $store['domain'];
         }
-        return rtrim((string) preg_replace('#^(https?://[^/]+).*$#', '$1', url()), '/');
+        return rtrim((string) preg_replace('#^(https?://[^/]+).*$#', '$1', $published ? self::siteAddress() : url()), '/');
+    }
+
+    /**
+     * The address published pages carry in their canonical and share links: APP_URL from config.php, else the
+     * address a signed-in Studio user last reached the site at, else this request's. Not simply this request's:
+     * a publish can run after any visitor's request, and that visitor may have come in on plain http.
+     */
+    private static function siteAddress(): string
+    {
+        $seen = (string) Settings::get('site_url', '');
+        return (defined('APP_URL') && APP_URL !== '') || $seen === '' ? rtrim(url(), '/') : $seen;
     }
 
     /** The full public address of a step. */

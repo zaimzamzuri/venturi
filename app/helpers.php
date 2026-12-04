@@ -154,7 +154,10 @@ function host(): string
     return (string) preg_replace(is_https() ? '/:443$/' : '/:80$/', '', $h);
 }
 
-/** Absolute URL on this install. */
+/**
+ * Absolute URL on this install. From the command line and in background jobs: the address a signed-in Studio user
+ * last reached the site at (Core::rememberAddress), never the host name of the request the jobs run after.
+ */
 function url(string $to = ''): string
 {
     if (preg_match('#^https?://#', $to)) {
@@ -162,7 +165,7 @@ function url(string $to = ''): string
     }
     if (defined('APP_URL') && APP_URL !== '') {
         $origin = rtrim((string) APP_URL, '/');
-    } elseif (PHP_SAPI === 'cli' && defined('INSTALLED') && INSTALLED && Settings::get('site_url')) {
+    } elseif ((PHP_SAPI === 'cli' || Venturi\Jobs::inBackground()) && defined('INSTALLED') && INSTALLED && Settings::get('site_url')) {
         $origin = rtrim((string) Settings::get('site_url'), '/');
     } else {
         $origin = (is_https() ? 'https://' : 'http://') . host() . base_path();

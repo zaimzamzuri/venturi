@@ -335,6 +335,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Safe spreadsheets.** Exported spreadsheets can't run hidden formulas. <!-- src: app/Controllers/Orders.php:74 -->
 - **Webhooks stay on the internet.** Webhooks refuse addresses inside a private network, even through DNS tricks. <!-- src: packages/webhooks/module.php:8 -->
 - **Secure outside calls.** Calls to payment services and ad platforms only go over HTTPS, with certificate checks and time limits. <!-- src: app/Http.php:22 -->
+- **Email links can't be redirected.** Links in emails, such as download links in receipts, use the address you sign in to Studio at: a request with a made-up host name can't change it. <!-- src: app/Core.php:55 -->
 - **Private folders blocked.** Code, data and storage folders can't be opened from the web. <!-- src: .htaccess:5 -->
 - **Hard-to-guess links.** Order pages and downloads use long random links. <!-- src: app/Orders.php:586 -->
 - **Visit counts without IP addresses.** The visit log keeps a random visitor id, not the visitor's IP address. <!-- src: public/index.php:97 -->
@@ -348,6 +349,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Smart defaults.** The installer guesses your currency from your browser's language. <!-- src: app/Controllers/Install.php:155 -->
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself. <!-- src: app/Controllers/Install.php:95 -->
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README. <!-- src: README.md:78 -->
+- **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links. <!-- src: app/Core.php:55 -->
 - **Database updates on their own.** After an update, database changes run once when someone opens Studio. <!-- src: app/Core.php:20 -->
 - **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip. <!-- src: venturi:122 counted: 8 commands in the help text -->
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:33 -->

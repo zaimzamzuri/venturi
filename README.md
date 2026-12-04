@@ -45,7 +45,7 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 430 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 437 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
@@ -63,6 +63,7 @@ A published page is a file Venturi wrote once, when you pressed Publish. Every v
 | Published sales page, time to first byte | 0.57 ms (median) | nginx and PHP-FPM, 500 requests over the loopback |
 | The same page on Apache | 0.66 ms | Apache and PHP-FPM, same test |
 | The same page on OpenLiteSpeed | 0.80 ms | OpenLiteSpeed 1.9.5 and LiteSpeed's PHP 8.4 (persistent connection off), same test |
+| The same page over HTTPS | 0.77 ms once connected (0.73 ms over plain HTTP in the same run); about 2 ms on a new connection | OpenLiteSpeed, HTTP/2, TLS 1.3: making the secure connection takes about 1.2 ms, once per visitor |
 | Order form, time to first byte | 0.51 ms | nginx and PHP-FPM |
 | Database queries per visit | 0 | the database's own query counter, around 1,000 visits |
 | PHP files and memory per visit | 2 files, 2 MB | PHP's own counters (2 MB is its smallest step) |
@@ -71,7 +72,7 @@ A published page is a file Venturi wrote once, when you pressed Publish. Every v
 | Largest paint, layout shift | 1.38 s, 0.01 | Chrome trace, phone 412 px wide, Slow 4G, 4x slower CPU |
 | Lighthouse (mobile), sales page | 100, 100, 100 | accessibility, best practices, SEO |
 
-Measured on 4 December 2026 (OpenLiteSpeed on 5 December) on a test box: Debian 13 (WSL) on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8. Your server will give other numbers. What stays the same: a visit to a published page reads a file and does no database work.
+Measured on 4 December 2026 (OpenLiteSpeed and HTTPS on 5 December) on a test box: Debian 13 (WSL) on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8. Your server will give other numbers. What stays the same: a visit to a published page reads a file and does no database work.
 
 </details>
 
@@ -133,7 +134,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **7 buyer languages**: English, Malay, Indonesian, Spanish, Portuguese, French and German, with every word yours to reword per store.
 - **Your look**: 7 accent colours or your own, 6 page backgrounds or your own light colour, 4 fonts, 4 corner styles, 4 section styles, and dark pages.
 - **Split tests** of up to 4 versions of any page, with visitors and sales for each.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **430** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **437** automated checks.
 
 <table>
 <tr>
@@ -178,7 +179,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**299 features in 22 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**301 features in 22 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -556,7 +557,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Security and privacy</b> · 18</summary>
+<summary><b>Security and privacy</b> · 19</summary>
 
 - **Secrets locked away.** Payment keys, saved cards, webhook secrets and the email password are encrypted, so a copied database is useless without your config file.
 - **Sign-in protection.** Sign-in tries are limited per address and per email, and the answer takes the same time whether an account exists or not.
@@ -571,6 +572,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Safe spreadsheets.** Exported spreadsheets can't run hidden formulas.
 - **Webhooks stay on the internet.** Webhooks refuse addresses inside a private network, even through DNS tricks.
 - **Secure outside calls.** Calls to payment services and ad platforms only go over HTTPS, with certificate checks and time limits.
+- **Email links can't be redirected.** Links in emails, such as download links in receipts, use the address you sign in to Studio at: a request with a made-up host name can't change it.
 - **Private folders blocked.** Code, data and storage folders can't be opened from the web.
 - **Hard-to-guess links.** Order pages and downloads use long random links.
 - **Visit counts without IP addresses.** The visit log keeps a random visitor id, not the visitor's IP address.
@@ -580,13 +582,14 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Install, update and command line</b> · 12</summary>
+<summary><b>Install, update and command line</b> · 13</summary>
 
 - **Browser installer.** Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file.
 - **Server check first.** The installer tells you what your server is missing before you start.
 - **Smart defaults.** The installer guesses your currency from your browser's language.
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself.
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README.
+- **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links.
 - **Database updates on their own.** After an update, database changes run once when someone opens Studio.
 - **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip.
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.
@@ -759,7 +762,7 @@ On a port other than 80 or 443, also set the address in `config.php`, for exampl
 
 **On OpenLiteSpeed**, turn on *Rewrite* and *Auto Load from .htaccess* in the virtual host (most OpenLiteSpeed panels already do). Venturi then works with the web root at `public/` or at the Venturi folder: the private folders stay blocked, as on Apache. Two more settings, tested with OpenLiteSpeed 1.9.5 and LiteSpeed's PHP 8.4:
 
-- In *Server Configuration > External App > lsphp*, set *Persistent Connection* to *No* (`persistConn 0`). With it on, OpenLiteSpeed 1.9.5 left some PHP requests unanswered on our test box once about 10 visitors arrived together, even for a one-line PHP file. With it off, every request was answered, and a published page answered in 0.80 ms (about 0.2 ms more than with it on).
+- In *Server Configuration > External App > lsphp*, set *Persistent Connection* to *No* (`persistConn 0`). With it on, OpenLiteSpeed 1.9.5 left some PHP requests unanswered on our test box once about 10 visitors arrived together, even for a one-line PHP file, and more over HTTPS: over HTTP/3, 219 of 400 visits to the Studio sign-in page in one run. With it off, every request was answered, over HTTP, HTTPS and HTTP/3, and a published page answered in 0.80 ms (about 0.2 ms more than with it on).
 - OpenLiteSpeed reads only the rewrite rules from `.htaccess`, so give pictures, fonts, styles and scripts their one-year cache header in the virtual host's settings (`vhconf.conf`, with the web root at `public/`):
 
   ```
@@ -783,6 +786,11 @@ On a port other than 80 or 443, also set the address in `config.php`, for exampl
     END_extraHeaders
   }
   ```
+
+**HTTPS, HTTP/2 and HTTP/3** need nothing from Venturi. Put your certificate on the server (OpenLiteSpeed: on the listener, and turn on HTTP/3 there if you like) and Venturi sees the https: its cookies are marked Secure and its links say https. We tested sign-in, orders, downloads and 400 visitors 10 at a time over HTTP/2 and over HTTP/3, on OpenLiteSpeed. Two things to do:
+
+- Send `http://` visitors on to `https://` (most hosting panels have a switch for it). Once a site is on https, Venturi marks its visitor cookies Secure, and browsers don't keep those over plain http.
+- Added the certificate after publishing? Sign in to Studio once at the `https://` address. Venturi notices the new address and publishes your pages again, so their canonical and share links say https.
 
 **Behind Cloudflare, another CDN or a load balancer,** add `define('TRUST_PROXY', true);` to `config.php`. Venturi then takes the buyer's real address and https from the proxy's headers (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`), so Meta and TikTok can match buyers by their real address and the limits against abuse (such as 40 checkout tries per address in 10 minutes) count each buyer on their own instead of everyone behind one proxy address. Only turn it on when every visitor reaches your server through the proxy: otherwise anyone could send a made-up address. Pictures, scripts and fonts already carry a one-year cache header for the CDN to keep; leave pages uncached, so each visit keeps its ad click and gets counted.
 
@@ -812,13 +820,14 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules and publishing, in an empty database of its own: 430 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules and publishing, in an empty database of its own: 437 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 
 - Payment keys and other secrets are encrypted with libsodium, using the `APP_KEY` in `config.php`.
 - Published pages carry a strict Content-Security-Policy: inline scripts are allowed by their hash only, and outside addresses only when a module or your own code needs them.
 - Studio forms are protected against cross-site requests, sign-in and checkout are rate-limited, and API keys are stored as keyed hashes.
+- The address used in emailed links, such as download links in receipts, is the one a signed-in Studio user reached the site at: a request with a made-up host name can't change it.
 
 Please report security problems privately (on GitHub: Security > Report a vulnerability), not in a public issue.
 

@@ -12,6 +12,7 @@ final class Jobs
 {
     private const BACKOFF = [60, 300, 1800, 7200, 21600];
     private static array $handlers = [];
+    private static bool $background = false;
 
     /** Register what runs a job type: fn(array $payload): void. Throw to retry later. */
     public static function handle(string $type, callable $fn): void
@@ -45,16 +46,32 @@ final class Jobs
     {
         $until = microtime(true) + $seconds;
         $ran = 0;
-        while ($ran < $max && microtime(true) < $until) {
-            Packages::refreshModules();
-            $job = self::claim();
-            if (!$job) {
-                break;
+        $was = self::$background;
+        self::$background = true;
+        try {
+            while ($ran < $max && microtime(true) < $until) {
+                Packages::refreshModules();
+                $job = self::claim();
+                if (!$job) {
+                    break;
+                }
+                self::runOne($job);
+                $ran++;
             }
-            self::runOne($job);
-            $ran++;
+        } finally {
+            self::$background = $was;
         }
         return $ran;
+    }
+
+    /**
+     * True while jobs run. Their links (receipts, download links, ad events) then use the address the Studio was
+     * last used at, not the address of whatever request they happen to run after: that request may come from
+     * anyone, with a made-up host name.
+     */
+    public static function inBackground(): bool
+    {
+        return self::$background;
     }
 
     /**

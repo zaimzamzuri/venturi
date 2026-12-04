@@ -652,6 +652,12 @@ if ($testDb === '') {
             && strtotime((string) $j['run_at']) > time() + 50 && $j['last_error'] === 'service down');
         T::ok('one out of tries stops', Db::value('SELECT failed_at FROM jobs WHERE id = ?', [$last]) !== null);
         T::same('one for later waits', Db::value('SELECT done_at FROM jobs WHERE id = ?', [$later]), null);
+        $seen = null;
+        Jobs::handle('t.where', function () use (&$seen) { $seen = Jobs::inBackground(); });
+        Jobs::push('t.where');
+        Jobs::work(10);
+        T::ok('jobs know they run in the background (their links use the address Studio remembered, not the host name of the request they run after)',
+            $seen === true && !Jobs::inBackground());
     });
 
     T::section('Modules', function () use (&$W) {
@@ -715,6 +721,37 @@ PHP);
         T::ok("in the store's language", $files && str_contains((string) file_get_contents($files[0]), '<html lang="ms"'));
         Db::update('flows', ['status' => 'draft'], 'id = ?', [$W['flow']]);
         T::same('a flow taken offline leaves', [Publisher::store($sid), count(glob(STORAGE . "/cache/pages/$sid/*.html") ?: [])], [0, 0]);
+    });
+
+    T::section('The address Studio remembers', function () use (&$W) {
+        $auth = new ReflectionProperty(Venturi\Auth::class, 'user');
+        $keep = Settings::get('site_url', '');
+        $publishes = fn() => (int) Db::value("SELECT COUNT(*) FROM jobs WHERE type = 'publish'");
+        $stores = (int) Db::value('SELECT COUNT(*) FROM stores WHERE deleted_at IS NULL');
+        Settings::set('site_url', 'http://shop.example.com');
+        $before = $publishes();
+        $auth->setValue(null, null);
+        Venturi\Core::rememberAddress('http://evil.example.com');
+        T::same('a visitor who is not signed in, with a made-up host name, changes nothing (receipts link here)',
+            [Settings::get('site_url'), $publishes()], ['http://shop.example.com', $before]);
+        $auth->setValue(null, ['id' => 1]);
+        Venturi\Core::rememberAddress('https://shop.example.com');
+        T::same('signed in, the new address is kept (a certificate was added)', Settings::get('site_url'), 'https://shop.example.com');
+        T::ok('... and every store is published again, so canonical and share links say https', $stores > 0 && $publishes() - $before === $stores);
+        $before = $publishes();
+        Venturi\Core::rememberAddress('https://shop.example.com');
+        T::same('the same address again publishes nothing', $publishes(), $before);
+        Db::update('flows', ['status' => 'live'], 'id = ?', [$W['flow']]);
+        $sid = (int) $W['store']['id'];
+        Publisher::store($sid);
+        $page = (string) @file_get_contents((glob(STORAGE . "/cache/pages/$sid/*.html") ?: [''])[0]);
+        T::ok('pages are written with that address: canonical and share links on https', str_contains($page, '<link rel="canonical" href="https://shop.example.com/')
+            && str_contains($page, '<meta property="og:url" content="https://shop.example.com/'));
+        T::ok('... and the page map knows the site is on https (Secure visitor cookies)', (require STORAGE . '/cache/routes.php')['https'] === true);
+        Db::update('flows', ['status' => 'draft'], 'id = ?', [$W['flow']]);
+        Publisher::store($sid);
+        $auth->setValue(null, false);
+        Settings::set('site_url', $keep);
     });
 
     T::section('Visit counts', function () use (&$W) {

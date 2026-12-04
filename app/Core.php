@@ -23,9 +23,9 @@ final class Core
             Settings::set('schema_version', VENTURI_VERSION);
         }
 
-        // Remember this site's address (seen from the Studio), for the worker and published pages.
-        if (PHP_SAPI !== 'cli' && str_starts_with(path(), '/studio') && Settings::get('site_url') !== rtrim(url(), '/')) {
-            Settings::set('site_url', rtrim(url(), '/'));
+        // Remember this site's address as the Studio sees it: the worker builds email links from it.
+        if (PHP_SAPI !== 'cli' && str_starts_with(path(), '/studio')) {
+            self::rememberAddress(rtrim(url(), '/'));
         }
 
         // Published pages carry the page design inside them. When it changes (an update of Venturi),
@@ -43,6 +43,26 @@ final class Core
         if (Settings::get('daily_at') !== $today) {
             Settings::set('daily_at', $today);
             Jobs::push('daily', [], 60);
+        }
+    }
+
+    /**
+     * Keep the address a signed-in Studio user reached the site at. Only signed in: anyone can send a request
+     * with a made-up host name, and the download links in emailed receipts are built from this address.
+     * When it changes (a certificate added, so http:// became https://, or a new domain), every store is
+     * published again, so the pages' canonical and share links carry the new address.
+     */
+    public static function rememberAddress(string $here): void
+    {
+        $was = (string) Settings::get('site_url', '');
+        if ($here === $was || !Auth::user()) {
+            return;
+        }
+        Settings::set('site_url', $here);
+        if ($was !== '') {
+            foreach (Db::all('SELECT id FROM stores WHERE deleted_at IS NULL') as $s) {
+                Jobs::push('publish', ['store_id' => (int) $s['id']]);
+            }
         }
     }
 
