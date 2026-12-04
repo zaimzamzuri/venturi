@@ -5,3 +5,4 @@
 *.zip binary
 *.woff2 binary
 /.github export-ignore
+/docs/BENCHMARK.md export-ignore

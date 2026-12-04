@@ -51,7 +51,7 @@ A published page is a file Venturi wrote once, when you pressed Publish. Every v
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
 - In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.01**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
-- Venturi is about **1.8 MB** of code (0.6 MB compressed) and 25 database tables. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
+- Venturi is about **1.7 MB** of code (0.57 MB compressed) and 25 database tables. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
 <details>
 <summary>How we measured</summary>
@@ -79,6 +79,28 @@ Measured on 4 December 2026 on a test box: Debian 13 (WSL) on an AMD Ryzen 7 570
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-03-dark.svg"><img src=".github/readme/band-03-light.svg" width="830" alt="Section 3 of 7: Side by side"></picture>
 
 ## Side by side
+
+### Next to a stock WordPress + WooCommerce shop
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/versus-dark.svg"><img src=".github/readme/versus-light.svg" width="830" alt="Same server, same product: a stock WordPress 7.1.5 and WooCommerce 11.3.1 shop with no cache plugin next to Venturi. Answer time for the page your ad opens: WordPress 122 ms, Venturi 0.6 ms. Answer time for the checkout with a cart: 98 ms against 0.6 ms. Visitors answered per second, 10 at once: 33 against 6,126. Database queries per visit: 100 against 0. Checkout download on a phone: 980 KB against 107 KB. Checkout main content on a slow phone: 10.4 s against 1.2 s. With a page cache the WordPress product page answers in 0.25 ms; its checkout stays at 98 ms."></picture></p>
+
+WordPress 7.1.5 with WooCommerce 11.3.1 and the default theme, on the same test box as Venturi, with the same product and picture, measured the same way. No cache plugin, as it comes. [Method and every number](docs/BENCHMARK.md).
+
+| | Venturi | WordPress + WooCommerce |
+|:---|---:|---:|
+| The page your ad opens: time to answer | **0.6 ms** | 122 ms |
+| The checkout, with a cart: time to answer | **0.6 ms** | 98 ms |
+| Visitors answered per second, 10 at once | **6,126** | 33 |
+| Database queries per visit | **0** | 100 |
+| Memory per visit | **0.38 MB** | 13 MB |
+| Checkout on a phone, first visit | **4 files, 107 KB** | 74 files, 980 KB |
+| Checkout's main content on a slow phone | **1.2 s** | 10.4 s |
+| Download | **0.6 MB** | 49.5 MB |
+
+> [!NOTE]
+> With a page cache, WordPress's product page answers in 0.25 ms, a little faster than Venturi's. A cache can't serve the checkout, which is different for every cart (still 98 ms), and the buyer's phone still downloads the same files (main content at 5.69 s). Lab numbers on one machine with one product.
+
+### Next to the rest of the web
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/compare-dark.svg"><img src=".github/readme/compare-light.svg" width="830" alt="A first visit, side by side: the median mobile home page in the HTTP Archive Web Almanac 2025 against the Venturi demo sales page. Page weight 2,559 KB against about 110 KB. Requests 72 against 4. JavaScript 632 KB against 3.4 KB. Each row has its own scale."></picture></p>
 
@@ -664,6 +686,13 @@ No. Venturi doesn't call home. It only talks to the payment services and modules
 
 </details>
 
+<details>
+<summary><b>Do I need a cache plugin or a CDN?</b></summary>
+
+No cache plugin: Publish already turns each page into a ready-made file, the order form included, so a visit costs 0 database queries. A CDN works well: pictures, scripts and fonts are sent with a one-year cache header, so the CDN keeps them. Pages themselves go out uncached on purpose, so every visit can keep the ad click (fbclid, ttclid, UTM tags) and be counted; they answer from your server in under a millisecond anyway. Behind Cloudflare or a load balancer, turn on `TRUST_PROXY` (see [Install](#install)).
+
+</details>
+
 <br>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-07-dark.svg"><img src=".github/readme/band-07-light.svg" width="830" alt="Section 7 of 7: Install"></picture>
@@ -726,6 +755,8 @@ server {
 ```
 
 On a port other than 80 or 443, also set the address in `config.php`, for example `define('APP_URL', 'http://shop.example.com:8080');`. Debian's and Ubuntu's nginx don't pass the port on to PHP.
+
+**Behind Cloudflare, another CDN or a load balancer,** add `define('TRUST_PROXY', true);` to `config.php`. Venturi then takes the buyer's real address and https from the proxy's headers (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`), so Meta and TikTok can match buyers by their real address and the limits against abuse (such as 40 checkout tries per address in 10 minutes) count each buyer on their own instead of everyone behind one proxy address. Only turn it on when every visitor reaches your server through the proxy: otherwise anyone could send a made-up address. Pictures, scripts and fonts already carry a one-year cache header for the CDN to keep; leave pages uncached, so each visit keeps its ad click and gets counted.
 
 **Keep `config.php` private and backed up.** Its `APP_KEY` unlocks the payment keys Venturi stores: a copy of the database is useless without it.
 
