@@ -16,8 +16,8 @@ $cmd = $argv[1] ?? 'help';
 $args = array_slice($argv, 2);
 $out = fn(string $s) => fwrite(STDOUT, $s . "\n");
 
-if (!INSTALLED && $cmd !== 'help' && $cmd !== 'key') {
-    fwrite(STDERR, "Venturi isn't installed yet. Open the site in a browser to install it.\n");
+if (!INSTALLED && !in_array($cmd, ['help', 'key', 'install'], true)) {
+    fwrite(STDERR, "Venturi isn't installed yet. Open the site in a browser to install it, or run php venturi install.\n");
     exit(1);
 }
 if (INSTALLED) {
@@ -26,6 +26,55 @@ if (INSTALLED) {
 }
 
 switch ($cmd) {
+    case 'install':
+        // Install without a browser, for scripts and hosting panels:
+        //   php venturi install --url=https://shop.example.com --db-name=shop --db-user=shop --db-pass=... \
+        //     --name="Aina" --email=aina@example.com --password=... --store="Glow Lab" [--currency=MYR --country=MY
+        //     --timezone=Asia/Kuala_Lumpur --db-host=127.0.0.1 --db-port=3306]
+        // With --stdin, the same values come as JSON on standard input ({"url": ..., "db_pass": ...}), so passwords
+        // stay off the command line.
+        if (INSTALLED) {
+            fwrite(STDERR, "Venturi is already installed here (config.php exists).\n");
+            exit(1);
+        }
+        $v = [];
+        foreach ($args as $a) {
+            if (preg_match('/^--([a-z][a-z-]*)=(.*)$/s', $a, $m)) {
+                $v[str_replace('-', '_', $m[1])] = $m[2];
+            }
+        }
+        if (in_array('--stdin', $args, true)) {
+            $json = json_decode((string) stream_get_contents(STDIN), true);
+            if (!is_array($json)) {
+                fwrite(STDERR, "--stdin needs the values as a JSON object on standard input.\n");
+                exit(1);
+            }
+            foreach ($json as $k => $x) {
+                $v[str_replace('-', '_', (string) $k)] = is_scalar($x) ? (string) $x : '';
+            }
+        }
+        Venturi\Controllers\Install::folders();
+        $bad = array_filter(Venturi\Controllers\Install::checks(), fn($c) => !$c['ok'] && $c['must']);
+        if ($bad) {
+            fwrite(STDERR, "This server needs: " . implode('; ', array_column($bad, 'label')) . "\n");
+            exit(1);
+        }
+        $done = Venturi\Controllers\Install::run($v, (string) ($v['url'] ?? ''));
+        if (isset($done['errors'])) {
+            foreach ($done['errors'] as $field => $why) {
+                fwrite(STDERR, '--' . str_replace('_', '-', (string) $field) . ": $why\n");
+            }
+            exit(1);
+        }
+        if (@file_put_contents(__DIR__ . '/config.php', $done['config']) === false) {
+            fwrite(STDERR, "The tables are made, but config.php couldn't be written. Save this as config.php:\n\n" . $done['config']);
+            exit(1);
+        }
+        @chmod(__DIR__ . '/config.php', 0640);
+        $out('Venturi ' . VENTURI_VERSION . ' is installed. Sign in at ' . rtrim((string) $v['url'], '/') . '/studio/login with ' . strtolower((string) $v['email']) . '.');
+        $out('Add the background worker (cron, every minute): * * * * * ' . PHP_BINARY . ' ' . __FILE__ . ' worker');
+        break;
+
     case 'worker':
         // From cron every minute: * * * * * php /path/to/venturi worker
         // Or as a service: php venturi worker --forever
@@ -67,6 +116,34 @@ switch ($cmd) {
             $n = Venturi\Publisher::store((int) $s['id']);
             $out("{$s['name']}: $n page" . ($n === 1 ? '' : 's') . ' published');
         }
+        break;
+
+    case 'address':
+        // The address the site answers at, as in Studio's Settings › System, for moving to a new domain or for a copy
+        // on another address (hosting panels' staging copies): php venturi address https://shop.example.com
+        // Every page is published again with it. With no address, it says the current one.
+        $url = rtrim(trim((string) ($args[0] ?? '')), '/');
+        if ($url === '') {
+            $out((string) Venturi\Settings::get('site_url', '') ?: 'No address yet: it\'s set at install or the first time someone signs in to Studio.');
+            break;
+        }
+        if (!preg_match('#^https?://[a-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~\-/]*)?$#i', $url)) {
+            fwrite(STDERR, "Write the address like https://shop.example.com\n");
+            exit(1);
+        }
+        $p = parse_url($url);
+        $url = strtolower((string) $p['scheme']) . '://' . strtolower((string) $p['host']) . (isset($p['port']) ? ':' . $p['port'] : '') . rtrim((string) ($p['path'] ?? ''), '/');
+        $https = str_starts_with($url, 'https://');
+        // An https address is kept (signing in from another address doesn't change it); sending visitors on to
+        // https:// stays on only for an https address.
+        Venturi\Settings::many(['site_url' => $url, 'site_url_pinned' => $https ? '1' : '0']
+            + ($https ? [] : ['https_redirect' => '0']));
+        foreach (Db::all('SELECT id, name FROM stores WHERE deleted_at IS NULL') as $s) {
+            Venturi\Publisher::store((int) $s['id']);
+        }
+        Venturi\Publisher::map();
+        Venturi\Core::activity('settings.address', '', ['url' => $url, 'by' => 'command line']);
+        $out("The address is $url. Every page is published again with it.");
         break;
 
     case 'password':
@@ -221,4 +298,6 @@ switch ($cmd) {
         $out('  php venturi backup [--files]  make a backup now (with the Backups module on)');
         $out('  php venturi restore FILE --yes  put a backup back (a database .sql or a pictures-and-files .zip)');
         $out('  php venturi demo setup|status|sweep|reset  the public demo (DEMO_MODE in config.php; see docs/DEMO.md)');
+        $out('  php venturi install --url=... --db-name=... ...  install without a browser (see README, Install)');
+        $out('  php venturi address [URL]     the address the site answers at (pages are published again with it)');
 }

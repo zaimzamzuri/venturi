@@ -17,6 +17,7 @@ use Venturi\Countries;
 use Venturi\Crypto;
 use Venturi\Db;
 use Venturi\Demo;
+use Venturi\Controllers\Install;
 use Venturi\Flow;
 use Venturi\Hooks;
 use Venturi\Jobs;
@@ -574,6 +575,18 @@ T::section('Split tests: how sure we can be', function () {
     T::same('no difference', [$v['tone'], $v['text']], ['plain', 'No difference between the versions so far.']);
     $v = Stats::verdict(['A' => ['uniques' => 2000, 'conversions' => 60], 'B' => ['uniques' => 2000, 'conversions' => 140], 'C' => ['uniques' => 2000, 'conversions' => 70]]);
     T::ok('three versions: the leader has to beat each of the others', $v['leader'] === 'B' && $v['tone'] === 'ok' && str_contains($v['text'], 'than each of the others'), $v['text']);
+});
+
+T::section('Installing: every value is checked before anything is touched', function () {
+    $e = Install::run([], 'https://shop.example.com')['errors'] ?? [];
+    T::same('nothing given: each missing value named (the database host has a default)', array_keys($e), ['db_name', 'db_user', 'name', 'store', 'email', 'password']);
+    $good = ['db_name' => 'shop', 'db_user' => 'shop', 'name' => 'Aina', 'store' => 'Glow Lab', 'email' => 'aina@example.com', 'password' => 'short'];
+    T::same('spaces only count as missing', array_keys(Install::run(['name' => '   '] + $good, 'https://shop.example.com')['errors'] ?? []), ['name', 'password']);
+    T::same('an address without http:// or https:// is refused', array_keys(Install::run($good, 'shop.example.com')['errors'] ?? []), ['password', 'url']);
+    T::same('a lower-case currency is fine, a symbol is not', [array_keys(Install::run(['currency' => 'myr'] + $good, 'http://127.0.0.1:8080/')['errors'] ?? []),
+        array_keys(Install::run(['currency' => 'RM'] + $good, 'http://127.0.0.1:8080/')['errors'] ?? [])], [['password'], ['password', 'currency']]);
+    $c = Install::config(['DB_PASS' => "it's a \\ secret", 'DB_PORT' => 3306]);
+    T::ok("config.php: quotes and backslashes in a password are written safely", str_contains($c, "define('DB_PASS', " . var_export("it's a \\ secret", true) . ');') && str_contains($c, "define('DB_PORT', 3306);"));
 });
 
 T::section('One phone number, however it is written', function () {

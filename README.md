@@ -14,7 +14,7 @@
 git clone https://github.com/zaimzamzuri/venturi.git
 ```
 
-<sub>Then point your web root at <code>public/</code> and open the site in a browser: the installer does the rest. Details under <a href="#install">Install</a>.</sub>
+<sub>Or download <a href="https://github.com/zaimzamzuri/venturi/releases/latest/download/venturi.zip">venturi.zip</a>. Then point your web root at <code>public/</code> and open the site in a browser: the installer does the rest. Details under <a href="#install">Install</a>, with steps for <a href="#on-cpanel-hosting">cPanel hosting</a>.</sub>
 
 <br>
 
@@ -57,7 +57,7 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 939 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 944 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
@@ -150,7 +150,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **939** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **944** automated checks.
 
 <table>
 <tr>
@@ -178,7 +178,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/setup-dark.svg"><img src=".github/readme/setup-light.svg" width="830" alt="Set up in minutes, with no build step and nothing else to install. 1. Upload Venturi: the folder, or a git clone, to any PHP and MySQL host. 2. Open it in a browser: the installer checks the server first. 3. Answer the installer: database, your first store and your account. 4. Add one cron line: it sends emails, ad events and webhooks. Done."></picture></p>
 
-1. **Upload Venturi** to a host with PHP 8.3 or newer and MySQL or MariaDB, or `git clone` it there.
+1. **Upload Venturi** to a host with PHP 8.3 or newer and MySQL or MariaDB: [venturi.zip](https://github.com/zaimzamzuri/venturi/releases/latest/download/venturi.zip) through your hosting panel's file manager, or `git clone` it there.
 2. **Open your site in a browser.** The installer checks the server first.
 3. **Answer the installer**: the database, your first store (name, currency, country, time zone) and your account. It writes `config.php` for you.
 4. **Add one cron line.** It sends emails, ad events and webhooks in the background:
@@ -195,7 +195,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**416 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**418 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -743,18 +743,20 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Install, update and command line</b> · 17</summary>
+<summary><b>Install, update and command line</b> · 19</summary>
 
 - **Browser installer.** Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file.
 - **Server check first.** The installer tells you what your server is missing before you start.
 - **Smart defaults.** The installer guesses your currency from your browser's language.
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself.
+- **Install from the command line.** `php venturi install` sets everything up without a browser, for scripts and hosting panels, with passwords read from standard input so they stay off the command line.
+- **A zip with every release.** Download venturi.zip from the latest release and upload it through any hosting panel's file manager, with step-by-step instructions for cPanel and a checksum to check it.
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README.
 - **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links.
 - **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive.
 - **Keep your address.** The site address is set at install and can be kept, so signing in from an IP address or another name never changes your links.
 - **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database.
-- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, or run the public demo.
+- **Command line tools.** Install without a browser, run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, move the site to a new address, or run the public demo.
 - **Clear upload limits.** A file bigger than the server takes is told plainly, with the PHP settings to raise, not shown as an expired page.
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.
 - **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load.
@@ -898,7 +900,7 @@ No cache plugin: Publish already turns each page into a ready-made file, the ord
 
 **Steps**
 
-1. Upload the Venturi folder to your server, or clone it.
+1. Download [venturi.zip](https://github.com/zaimzamzuri/venturi/releases/latest/download/venturi.zip) from the latest release and unzip it on your server (each release also has `venturi-X.Y.Z.zip` and a `SHA256SUMS` file), or `git clone` the repository.
 2. Point your site's web root at the `public/` folder. If your host can't do that, put Venturi in the web root: the included `.htaccess` sends visitors to `public/` and blocks every other folder.
 3. Create an empty database and a user for it.
 4. Open your site in a browser. The installer checks the server, then asks for the database details, your first store (name, currency, country, time zone) and your account. It writes `config.php` for you.
@@ -909,6 +911,29 @@ No cache plugin: Publish already turns each page into a ready-made file, the ord
    ```
 
    Or run `php venturi worker --forever` as a service.
+
+**Without a browser.** Scripts and hosting panels can install from the command line instead of step 4:
+
+```sh
+php venturi install --url=https://shop.example.com --db-name=shop --db-user=shop --db-pass=SECRET \
+  --name="Aina Rahman" --email=aina@example.com --password=SECRET --store="Glow Lab" \
+  --currency=MYR --country=MY --timezone=Asia/Kuala_Lumpur
+```
+
+`--db-host` (127.0.0.1) and `--db-port` (3306) are optional. To keep passwords off the command line, where other users of the server can see them, add `--stdin` and send any of the values as JSON on standard input, such as `{"db_pass": "...", "password": "..."}`. It checks the server and the values first, says what's wrong for each, and writes `config.php` only when everything is in place. An `https://` address is kept: signing in from another address doesn't change it.
+
+### On cPanel hosting
+
+Venturi runs on ordinary cPanel hosting, with the tools cPanel already has:
+
+1. **PHP version:** in *Select PHP Version* or *MultiPHP Manager*, choose PHP 8.3 or newer. Where you can pick extensions, tick `pdo_mysql`, `curl`, `openssl`, `sodium` and `mbstring` (and `gd` and `zip`).
+2. **Files:** in *File Manager*, upload [venturi.zip](https://github.com/zaimzamzuri/venturi/releases/latest/download/venturi.zip) to your home folder and choose *Extract*. You get a `venturi` folder.
+3. **Address:** for an addon domain or a subdomain, set its *Document Root* to `venturi/public` (under *Domains*). For the main domain, whose root is `public_html`, extract the zip there instead and move everything inside `venturi/` up into `public_html`: the included `.htaccess` sends visitors to `public/` and blocks every other folder.
+4. **Database:** in *MySQL Database Wizard*, make a database and a user with *All privileges*. cPanel puts your account name in front of both (such as `myacct_shop`): use the full names.
+5. **Install:** open the site. The installer checks the server; the database host is `localhost`.
+6. **Worker:** in *Cron Jobs*, add a job for *Once Per Minute* with the command Studio shows in *Settings › System*, such as `php /home/myacct/venturi/venturi worker`. If your host's `php` is an older version, use the full path to PHP 8.3 or newer: on cPanel's own PHP builds it's `/opt/cpanel/ea-php83/root/usr/bin/php`.
+
+To update later, upload the new zip, extract it, and copy its files over the old ones, keeping `config.php`, `storage/` and `public/media/`.
 
 For nginx, use a server block like this:
 
@@ -1004,6 +1029,8 @@ php venturi check FILE.zip    check a package before uploading it
 php venturi backup [--files]  make a backup now (with the Backups module on)
 php venturi restore FILE --yes  put a backup back: a database .sql or a pictures-and-files .zip
 php venturi demo setup|status|sweep|new|reset --yes  the public demo (docs/DEMO.md)
+php venturi install --url=... --db-name=... ...  install without a browser (see Install)
+php venturi address [URL]     the site's address, for a new domain or a copy (pages are published again)
 ```
 
 ## Checks
@@ -1013,7 +1040,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 939 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 944 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

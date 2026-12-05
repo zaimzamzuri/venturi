@@ -35,62 +35,12 @@ final class Install
                 return;
             }
         }
-        $v = array_map(fn($x) => is_string($x) ? trim($x) : $x, $_POST);
-        $errors = [];
-        foreach (['db_host' => 'Database host', 'db_name' => 'Database name', 'db_user' => 'Database user', 'name' => 'Your name', 'store' => 'Store name'] as $k => $label) {
-            if (($v[$k] ?? '') === '') {
-                $errors[$k] = "$label is needed.";
-            }
-        }
-        if (!filter_var($v['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Enter a valid email.';
-        }
-        if (mb_strlen((string) ($v['password'] ?? '')) < 10) {
-            $errors['password'] = 'Use at least 10 characters.';
-        }
-        $currency = strtoupper((string) ($v['currency'] ?? 'USD'));
-        if (!preg_match('/^[A-Z]{3}$/', $currency)) {
-            $errors['currency'] = 'Pick a currency.';
-        }
-        if ($errors) {
-            $this->show($errors);
+        $done = self::run($_POST, rtrim(url(), '/'));
+        if (isset($done['errors'])) {
+            $this->show($done['errors']);
             return;
         }
-        try {
-            $pdo = Db::connect($v['db_host'], (int) ($v['db_port'] ?: 3306), $v['db_name'], $v['db_user'], (string) ($v['db_pass'] ?? ''));
-            $version = (string) $pdo->query('SELECT VERSION()')->fetchColumn();
-            if ((int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'stores'")->fetchColumn() > 0) {
-                $this->show(['db_name' => 'This database already has Venturi tables. Use an empty database (or restore config.php).']);
-                return;
-            }
-        } catch (\Throwable $e) {
-            $this->show(['db' => 'Could not connect: ' . $e->getMessage()]);
-            return;
-        }
-
-        $key = base64_encode(random_bytes(32));
-        $config = self::config([
-            'DB_HOST' => $v['db_host'], 'DB_PORT' => (int) ($v['db_port'] ?: 3306), 'DB_NAME' => $v['db_name'],
-            'DB_USER' => $v['db_user'], 'DB_PASS' => (string) ($v['db_pass'] ?? ''), 'APP_KEY' => $key,
-        ]);
-        // Define the constants for this request, then build everything.
-        foreach (['DB_HOST' => $v['db_host'], 'DB_PORT' => (int) ($v['db_port'] ?: 3306), 'DB_NAME' => $v['db_name'], 'DB_USER' => $v['db_user'], 'DB_PASS' => (string) ($v['db_pass'] ?? ''), 'APP_KEY' => $key] as $k => $val) {
-            if (!defined($k)) {
-                define($k, $val);
-            }
-        }
-        Migrator::up();
-        $uid = Db::insert('users', ['name' => mb_substr($v['name'], 0, 120), 'email' => strtolower($v['email']), 'password' => password_hash((string) $v['password'], PASSWORD_DEFAULT),
-            'role' => 'owner', 'created_at' => now()]);
-        $slug = slugify($v['store'], 40);
-        $tz = in_array($v['timezone'] ?? '', \DateTimeZone::listIdentifiers(), true) ? $v['timezone'] : 'UTC';
-        Db::insert('stores', ['name' => mb_substr($v['store'], 0, 120), 'slug' => $slug, 'prefix' => '', 'currency' => $currency,
-            'country' => strtoupper(substr((string) ($v['country'] ?? 'US'), 0, 2)) ?: 'US', 'email' => strtolower($v['email']), 'timezone' => $tz,
-            'theme' => json_encode(\Venturi\Theme::defaults()), 'settings' => '{}', 'created_at' => now(), 'updated_at' => now()]);
-        // The address the site was installed at. Installed over https, it's pinned: signing in from another
-        // address (http://, an IP) doesn't change it. Settings › System changes it.
-        Db::run("INSERT INTO settings (k, v) VALUES ('installed_at', ?), ('version', ?), ('mail_from_email', ?), ('mail_from_name', ?), ('site_url', ?), ('site_url_pinned', ?)",
-            [now(), VENTURI_VERSION, strtolower($v['email']), mb_substr($v['store'], 0, 120), rtrim(url(), '/'), is_https() ? '1' : '0']);
+        ['config' => $config, 'uid' => $uid, 'key' => $key] = $done;
 
         if (@file_put_contents(ROOT . '/config.php', $config) === false) {
             // The folder isn't writable: show the file so they can save it themselves.
@@ -104,6 +54,72 @@ final class Install
         $_SESSION['_csrf'] = token(32);
         $_SESSION['_flash'][] = ['ok', 'Venturi is installed. Welcome!'];
         redirect('studio');
+    }
+
+    /**
+     * Install: check the values, then build the tables, the owner account, the first store and the settings.
+     * The browser form and `php venturi install` both come here. $siteUrl is the address the site answers at;
+     * an https one is kept (pinned), so signing in from another address doesn't change it.
+     * Returns ['errors' => [field => message]] or ['config' => config.php's text, 'uid' => owner id, 'key' => APP_KEY].
+     * Writing config.php is left to the caller.
+     */
+    public static function run(array $in, string $siteUrl): array
+    {
+        $v = array_map(fn($x) => is_string($x) ? trim($x) : $x, $in);
+        $v += ['db_host' => '127.0.0.1', 'db_port' => '3306', 'db_pass' => '', 'currency' => 'USD', 'country' => 'US', 'timezone' => 'UTC'];
+        $errors = [];
+        foreach (['db_host' => 'Database host', 'db_name' => 'Database name', 'db_user' => 'Database user', 'name' => 'Your name', 'store' => 'Store name'] as $k => $label) {
+            if ((string) ($v[$k] ?? '') === '') {
+                $errors[$k] = "$label is needed.";
+            }
+        }
+        if (!filter_var($v['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Enter a valid email.';
+        }
+        if (mb_strlen((string) ($v['password'] ?? '')) < 10) {
+            $errors['password'] = 'Use at least 10 characters.';
+        }
+        $currency = strtoupper((string) $v['currency']);
+        if (!preg_match('/^[A-Z]{3}$/', $currency)) {
+            $errors['currency'] = 'Pick a currency.';
+        }
+        if (!preg_match('#^https?://[^/\s]+(/[^\s]*)?$#i', $siteUrl)) {
+            $errors['url'] = 'Give the address the site answers at, such as https://shop.example.com.';
+        }
+        if ($errors) {
+            return ['errors' => $errors];
+        }
+        $port = (int) ($v['db_port'] ?: 3306);
+        try {
+            $pdo = Db::connect((string) $v['db_host'], $port, (string) $v['db_name'], (string) $v['db_user'], (string) $v['db_pass']);
+            if ((int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'stores'")->fetchColumn() > 0) {
+                return ['errors' => ['db_name' => 'This database already has Venturi tables. Use an empty database (or restore config.php).']];
+            }
+        } catch (\Throwable $e) {
+            return ['errors' => ['db' => 'Could not connect: ' . $e->getMessage()]];
+        }
+
+        $key = base64_encode(random_bytes(32));
+        $db = ['DB_HOST' => (string) $v['db_host'], 'DB_PORT' => $port, 'DB_NAME' => (string) $v['db_name'], 'DB_USER' => (string) $v['db_user'], 'DB_PASS' => (string) $v['db_pass']];
+        $config = self::config($db + ['APP_KEY' => $key]);
+        // Define the constants for this request, then build everything.
+        foreach ($db + ['APP_KEY' => $key] as $k => $val) {
+            if (!defined($k)) {
+                define($k, $val);
+            }
+        }
+        Migrator::up();
+        $email = strtolower((string) $v['email']);
+        $uid = Db::insert('users', ['name' => mb_substr((string) $v['name'], 0, 120), 'email' => $email, 'password' => password_hash((string) $v['password'], PASSWORD_DEFAULT),
+            'role' => 'owner', 'created_at' => now()]);
+        $tz = in_array($v['timezone'], \DateTimeZone::listIdentifiers(), true) ? $v['timezone'] : 'UTC';
+        Db::insert('stores', ['name' => mb_substr((string) $v['store'], 0, 120), 'slug' => slugify((string) $v['store'], 40), 'prefix' => '', 'currency' => $currency,
+            'country' => strtoupper(substr((string) $v['country'], 0, 2)) ?: 'US', 'email' => $email, 'timezone' => $tz,
+            'theme' => json_encode(\Venturi\Theme::defaults()), 'settings' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+        $siteUrl = rtrim($siteUrl, '/');
+        Db::run("INSERT INTO settings (k, v) VALUES ('installed_at', ?), ('version', ?), ('mail_from_email', ?), ('mail_from_name', ?), ('site_url', ?), ('site_url_pinned', ?)",
+            [now(), VENTURI_VERSION, $email, mb_substr((string) $v['store'], 0, 120), $siteUrl, str_starts_with(strtolower($siteUrl), 'https://') ? '1' : '0']);
+        return ['config' => $config, 'uid' => $uid, 'key' => $key];
     }
 
     public static function config(array $c): string

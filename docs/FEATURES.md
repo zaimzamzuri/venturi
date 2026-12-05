@@ -472,17 +472,19 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 ## Install, update and command line
 
 - **Browser installer.** Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file. <!-- src: app/Controllers/Install.php:2 -->
-- **Server check first.** The installer tells you what your server is missing before you start. <!-- src: app/Controllers/Install.php:121 -->
-- **Smart defaults.** The installer guesses your currency from your browser's language. <!-- src: app/Controllers/Install.php:155 -->
-- **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself. <!-- src: app/Controllers/Install.php:95 -->
+- **Server check first.** The installer tells you what your server is missing before you start. <!-- src: app/Controllers/Install.php:139 -->
+- **Smart defaults.** The installer guesses your currency from your browser's language. <!-- src: app/Controllers/Install.php:173 -->
+- **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself. <!-- src: app/Controllers/Install.php:46 -->
+- **Install from the command line.** `php venturi install` sets everything up without a browser, for scripts and hosting panels, with passwords read from standard input so they stay off the command line. <!-- src: venturi:29 -->
+- **A zip with every release.** Download venturi.zip from the latest release and upload it through any hosting panel's file manager, with step-by-step instructions for cPanel and a checksum to check it. <!-- src: .github/workflows/release-zip.yml:1 -->
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README. <!-- src: README.md:78 -->
 - **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links. <!-- src: app/Core.php:55 -->
 - **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive. <!-- src: public/index.php:22 -->
 - **Keep your address.** The site address is set at install and can be kept, so signing in from an IP address or another name never changes your links. <!-- src: app/Core.php:58 -->
 - **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database. <!-- src: app/Core.php:70 -->
-- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, or run the public demo. <!-- src: venturi:173 counted: 12 commands in the help text -->
+- **Command line tools.** Install without a browser, run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, move the site to a new address, or run the public demo. <!-- src: venturi:289 counted: 14 commands in the help text -->
 - **Clear upload limits.** A file bigger than the server takes is told plainly, with the PHP settings to raise, not shown as an expired page. <!-- src: app/Router.php:107 -->
-- **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:33 -->
+- **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:80 -->
 - **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:46 -->
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button. <!-- src: views/studio/settings/system.php:55 -->
 - **Public demo mode.** Run a demo where each visitor gets a store of their own, full of a month of sales, for an hour. It refuses shared settings, runs nobody's code, sends no email, calls no outside service, and removes each store with every row and picture when its time is up. See [docs/DEMO.md](DEMO.md). <!-- src: app/Demo.php:1 -->
