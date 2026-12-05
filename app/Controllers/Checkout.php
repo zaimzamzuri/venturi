@@ -494,6 +494,20 @@ final class Checkout
         self::go($next);
     }
 
+    /** A question the chat on a page couldn't answer, or a buyer asking for a person (Studio › Chat questions). */
+    public function chat(string $stepId): void
+    {
+        self::sameSite();
+        [$step] = self::step((int) $stepId, array_keys(\Venturi\Flow::KINDS));
+        $q = (string) ($_POST['q'] ?? '');
+        if (trim($q) !== '' && !Throttle::check('chat:' . client_ip(), 30, 600)) {
+            \Venturi\Chat::record($step, (int) ($_POST['v'] ?? 0), $q, (string) ($_POST['kind'] ?? 'miss'));
+        }
+        http_response_code(204);
+        header('Cache-Control: no-store');
+        exit;
+    }
+
     // ---- Digital downloads -------------------------------------------------------------------------
 
     public function download(string $token): void

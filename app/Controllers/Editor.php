@@ -39,6 +39,9 @@ final class Editor
             'pages' => Theme::PAGES,
             'fonts' => array_map(fn($f) => [$f[0], $f[1]], Theme::FONTS),
             'headings' => array_map(fn($h) => $h[0], Theme::HEADINGS),
+            // A new Chat block starts with answers to the questions buyers ask most, in the store's language.
+            'chat' => ['starter' => \Venturi\Chat::starter($store), 'first' => \Venturi\Lang::t('Hi! I can tell you all about {product}. Ask me anything, or tap a question below.', $store),
+                'order' => \Venturi\Lang::t('Order now', $store), 'miss' => \Venturi\Lang::t('Sorry, I don\'t have an answer for that yet. Try other words, or tap a question below.', $store)],
             'urls' => ['render' => studio_url('render'), 'save' => studio_url('variants/' . $variant['id'] . '/doc'), 'publish' => studio_url('variants/' . $variant['id'] . '/publish'),
                 'media' => studio_url('media'), 'theme' => studio_url('theme'), 'flow' => studio_url('flows/' . $flow['id']), 'preview' => studio_url('variants/' . $variant['id'] . '/preview')],
         ];

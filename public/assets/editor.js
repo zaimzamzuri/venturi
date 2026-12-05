@@ -167,6 +167,11 @@
     if (t === 'countdown') { d.mode = 'visitor'; d.minutes = 15; d.label = 'Offer ends in'; }
     if (t === 'image') d.width = 'wide';
     if (t === 'spacer') d.size = 'm';
+    if (t === 'chat') {
+      const c = B.chat || {}, p = (B.products || [])[0];
+      Object.assign(d, { layout: 'full', messages: [{ text: c.first || 'Hi! Ask me anything.', image: '' }], product: p ? p.id : null, button: c.order || 'Order now', to: 'next',
+        rules: clone(c.starter || []), miss: '', words: '', status: '', placeholder: '', fine: '' });
+    }
     return { t, id: uid(), tone: 'plain', d };
   };
   const add = t => { snapshot(); const at = sel >= 0 ? sel + 1 : doc.blocks.length; doc.blocks.splice(at, 0, blank(t)); sel = at; $('#block-palette').close(); renderAll(); changed(false); setTimeout(() => decorate(true), 400); };
@@ -319,7 +324,7 @@
           items.innerHTML = '';
           const list = get()[f.k] = Array.isArray(get()[f.k]) ? get()[f.k] : [];
           list.forEach((it, n) => {
-            const title = it.title || it.q || it.name || it.quote || 'Item ' + (n + 1);
+            const title = it.title || it.q || it.name || it.quote || it.text || it.keywords || 'Item ' + (n + 1);
             const box = el('<details class="item"' + (list.length <= 2 || n === list.length - 1 ? ' open' : '') + '><summary><span>' + esc(String(title).slice(0, 48)) + '</span><span class="spacer"></span>'
               + '<button type="button" class="btn ghost icon sm" data-up title="Up" aria-label="Move up">' + ic('chevron-up') + '</button><button type="button" class="btn ghost icon sm danger" data-rm title="Remove" aria-label="Remove">' + ic('x') + '</button></summary><div class="item-body"></div></details>');
             f.sub.forEach(sf => $('.item-body', box).appendChild(field(sf, it, () => get()[f.k][n], key + f.k + n)));

@@ -80,6 +80,15 @@ final class Templates
                 $b('hero', ['heading' => 'A new page', 'text' => 'Add blocks from the left: headlines, pictures, reviews, buttons.', 'layout' => 'center']),
             ],
         };
+        // The chat sales page: the page opens as a chat (full screen on phones); the page below stays
+        // one tap away, and is what search engines read.
+        if ($template === 'chat' && ($kind === 'sales' || $kind === 'landing')) {
+            $blocks = array_values(array_filter($blocks, fn($x) => $x['t'] !== 'countdown'));
+            array_unshift($blocks, $b('chat', ['layout' => 'full', 'messages' => [
+                ['text' => Lang::t('Hi! I can tell you all about {product}. Ask me anything, or tap a question below.', $store), 'image' => ''],
+                ['text' => 'In short: **the one result your buyer wants most**, faster or easier than anything they\'ve tried.', 'image' => ''],
+            ], 'product' => $pid, 'button' => Lang::t('Order now', $store), 'to' => $toOrder, 'rules' => Chat::starter($store)]));
+        }
         return ['blocks' => array_values($blocks), 'meta' => ['title' => '', 'description' => '', 'image' => $img, 'noindex' => $kind !== 'sales' && $kind !== 'landing' && $kind !== 'optin']];
     }
 }

@@ -155,6 +155,12 @@ final class Module extends \Venturi\Module
         if ($leadJs !== '') {
             $js .= 'document.addEventListener("submit",function(e){var f=e.target;if(!f||!f.action||f.action.indexOf("/_v/optin/")<0)return;' . $leadJs . '},true);';
         }
+        // The chat (page.js sends vt:track): chat_start, chat_answer, and working_lead when a buyer
+        // opens WhatsApp or email from it to reach a person. Never what the buyer typed.
+        if ($ga !== '') {
+            $js .= 'document.addEventListener("vt:track",function(e){var d=e.detail||{},n={ChatStart:"chat_start",ChatAnswer:"chat_answer",Contact:"working_lead"}[d.name];'
+                . 'if(n)gtag("event",n,Object.assign({send_to:' . self::js($ga) . '},d.data||{}));});';
+        }
 
         return '<script async src="https://www.googletagmanager.com/gtag/js?id=' . e($ga !== '' ? $ga : $ads) . '"></script><script>' . $js . '</script>';
     }

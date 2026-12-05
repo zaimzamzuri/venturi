@@ -94,6 +94,36 @@ final class Blocks
                 ['k' => 'until', 't' => 'datetime', 'l' => 'Ends at (your store\'s time)', 'when' => 'mode=date'],
                 ['k' => 'sticky', 't' => 'toggle', 'l' => 'Stay at the top while scrolling'],
             ]],
+            'chat' => ['Chat', 'chat', 'Selling', [
+                ['k' => 'layout', 't' => 'seg', 'l' => 'Show it as', 'o' => ['full' => 'The whole page', 'box' => 'A box on the page'],
+                    'h' => 'The whole page: the page opens as a chat, full screen on phones, and the rest of the page is one tap away (search engines still read all of it).'],
+                ['k' => 'name', 't' => 'text', 'l' => 'Name at the top', 'p' => 'Your store\'s name'],
+                ['k' => 'avatar', 't' => 'image', 'l' => 'Picture next to the name'],
+                ['k' => 'status', 't' => 'text', 'l' => 'Line under the name', 'p' => 'Automated replies', 'h' => 'Say it in your words, but say it: buyers should know the answers are automatic.'],
+                ['k' => 'messages', 't' => 'list', 'l' => 'First messages', 'add' => 'Add a message', 'sub' => [
+                    ['k' => 'text', 't' => 'rich', 'l' => 'Message'], ['k' => 'image', 't' => 'image', 'l' => 'Picture (optional)']]],
+                ['k' => 'product', 't' => 'product', 'l' => 'Product card', 'h' => 'Shown after the first messages, with its picture and price, always up to date.'],
+                ['k' => 'button', 't' => 'text', 'l' => 'Order button text', 'p' => 'Order now'],
+                ['k' => 'to', 't' => 'link', 'l' => 'Order button goes to'],
+                ['k' => 'rules', 't' => 'list', 'l' => 'Answers', 'add' => 'Add an answer', 'sub' => [
+                    ['k' => 'title', 't' => 'text', 'l' => 'Button to tap', 'p' => 'Delivery', 'h' => 'Short (up to about 20 letters). Leave it empty to answer only when typed.'],
+                    ['k' => 'keywords', 't' => 'textarea', 'l' => 'Words that ask for it', 'rows' => 3,
+                        'h' => 'Commas between them, any language. Word endings and small typos are understood: "deliver" also finds "delivery".'],
+                    ['k' => 'answer', 't' => 'rich', 'l' => 'Answer', 'h' => '{price}, {was}, {product}, {pay} and {store} fill themselves in. An answer with a [part to fill in] stays off the live page.'],
+                    ['k' => 'label', 't' => 'text', 'l' => 'Button under the answer (optional)', 'p' => 'Order now'],
+                    ['k' => 'link', 't' => 'link', 'l' => 'That button goes to'],
+                    ['k' => 'not', 't' => 'text', 'l' => 'Not when these words are in it (optional)', 'p' => 'free', 'h' => 'Commas between them.'],
+                ]],
+                ['k' => 'words', 't' => 'textarea', 'l' => 'Words that mean the same', 'rows' => 3, 'p' => "parcel, package, box\ncod, cash on delivery",
+                    'h' => 'One group per line. A word in a group finds answers that list any word of it.'],
+                ['k' => 'miss', 't' => 'rich', 'l' => 'When no answer fits', 'p' => 'Sorry, I don\'t have an answer for that yet. Try other words, or tap a question below.'],
+                ['k' => 'whatsapp', 't' => 'text', 'l' => 'WhatsApp number for a person', 'p' => '60123456789',
+                    'h' => 'With the country code. When the chat can\'t answer three times in a row, or a buyer asks for a person, they get a WhatsApp link with their question typed in.'],
+                ['k' => 'email', 't' => 'text', 'l' => 'Or an email address', 'p' => 'hello@yourstore.com'],
+                ['k' => 'placeholder', 't' => 'text', 'l' => 'Text in the empty box', 'p' => 'Type your question…'],
+                ['k' => 'fine', 't' => 'text', 'l' => 'Small print under the box', 'p' => 'Questions you type are saved to improve the answers.',
+                    'h' => 'Questions the chat couldn\'t answer are listed in Studio › Chat questions. A link works here: [Privacy](https://…).'],
+            ], 'hint' => 'Answers run in the buyer\'s browser: instant, no AI, nothing to pay per chat.'],
             'html' => ['Custom code', 'code', 'Layout', [
                 ['k' => 'code', 't' => 'code', 'l' => 'HTML', 'rows' => 12, 'p' => '<div class="my-box">…</div>',
                     'h' => 'Any HTML, CSS (<style>) or script. Scripts run on the live page, not in this preview.'],
@@ -281,6 +311,62 @@ final class Blocks
         $img = $p && $p['image'] ? '<div class="art">' . self::img($p['image'], $p['name'], 960) . '</div>' : '';
         return '<div class="w"><div class="offer">' . $img . '<div class="copy">' . self::h2($d, $p['name'] ?? '') . '<div class="prose">' . self::rich($d['body'] ?? '') . '</div>'
             . $price . self::button($d, $ctx, 'lg block') . self::note($d) . '</div></div></div>';
+    }
+
+    /**
+     * A chat: the first messages and the product card are in the HTML (search engines and pages
+     * without scripts see them); page.js adds the box to type in and answers from data-chat.
+     */
+    private static function rChat(array $d, array $ctx, array $b = []): string
+    {
+        $t = fn(string $s) => Lang::t($s, $ctx);
+        $cfg = Chat::config($d, $ctx);
+        $name = (string) $cfg['name'];
+        $full = ($d['layout'] ?? 'full') !== 'box';
+        $p = $ctx['products'][(int) ($d['product'] ?? 0)] ?? null;
+        $fill = Chat::filler($p, $ctx);
+        $cur = $ctx['store']['currency'];
+        $said = '<span class="sr">' . e($cfg['txt']['bot']) . ': </span>';
+        $av = ($d['avatar'] ?? '') !== '' ? '<span class="chat-av">' . self::img((string) $d['avatar'], '', 96, true) . '</span>'
+            : '<span class="chat-av" aria-hidden="true">' . e(mb_strtoupper(mb_substr($name, 0, 1))) . '</span>';
+        $msgs = '';
+        foreach ((array) ($d['messages'] ?? []) as $m) {
+            $text = trim((string) ($m['text'] ?? ''));
+            $img = (string) ($m['image'] ?? '');
+            if ($text === '' && $img === '') {
+                continue;
+            }
+            $msgs .= '<div class="cm bot">' . $said . '<div class="bub' . ($img !== '' ? ' has-img' : '') . '">' . ($img !== '' ? self::img($img, '', 720) : '')
+                . ($text !== '' ? '<div class="bub-t">' . self::rich($fill($text)) . '</div>' : '') . '</div></div>';
+        }
+        if ($p) {
+            $msgs .= '<div class="cm bot">' . $said . '<div class="bub card">' . ($p['image'] ? self::img($p['image'], $p['name'], 720) : '')
+                . '<div class="card-c"><b class="card-n">' . e($p['name']) . '</b><div class="price"><b>' . e(money($p['price_minor'], $cur)) . '</b>'
+                . ($p['compare_minor'] ? '<s>' . e(money($p['compare_minor'], $cur)) . '</s><em>' . e(self::save($p)) . '</em>' : '') . '</div>'
+                . self::button($d, $ctx, 'block') . '</div></div></div>';
+        } elseif (trim((string) ($d['button'] ?? '')) !== '') {
+            $msgs .= '<div class="cm bot go">' . self::button($d, $ctx) . '</div>';
+        } elseif (!empty($ctx['preview']) && (int) ($d['product'] ?? 0) === 0) {
+            $msgs .= '<p class="pv-hint">Pick a product in this block\'s settings to show its card and price.</p>';
+        }
+        $todo = 0;
+        foreach ((array) ($cfg['rules'] ?? []) as $r) {
+            $todo += (int) ($r['u'] ?? 0);
+        }
+        $hint = !empty($ctx['preview']) && $todo ? '<p class="pv-hint">' . $todo . ($todo === 1 ? ' answer still has' : ' answers still have') . ' a [part to fill in], so '
+            . ($todo === 1 ? 'it stays' : 'they stay') . ' off the live page until it\'s written.</p>' : '';
+        $id = 'chat-q-' . preg_replace('/[^a-z0-9]/', '', (string) ($b['id'] ?? 'x'));
+        $fine = trim((string) ($d['fine'] ?? ''));
+        $ph = trim((string) ($d['placeholder'] ?? '')) ?: $t('Type your question…');
+        return '<div class="w chat-w">' . $hint . '<div class="chat' . ($full ? ' full' : '') . '" data-chat="' . e((string) json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '">'
+            . '<div class="chat-top">' . $av . '<div class="chat-who"><b>' . e($name) . '</b><small>' . e(trim((string) ($d['status'] ?? '')) ?: $t('Automated replies')) . '</small></div>'
+            . ($full ? '<button type="button" class="chat-all" data-chat-all hidden>' . e($t('See the whole page')) . '</button>' : '') . '</div>'
+            . '<div class="chat-log" role="log" aria-label="' . e($t('Chat')) . '" tabindex="0">' . $msgs . '</div>'
+            . '<form class="chat-in" hidden><label class="sr" for="' . $id . '">' . e($t('Your question')) . '</label>'
+            . '<input id="' . $id . '" type="text" name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="' . e($ph) . '">'
+            . '<button type="submit" aria-label="' . e($t('Send')) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>'
+            . ($fine !== '' ? '<p class="chat-fine">' . self::inline($fine) . '</p>' : '')
+            . '</div></div>';
     }
 
     private static function rCta(array $d, array $ctx): string

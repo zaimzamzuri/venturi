@@ -12,6 +12,7 @@
 
 declare(strict_types=1);
 
+use Venturi\Chat;
 use Venturi\Checkout;
 use Venturi\Countries;
 use Venturi\Crypto;
@@ -374,6 +375,21 @@ T::section('Translations', function () {
     $store = ['currency' => 'EUR', 'locale' => 'de', 'settings' => ['words' => ['Continue' => "Los geht's"]]];
     T::same("the owner's own words win", Lang::t('Continue', $store), "Los geht's");
     T::same('placeholders are filled in', Words::fill('Hi {name}, order #{order}', ['name' => 'Aina', 'order' => 1001]), 'Hi Aina, order #1001');
+});
+
+T::section('The chat reads words the way buyers type them', function () {
+    T::same('small letters, no accents, signs gone, long repeats squeezed', Chat::plain('  ¿Cuánto   CUESTA?!  Sooooo  '), 'cuanto cuesta so');
+    T::same('... in every buyer language', [Chat::plain('Livraison à Paris'), Chat::plain('Größe'), Chat::plain('Ölçü'), Chat::plain('Paiement Œuvre')],
+        ['livraison a paris', 'grosse', 'olcu', 'paiement oeuvre']);
+    T::same('a list of words: by comma, semicolon, line or Arabic and Chinese commas, each once', Chat::words("Price, how much;harga\nPRICE،cost、total，berapa"),
+        ['price', 'how much', 'harga', 'cost', 'total', 'berapa']);
+    T::same('... at most 80, none longer than 60 letters', [count(Chat::words(implode(',', range(1, 120)))), Chat::words(str_repeat('ab', 31) . ', ok')], [80, ['ok']]);
+    T::ok('an answer with a [part to fill in] is unfinished', Chat::unfinished('We deliver in [how many] days.'));
+    T::ok('... but not a link, a short [x] or nothing in brackets', !Chat::unfinished('See [our reviews](https://example.com)') && !Chat::unfinished('Tick [x] here') && !Chat::unfinished('No brackets'));
+    $js = (string) file_get_contents(ROOT . '/public/assets/page.js');
+    T::ok('the page reads words with the same rules (one list of letters swapped, the same squeeze)', str_contains($js, ".replace(/ß/g, 'ss')") && str_contains($js, '/(\p{L})\1{2,}/gu'));
+    T::same('asking for a person is understood in the 7 buyer languages', array_map(fn($w) => in_array(Chat::plain($w), array_map([Chat::class, 'plain'], Chat::PERSON), true),
+        ['human', 'manusia', 'petugas', 'humano', 'atendente', 'personne', 'mitarbeiter']), array_fill(0, 7, true));
 });
 
 T::section('Hooks', function () {
@@ -1736,14 +1752,15 @@ PHP);
             $links = Checkout::links($o1, $store);
             T::ok('the thank-you page links to the store\'s own tracking page, in its words', in_array(['label' => Lang::t('Track your parcel', $store), 'url' => $m->trackUrl($o1, $store)], $links, true));
 
-            $raw = json_encode(['topic' => 'shipment.status.update', 'shipment_number' => $s1['ref'], 'awb_number' => $s1['awb'], 'shipment_status_code' => 3, 'shipment_status' => 'Collected', 'event_date' => $myt(2)]);
+            $at = $myt(2); // once: a second can tick between two calls
+            $raw = json_encode(['topic' => 'shipment.status.update', 'shipment_number' => $s1['ref'], 'awb_number' => $s1['awb'], 'shipment_status_code' => 3, 'shipment_status' => 'Collected', 'event_date' => $at]);
             $t = (string) time();
             $sig = 't=' . $t . ',v1=' . hash_hmac('sha256', $t . '.' . $raw, 'ep-secret');
             T::same('EasyParcel\'s updates: signed with the client secret, within 5 minutes', [EasyParcel::verify($raw, $sig, 'ep-secret'), EasyParcel::verify($raw, $sig, 'other'),
                 EasyParcel::verify($raw . ' ', $sig, 'ep-secret'), EasyParcel::verify($raw, $sig, 'ep-secret', time() + 400)], [true, false, false, false]);
             $c = $m->carrier($store);
             $s1 = $m->apply($ship($o1), $c->parse(json_decode($raw, true)));
-            T::same('... picked up: the parcel moves along, in Malaysian time turned to UTC', [$s1['status'], $s1['status_text'], $s1['status_at']], ['collected', 'Collected', Carrier::utc($myt(2))]);
+            T::same('... picked up: the parcel moves along, in Malaysian time turned to UTC', [$s1['status'], $s1['status_text'], $s1['status_at']], ['collected', 'Collected', Carrier::utc($at)]);
             $s1 = $m->apply($s1, $c->parse(['topic' => 'shipment.status.update', 'shipment_number' => $s1['ref'], 'shipment_status_code' => 2, 'event_date' => $myt(-1)]));
             T::same('... an older update arriving late doesn\'t move it back', $s1['status'], 'collected');
             $s1 = $m->apply($s1, $c->parse(['topic' => 'shipment.tracking.update', 'shipment_number' => $s1['ref'], 'latest_shipment_status_code' => 4, 'latest_tracking_status' => 'In transit',
@@ -2690,6 +2707,74 @@ PHP);
         T::same('a week still compares with the whole week before', [$w['now']['orders'], $w['now']['sales'], $w['before']['orders']], [5, 19000, 0]);
         Db::run('DELETE FROM orders WHERE store_id = ?', [$sid]);
         Db::run('DELETE FROM stores WHERE id = ?', [$sid]);
+    });
+
+    T::section('The chat sales page', function () use (&$W) {
+        $store = $W['store'];
+        $sid = (int) $store['id'];
+        $serum = Db::one('SELECT * FROM products WHERE id = ?', [$W['serum']]);
+        $fid = Flow::create($store, 'Chat', 'chat', $serum);
+        Db::update('flows', ['status' => 'live'], 'id = ?', [$fid]);
+        [$sales, $order] = Db::all('SELECT * FROM steps WHERE flow_id = ? ORDER BY position', [$fid]);
+        $variant = Db::one('SELECT * FROM variants WHERE step_id = ? ORDER BY id LIMIT 1', [$sales['id']]);
+        $docOf = fn(string $col = 'doc') => (string) Db::value("SELECT $col FROM variants WHERE id = ?", [$variant['id']]);
+        $first = json_col($docOf())['blocks'][0] ?? [];
+        T::same('the chat template opens with the chat, full screen on phones', [$first['t'] ?? '', $first['d']['layout'] ?? ''], ['chat', 'full']);
+        $titles = array_map(fn($t) => Lang::t($t, $store), ['Price', 'Delivery', 'Ways to pay', 'Returns', 'Can I trust you?']);
+        T::ok("... with the starter answers, in the store's language", array_column(array_slice((array) ($first['d']['rules'] ?? []), 0, 5), 'title') === $titles && $titles[0] !== 'Price');
+
+        $page = function (bool $preview) use ($sales, $variant, $store, $docOf) {
+            [$html] = Publisher::html(json_col($docOf()), Publisher::context($sales, $variant, $preview, null, $store));
+            preg_match('/data-chat="([^"]*)"/', $html, $m);
+            return [$html, json_decode(html_entity_decode($m[1] ?? '', ENT_QUOTES | ENT_HTML5), true) ?: []];
+        };
+        [$html, $live] = $page(false);
+        T::ok('the page carries the chat: a log screen readers follow, and a form that shows once the script runs', str_contains($html, 'role="log"') && (bool) preg_match('/<form class="chat-in"[^>]*hidden/', $html));
+        T::same('answers with a [part to fill in] stay off the live page', array_column($live['rules'] ?? [], 't'), [$titles[0], $titles[2], '', '']);
+        [, $pv] = $page(true);
+        T::same('... the preview shows them, marked, and sends nothing', [count($pv['rules'] ?? []), count(array_filter($pv['rules'] ?? [], fn($r) => !empty($r['u']))), $pv['post'] ?? '', $pv['pv'] ?? 0], [7, 3, '', 1]);
+        $price = $live['rules'][0] ?? [];
+        T::ok('the price answer fills in the product and its price, with a button to the order form', str_contains($price['a'] ?? '', money((int) $serum['price_minor'], 'MYR'))
+            && str_contains($price['a'] ?? '', e($serum['name'])) && ($price['l']['h'] ?? '') === Publisher::path($store, $order['slug']));
+        T::ok('unanswered questions go back to this page\'s step', str_ends_with((string) ($live['post'] ?? ''), '/_v/chat/' . $sales['id']));
+        $ways = ['store' => $store, 'gateways' => [['id' => 'test-pay', 'label' => 'Test payment'], ['id' => 'cod', 'label' => 'Tunai'], ['id' => 'chip', 'label' => 'FPX'],
+            ['id' => 'stripe', 'label' => 'fpx'], ['id' => 'bank-transfer', 'label' => 'Pindahan bank']]];
+        T::same('"{pay}" names the ways to pay buyers see, each once, never the test payment', Chat::ways($ways), 'Tunai, FPX atau Pindahan bank');
+        T::same('... unless it is the only one', Chat::ways(['store' => $store, 'gateways' => [['id' => 'test-pay', 'label' => 'Test payment']]]), 'Test payment');
+
+        $ask = fn(string $q, string $kind = 'miss') => Chat::record($sales, (int) $variant['id'], $q, $kind);
+        $count = fn() => (int) Db::value('SELECT COUNT(*) FROM chat_questions WHERE step_id = ?', [$sales['id']]);
+        $ask('Do you ship to Brunei? Email me at aina@example.com or +60 12-345 6789');
+        $row = Db::one('SELECT * FROM chat_questions WHERE step_id = ?', [$sales['id']]);
+        T::same('a question the chat could not answer is kept, without the email address or phone number', $row['question'] ?? '', 'Do you ship to Brunei? Email me at [email] or [number]');
+        $ask('do you ship to BRUNEI??  email me at x@y.co or 0123456789');
+        $ask('2');
+        $ask('?!');
+        T::same('... asked again in other letters it counts twice; a button picked by typing "2" is not a question', [(int) Db::value('SELECT times FROM chat_questions WHERE id = ?', [$row['id']]), $count()], [2, 1]);
+        $ask('do you ship to brunei, email me at a@b.cc or 0123456789', 'person');
+        T::same('a buyer who asked for a person is marked so', Db::value('SELECT kind FROM chat_questions WHERE id = ?', [$row['id']]), 'person');
+        $ask(str_repeat('a very long question ', 40));
+        T::ok('long questions are cut to 300 letters', (int) Db::value('SELECT MAX(CHAR_LENGTH(question)) FROM chat_questions WHERE step_id = ?', [$sales['id']]) === 300);
+        $open = Chat::open($sid);
+        T::same("Studio's list: open questions, most asked first, with their page", [count($open), (int) ($open[0]['times'] ?? 0), $open[0]['flow_name'] ?? ''], [2, 3, 'Chat']);
+        $view = render('studio/chat/index', ['store' => $store, 'open' => $open, 'answers' => [(int) $sales['id'] => $titles], 'done' => 0]);
+        T::ok('... shown with a way to teach the chat each one', str_contains($view, 'ship to brunei') && str_contains($view, 'name="words"') && str_contains($view, e($titles[1])));
+
+        Db::update('variants', ['published_doc' => $docOf(), 'published_at' => now()], 'id = ?', [$variant['id']]);
+        T::same('teaching adds words to an answer; a page that was live goes live with them', Chat::teach((int) $sales['id'], 2, 'duitnow, qr'), 1);
+        $rules = Chat::answers((int) $sales['id'])[2] ?? [];
+        T::ok('... the words are added to that answer', str_ends_with((string) ($rules[2]['keywords'] ?? ''), ', duitnow, qr') && $docOf() === $docOf('published_doc'));
+        $d = json_col($docOf());
+        $d['blocks'][0]['d']['name'] = 'Kedai Glow';
+        Db::update('variants', ['doc' => json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)], 'id = ?', [$variant['id']]);
+        T::same('a page with other changes waiting is not published by teaching', Chat::teach((int) $sales['id'], null, 'gift wrap, balut', 'Yes, we gift-wrap for free.', 'Gift wrap'), 0);
+        $rules = Chat::answers((int) $sales['id'])[2] ?? [];
+        T::ok('... the new answer waits in its draft', count($rules) === 8 && ($rules[7]['title'] ?? '') === 'Gift wrap' && !str_contains($docOf('published_doc'), 'Gift wrap'));
+        Publisher::store($sid);
+        $file = (string) @file_get_contents(STORAGE . "/cache/pages/$sid/{$variant['id']}.html");
+        T::same('the published page answers with the taught words, not the draft', [str_contains($file, 'duitnow'), str_contains($file, 'Gift wrap')], [true, false]);
+        Db::update('flows', ['status' => 'draft'], 'id = ?', [$fid]);
+        Publisher::store($sid);
     });
 
     T::section('The public demo', function () use (&$W) {

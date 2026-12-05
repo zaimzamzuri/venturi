@@ -4,7 +4,7 @@
 
 **Venturi is a sales funnel and checkout that runs on your own server. Free, open source, no fee per funnel.**<br>Sales page, order form, one-click upsells and thank-you page, paid the way your buyers already pay.
 
-**[Website](https://zaimzamzuri.my/venturi/)** · [Set up](#set-up-in-minutes) · [Every feature](#every-feature) · [Payment methods](#payment-methods) · [Install](#install) · [License: AGPL-3.0](LICENSE)
+**[Website](https://zaimzamzuri.my/venturi/)** · **[Try the demo](https://zaimzamzuri.my/venturi/demo/)** · [Set up](#set-up-in-minutes) · [Every feature](#every-feature) · [Payment methods](#payment-methods) · [Install](#install) · [License: AGPL-3.0](LICENSE)
 
 [![Tests](https://github.com/zaimzamzuri/venturi/actions/workflows/tests.yml/badge.svg)](https://github.com/zaimzamzuri/venturi/actions/workflows/tests.yml) [![Latest release](https://img.shields.io/github/v/release/zaimzamzuri/venturi?label=latest&color=c23a1c)](https://github.com/zaimzamzuri/venturi/releases/latest)
 
@@ -57,14 +57,14 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 980 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 1012 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
 - In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.00**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
 - Every page after the ad is just as quick: the upsell answers in **0.51 ms**, and the thank-you page, which is built for each order, in **7.2 ms**. On the same slow phone they show in **1.02 s** and **0.96 s**.
-- Venturi is about **3.1 MB** of code (1.0 MB as tar.gz, 1.2 MB as a zip) and 26 database tables, plus 11 for the built-in modules that stay empty until you use them. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
+- Venturi is about **3.3 MB** of code (1.1 MB as tar.gz, 1.2 MB as a zip) and 27 database tables, plus 11 for the built-in modules that stay empty until you use them. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
 <details>
 <summary>How we measured</summary>
@@ -144,7 +144,8 @@ WordPress 7.1.5 with WooCommerce 11.3.1 and the default theme, on the same test 
 Everything comes in the one download. Nothing to buy, no add-on to unlock.
 
 - **Studio**, where you run it all: flows, pages, products, orders, contacts, payments, modules and settings, light or dark, on a computer or a phone.
-- **6 flow templates** (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up, or start empty) and a visual editor with **18 blocks**.
+- **7 flow templates** (sales page and checkout, chat sales page, checkout with upsells, one-page order form, lead magnet, event sign-up, or start empty) and a visual editor with **19 blocks**.
+- **A chat sales page**: the offer as a chat, full screen on a phone. Buyers tap or type a question and get your answer at once, typos and all, in 7 languages, with no AI and nothing to pay per chat. What it can't answer comes to Studio, where one step teaches it. [Try it in the demo](https://zaimzamzuri.my/venturi/demo/).
 - **17 payment methods**: 14 online payment services, cash on delivery, bank transfer and a test method.
 - **13 modules**: couriers, invoices, ad spend and ROAS, unfinished order reminders, affiliates, backups, Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
 - **Subscriptions and memberships**: every day, week, month or year, payment plans, free days or an intro price, renewals charged on the day or paid by an emailed link, members-only pages that open day by day, and a page for each buyer to pay, cancel or resume.
@@ -154,7 +155,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **980** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **1012** automated checks.
 
 <table>
 <tr>
@@ -201,12 +202,12 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**428 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**449 features in 29 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
 
-- **Start from a template.** Pick one of 6 ready flows (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up or start empty) and get the pages already in order.
+- **Start from a template.** Pick one of 7 ready flows (sales page and checkout, chat sales page, checkout with upsells, one-page order form, lead magnet, event sign-up or start empty) and get the pages already in order.
 - **Eight kinds of page.** Mix landing pages, sales pages, lead forms, checkouts, upsells, downsells, thank-you pages and plain pages in any order you like.
 - **Example copy on every new page.** New pages arrive with headings, benefits, reviews, a price box and questions written for that kind of page, so you edit instead of facing a blank screen.
 - **Flow map.** See all your pages as small pictures in one row, with how many visitors reached each one and how many dropped off in between.
@@ -235,7 +236,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Click to edit.** Click any part of the preview to open its settings.
 - **Drag to reorder.** Drag blocks into a new order, or move, copy and delete them, with a check before you remove an order form, yes/no buttons or a sign-up form.
 - **Blocks that fit the page.** The block list only offers blocks that work on the kind of page you are editing, so an order form never ends up on an upsell by mistake.
-- **18 ready blocks.** Build pages from 18 block types, from headlines and reviews to order forms and countdowns.
+- **19 ready blocks.** Build pages from 19 block types, from headlines and reviews to order forms, countdowns and a chat.
 - **Hero.** Open the page with a big headline, a short line, a button and a picture, centered or side by side.
 - **Text and Picture and text.** Tell your story in plain paragraphs, or next to a picture.
 - **Picture.** Show a picture as wide as the text, wider, or edge to edge, with alt text that is read aloud for people who can't see it.
@@ -258,7 +259,34 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Look and branding</b> · 11</summary>
+<summary><b>Chat sales page</b> · 21</summary>
+
+- **The offer as a chat.** The Chat block turns a sales page into a conversation: your first messages, the product card with its price and an Order button, and questions to tap.
+- **Full screen on a phone.** Shown as the whole page, the chat fills a phone like a messaging app, keeps the typing box above the keyboard, and sits in a window in the middle on a computer. Or show it as a box among your other blocks.
+- **The whole page one tap away.** Buyers who want to read can open the full sales page and come back to the chat with a floating button, and search engines read every block either way.
+- **Instant answers, no AI.** The answers travel with the page and are matched in the buyer's browser, so they come at once, work on a slow connection and cost nothing per chat.
+- **Understands how buyers type.** Capital letters, accents, typos, word endings, the start of a word and stretched letters ("helloooo") all find the right answer, and so do Malay and Indonesian endings like "harganya".
+- **Rare words count more.** A word only one answer uses decides more than a word many answers share, and a phrase you list, like "cash on delivery", is matched as a whole.
+- **Words that mean the same.** List groups of words, one group per line, and any word in a group finds the answers that use another.
+- **"Did you mean" buttons.** When two answers fit about as well, the chat asks with buttons instead of guessing, and buyers can type 1, 2 or 3 to pick one.
+- **Starter answers in your language.** A new chat comes with answers for the questions buyers ask most: the price, delivery, ways to pay, returns and "can I trust you?", in the store's language.
+- **Answers that fill themselves in.** {price}, {was}, {product}, {store} and {pay} are filled in from the product and your payment methods, so prices and ways to pay are never out of date.
+- **Nothing half-written goes live.** An answer with a [part to fill in] stays off the live page, and the editor preview tells you how many are left.
+- **Buttons under answers.** Any answer can end with a button: to the order form, another page, a section of the page or a web address.
+- **Not for these words.** Keep an answer from showing when certain words are in the question, like "free" for a price answer.
+- **Hand-off to a person.** When the chat can't answer three times in a row, or a buyer asks for a person in any of the 7 languages, it offers WhatsApp or email with their question already typed in.
+- **Chat questions in Studio.** What buyers asked that no answer fitted, and who asked for a person, lands in Studio, most asked first.
+- **Teach it in one step.** Add a question's words to an answer or write a new one from that list, and a live page answers with it at once.
+- **Questions kept without contact details.** Email addresses and phone numbers in a question are blanked out before it is saved, repeats are counted instead of stored again, and each visitor can send only so many.
+- **Ad events from the chat.** Meta, TikTok and Google get an event when a chat starts, when it answers and when a buyer opens WhatsApp or email from it, never what was typed.
+- **Made for every buyer.** Screen readers announce each new message, every choice is a real button, the keyboard works throughout, and the motion stops for people who ask for less.
+- **Every word is yours.** The name, picture, status line, first messages, answers, button texts, the text in the empty box, the small print and the message when nothing fits are all set in the block, and the chat's own phrases can be reworded per store.
+- **Chat sales page template.** Start a flow that opens with the chat, followed by the full sales page, an order form and a thank-you page.
+
+</details>
+
+<details>
+<summary><b>Look and branding</b> · 12</summary>
 
 - **Accent colour.** Pick one of 7 ready colours or your own, and buttons, marks and highlights follow it.
 - **Page background.** Choose one of 6 soft backgrounds or your own colour.
@@ -318,7 +346,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Payment methods</b> · 27</summary>
+<summary><b>Payment methods</b> · 29</summary>
 
 - **17 payment methods built in.** Take payments through 14 online payment services, cash on delivery, bank transfer and a test method, all included.
 - **Stripe.** Buyers pay on Stripe's secure page by card or any method you turn on in Stripe, with one-click upsells for card payments and refunds from Studio.
@@ -690,7 +718,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Email</b> · 9</summary>
+<summary><b>Email</b> · 10</summary>
 
 - **Branded receipts.** Buyers get a receipt with your logo, your colour, the items, totals and their address.
 - **How to pay in the receipt.** Cash on delivery and bank transfer buyers get the payment instructions in their receipt.
@@ -727,7 +755,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Security and privacy</b> · 22</summary>
+<summary><b>Security and privacy</b> · 23</summary>
 
 - **Secrets locked away.** Payment keys, saved cards, webhook secrets and the email password are encrypted, so a copied database is useless without your config file.
 - **Sign-in protection.** Sign-in tries are limited per address and per email, and the answer takes the same time whether an account exists or not.
@@ -756,7 +784,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Install, update and command line</b> · 19</summary>
+<summary><b>Install, update and command line</b> · 22</summary>
 
 - **Browser installer.** Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file.
 - **Server check first.** The installer tells you what your server is missing before you start.
@@ -777,7 +805,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.
 - **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron, Cloudflare in front without TRUST_PROXY), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load.
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button.
-- **Public demo mode.** Run a demo where each visitor gets a store of their own, full of a month of sales, for an hour. It refuses shared settings, runs nobody's code, sends no email, calls no outside service, and removes each store with every row and picture when its time is up. See [docs/DEMO.md](docs/DEMO.md).
+- **Public demo mode.** Run a demo where each visitor gets a store of their own, full of a month of sales, for an hour. It refuses shared settings, runs nobody's code, sends no email, calls no outside service, and removes each store with every row and picture when its time is up. See [docs/DEMO.md](DEMO.md).
 - **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day.
 - **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download.
 
@@ -787,7 +815,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 <summary><b>Quality (tests)</b> · 10</summary>
 
 - **Built-in checks.** One command runs Venturi's own checks and says which pass.
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services.
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services.
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8.
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values.
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder.
@@ -1073,7 +1101,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 980 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), the chat sales page (answers left off until they're finished, questions kept without contact details, teaching it from Studio), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 1012 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

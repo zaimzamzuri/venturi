@@ -212,6 +212,15 @@ Pages are published as files, so `page.head` and `page.body_end` run when a page
 not on every visit. Thank-you pages are the exception: they are made for each visit and get
 `$page['order']`.
 
+The page's own script tells tracking code what happens in the browser with a `vt:track` event
+on `document`. Its `detail` holds `name` (`ChatStart`, `ChatAnswer` or `Contact`, from the Chat
+block), `data` (never what the buyer typed) and `id`, the same for every tag, so platforms can
+remove doubles:
+
+```js
+document.addEventListener('vt:track', e => { const d = e.detail || {}; /* send d.name, d.data, d.id */ });
+```
+
 Every published page has a strict security policy. Inline `<script>` blocks you return are
 allowed automatically. Outside addresses must be listed through `page.csp`:
 

@@ -122,6 +122,9 @@ final class Module extends \Venturi\Module
         }
         $js .= 'document.addEventListener("submit",function(e){var f=e.target;if(!f||!f.action||f.action.indexOf("/_v/optin/")<0)return;'
             . 'var i=f.querySelector("input[name=vt_eid]");ttq.track("Lead",{},i?{event_id:i.value}:{});},true);';
+        // The chat (page.js sends vt:track): Contact when a buyer opens WhatsApp or email from it,
+        // ChatStart and ChatAnswer as custom events. Never what the buyer typed.
+        $js .= 'document.addEventListener("vt:track",function(e){var d=e.detail||{};if(d.name)ttq.track(d.name,d.data||{},d.id?{event_id:d.id}:{});});';
         return '<script>' . $js . '</script>';
     }
 

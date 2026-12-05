@@ -122,6 +122,10 @@ final class Module extends \Venturi\Module
         // Lead: when a lead form is sent, with the id the server uses too.
         $js .= 'document.addEventListener("submit",function(e){var f=e.target;if(!f||!f.action||f.action.indexOf("/_v/optin/")<0)return;'
             . 'var i=f.querySelector("input[name=vt_eid]");fbq("track","Lead",{},i?{eventID:i.value}:{});},true);';
+        // The chat (page.js sends vt:track): Contact when a buyer opens WhatsApp or email from it,
+        // ChatStart and ChatAnswer as custom events. Never what the buyer typed.
+        $js .= 'document.addEventListener("vt:track",function(e){var d=e.detail||{};if(!d.name)return;'
+            . 'fbq(d.name==="Contact"?"track":"trackCustom",d.name,d.data||{},d.id?{eventID:d.id}:{});});';
         return '<script>' . $js . '</script>';
     }
 

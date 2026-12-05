@@ -4,7 +4,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 ## Funnels and flows
 
-- **Start from a template.** Pick one of 6 ready flows (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up or start empty) and get the pages already in order. <!-- src: app/Flow.php:89 counted: 6 templates in Flow::TEMPLATES -->
+- **Start from a template.** Pick one of 7 ready flows (sales page and checkout, chat sales page, checkout with upsells, one-page order form, lead magnet, event sign-up or start empty) and get the pages already in order. <!-- src: app/Flow.php:95 counted: 7 templates in Flow::TEMPLATES -->
 - **Eight kinds of page.** Mix landing pages, sales pages, lead forms, checkouts, upsells, downsells, thank-you pages and plain pages in any order you like. <!-- src: app/Flow.php:12 counted: 8 step kinds in Flow::KINDS -->
 - **Example copy on every new page.** New pages arrive with headings, benefits, reviews, a price box and questions written for that kind of page, so you edit instead of facing a blank screen. <!-- src: app/Templates.php:20 -->
 - **Flow map.** See all your pages as small pictures in one row, with how many visitors reached each one and how many dropped off in between. <!-- src: views/studio/flows/show.php:110 -->
@@ -30,7 +30,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Click to edit.** Click any part of the preview to open its settings. <!-- src: public/assets/editor.js:98 -->
 - **Drag to reorder.** Drag blocks into a new order, or move, copy and delete them, with a check before you remove an order form, yes/no buttons or a sign-up form. <!-- src: public/assets/editor.js:151 -->
 - **Blocks that fit the page.** The block list only offers blocks that work on the kind of page you are editing, so an order form never ends up on an upsell by mistake. <!-- src: public/assets/editor.js:175 -->
-- **18 ready blocks.** Build pages from 18 block types, from headlines and reviews to order forms and countdowns. <!-- src: app/Blocks.php:22 counted: 18 block types in Blocks::schema() -->
+- **19 ready blocks.** Build pages from 19 block types, from headlines and reviews to order forms, countdowns and a chat. <!-- src: app/Blocks.php:22 counted: 19 block types in Blocks::schema() -->
 - **Hero.** Open the page with a big headline, a short line, a button and a picture, centered or side by side. <!-- src: app/Blocks.php:22 -->
 - **Text and Picture and text.** Tell your story in plain paragraphs, or next to a picture. <!-- src: app/Blocks.php:31 -->
 - **Picture.** Show a picture as wide as the text, wider, or edge to edge, with alt text that is read aloud for people who can't see it. <!-- src: app/Blocks.php:43 -->
@@ -49,6 +49,30 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Link picker.** Point a link at a page in the flow, a section on the page or any web address without typing addresses by hand. <!-- src: public/assets/editor.js:285 -->
 - **Picture library.** Upload JPG, PNG, WebP or GIF pictures once and reuse them, or drop a picture straight onto a field. <!-- src: views/layout/editor.php:71 -->
 - **Lists you can rearrange.** Add, move and remove items in reviews, benefits and questions. <!-- src: public/assets/editor.js:315 -->
+
+## Chat sales page
+
+- **The offer as a chat.** The Chat block turns a sales page into a conversation: your first messages, the product card with its price and an Order button, and questions to tap. <!-- src: app/Blocks.php:97 -->
+- **Full screen on a phone.** Shown as the whole page, the chat fills a phone like a messaging app, keeps the typing box above the keyboard, and sits in a window in the middle on a computer. Or show it as a box among your other blocks. <!-- src: public/assets/page.js:410 -->
+- **The whole page one tap away.** Buyers who want to read can open the full sales page and come back to the chat with a floating button, and search engines read every block either way. <!-- src: public/assets/page.js:418 -->
+- **Instant answers, no AI.** The answers travel with the page and are matched in the buyer's browser, so they come at once, work on a slow connection and cost nothing per chat. <!-- src: public/assets/page.js:204 -->
+- **Understands how buyers type.** Capital letters, accents, typos, word endings, the start of a word and stretched letters ("helloooo") all find the right answer, and so do Malay and Indonesian endings like "harganya". <!-- src: public/assets/page.js:237 -->
+- **Rare words count more.** A word only one answer uses decides more than a word many answers share, and a phrase you list, like "cash on delivery", is matched as a whole. <!-- src: public/assets/page.js:256 -->
+- **Words that mean the same.** List groups of words, one group per line, and any word in a group finds the answers that use another. <!-- src: app/Chat.php:90 -->
+- **"Did you mean" buttons.** When two answers fit about as well, the chat asks with buttons instead of guessing, and buyers can type 1, 2 or 3 to pick one. <!-- src: public/assets/page.js:377 -->
+- **Starter answers in your language.** A new chat comes with answers for the questions buyers ask most: the price, delivery, ways to pay, returns and "can I trust you?", in the store's language. <!-- src: app/Chat.php:38 -->
+- **Answers that fill themselves in.** {price}, {was}, {product}, {store} and {pay} are filled in from the product and your payment methods, so prices and ways to pay are never out of date. <!-- src: app/Chat.php:125 -->
+- **Nothing half-written goes live.** An answer with a [part to fill in] stays off the live page, and the editor preview tells you how many are left. <!-- src: app/Chat.php:78 -->
+- **Buttons under answers.** Any answer can end with a button: to the order form, another page, a section of the page or a web address. <!-- src: app/Chat.php:85 -->
+- **Not for these words.** Keep an answer from showing when certain words are in the question, like "free" for a price answer. <!-- src: app/Blocks.php:115 -->
+- **Hand-off to a person.** When the chat can't answer three times in a row, or a buyer asks for a person in any of the 7 languages, it offers WhatsApp or email with their question already typed in. <!-- src: public/assets/page.js:357 -->
+- **Chat questions in Studio.** What buyers asked that no answer fitted, and who asked for a person, lands in Studio, most asked first. <!-- src: app/Controllers/ChatQuestions.php:16 -->
+- **Teach it in one step.** Add a question's words to an answer or write a new one from that list, and a live page answers with it at once. <!-- src: app/Chat.php:241 -->
+- **Questions kept without contact details.** Email addresses and phone numbers in a question are blanked out before it is saved, repeats are counted instead of stored again, and each visitor can send only so many. <!-- src: app/Chat.php:196 -->
+- **Ad events from the chat.** Meta, TikTok and Google get an event when a chat starts, when it answers and when a buyer opens WhatsApp or email from it, never what was typed. <!-- src: packages/meta/module.php:125 -->
+- **Made for every buyer.** Screen readers announce each new message, every choice is a real button, the keyboard works throughout, and the motion stops for people who ask for less. <!-- src: app/Blocks.php:364 -->
+- **Every word is yours.** The name, picture, status line, first messages, answers, button texts, the text in the empty box, the small print and the message when nothing fits are all set in the block, and the chat's own phrases can be reworded per store. <!-- src: app/Blocks.php:97 -->
+- **Chat sales page template.** Start a flow that opens with the chat, followed by the full sales page, an order form and a thank-you page. <!-- src: app/Templates.php:83 -->
 
 ## Look and branding
 
@@ -503,8 +527,8 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 ## Quality (tests)
 
-- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 44 T::section() calls -->
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services. <!-- src: tests/run.php:575 -->
+- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 50 T::section() calls -->
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services. <!-- src: tests/run.php:575 -->
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8. <!-- src: .github/workflows/tests.yml:1 -->
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:436 -->
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:449 -->

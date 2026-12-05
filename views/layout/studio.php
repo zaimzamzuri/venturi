@@ -24,6 +24,11 @@ if ($store && (Db::value('SELECT id FROM subscriptions WHERE store_id = ? LIMIT 
     || Db::value("SELECT id FROM products WHERE store_id = ? AND billing = 'repeat' AND deleted_at IS NULL LIMIT 1", [$store['id']]))) {
     array_splice($items, 4, 0, [['subscriptions', 'Subscriptions', 'studio/subscriptions', 'refresh']]);
 }
+// Chat questions: once a page has a chat (or buyers asked it something).
+$chatOpen = $store ? (int) Db::value("SELECT COUNT(*) FROM chat_questions WHERE store_id = ? AND status = 'open'", [$store['id']]) : 0;
+if ($store && ($chatOpen || Db::value("SELECT v.id FROM variants v JOIN steps s ON s.id = v.step_id WHERE s.store_id = ? AND s.deleted_at IS NULL AND v.doc LIKE '%\"t\":\"chat\"%' LIMIT 1", [$store['id']]))) {
+    $items[] = ['chat', 'Chat questions', 'studio/chat', 'chat'];
+}
 $more = [
     ['payments', 'Payments', 'studio/payments', 'payments'],
     ['modules', 'Modules', 'studio/modules', 'modules'],
@@ -79,7 +84,8 @@ $initials = initials((string) ($u['name'] ?? 'V'));
     <nav class="nav">
       <?php foreach ($items as [$key, $label, $href, $ic]): ?>
         <a href="<?= e(url($href)) ?>"<?= $nav === $key ? ' aria-current="page"' : '' ?>><?= icon($ic) ?><?= e($label) ?>
-          <?php if ($key === 'orders' && $awaiting > 0): ?><span class="count" title="Orders to ship or confirm"><?= $awaiting ?></span><?php endif; ?></a>
+          <?php if ($key === 'orders' && $awaiting > 0): ?><span class="count" title="Orders to ship or confirm"><?= $awaiting ?></span><?php endif; ?>
+          <?php if ($key === 'chat' && $chatOpen > 0): ?><span class="count" title="Questions the chat couldn't answer"><?= $chatOpen ?></span><?php endif; ?></a>
       <?php endforeach; ?>
       <?php if ($more): ?><div class="sep"></div><?php endif; ?>
       <?php foreach ($more as [$key, $label, $href, $ic]): ?>

@@ -94,6 +94,7 @@ final class Flow
     /** Templates: id => [name, description, step kinds, accent of its picture]. */
     public const TEMPLATES = [
         'sales'   => ['Sales page and checkout', 'A page that sells, a checkout, a thank-you page. The classic.', ['sales', 'checkout', 'thankyou']],
+        'chat'    => ['Chat sales page', 'The offer as a chat, full screen on phones: buyers tap or type questions, get answers at once, then order.', ['sales', 'checkout', 'thankyou']],
         'upsell'  => ['Checkout with upsells', 'Sell, then offer one more thing with one click (and a smaller one if they say no).', ['sales', 'checkout', 'upsell', 'downsell', 'thankyou']],
         'cod'     => ['One-page order form', 'Everything on one page: the offer and the order form. Great with cash on delivery.', ['checkout', 'thankyou']],
         'lead'    => ['Lead magnet', 'Give something free for a name and email or phone, then make an offer.', ['optin', 'thankyou']],

@@ -345,6 +345,12 @@ function session_start_once(): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
+    // On the command line (the worker, the checks) after output, there is no browser to keep a
+    // session for: pages that need a form token get one that lasts as long as the run.
+    if (PHP_SAPI === 'cli' && headers_sent()) {
+        $_SESSION ??= [];
+        return;
+    }
     session_name('vtsid');
     session_set_cookie_params([
         'lifetime' => 0,
