@@ -1988,6 +1988,16 @@ PHP);
             return Packages::module('backups');
         };
         $bk = $set([]);
+        // Two made in the same second: only a number after the whole time says which came later, never its seconds.
+        T::same('which backup of its second a name is', array_map([$A, 'copyNumber'], ['venturi_2026-12-05_04-08-07.sql', 'venturi_2026-12-05_04-08-00.sql', 'venturi_2026-12-05_04-08-07-2.sql',
+            'venturi_2026-12-05_04-08-07-3.zip.enc', 'venturi_2026-12-05_04-08-07_before-restore.sql', 'venturi_2026-12-05_04-08-07_uploaded-2.sql']), [1, 1, 2, 3, 1, 2]);
+        $dir = $A::dir('db');
+        @mkdir($dir, 0775, true);
+        foreach (['venturi_2030-01-01_00-00-07-2.sql', 'venturi_2030-01-01_00-00-07.sql', 'venturi_2030-01-01_00-00-07-3.sql'] as $f) {
+            file_put_contents("$dir/$f", '-- test');
+        }
+        T::same('... so the newest of one second is listed first', array_slice(array_column($A::list('db'), 'name'), 0, 3), ['venturi_2030-01-01_00-00-07-3.sql', 'venturi_2030-01-01_00-00-07-2.sql', 'venturi_2030-01-01_00-00-07.sql']);
+        array_map('unlink', glob("$dir/venturi_2030-*"));
         T::ok('the module loads, ready with backups on this server only', $bk !== null && $bk->ready() === null);
         $A::$media = STORAGE . '/media-test';
         @mkdir(STORAGE . '/media-test/' . $sid, 0775, true);

@@ -57,10 +57,8 @@ final class Media
                     imagesavealpha($dst, true);
                     imagecopyresampled($dst, $src, 0, 0, 0, 0, $tw, $th, $w, $h);
                     imagewebp($dst, "$dir/$name-$tw.webp", 82);
-                    imagedestroy($dst);
                     $sizes[] = $tw;
                 }
-                imagedestroy($src);
             }
         }
         if ($sizes) {

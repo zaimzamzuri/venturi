@@ -84,9 +84,18 @@ final class Archive
             }
         }
         // Newest first; two made in the same second by their -2, -3 after the time.
-        $n = fn(string $name) => preg_match('/-(\d+)\.(sql|zip)$/', $name, $m) ? (int) $m[1] : 1;
-        usort($out, fn($a, $b) => [$b['time'], $n($b['name']), $b['name']] <=> [$a['time'], $n($a['name']), $a['name']]);
+        usort($out, fn($a, $b) => [$b['time'], self::copyNumber($b['name']), $b['name']] <=> [$a['time'], self::copyNumber($a['name']), $a['name']]);
         return $out;
+    }
+
+    /**
+     * Which backup of its second a name is: 1 for venturi_2026-12-05_10-00-07.sql, 2 for ..._10-00-07-2.sql
+     * (made in the same second), 3 for ..._10-00-07_uploaded-3.sql. Only a number after the whole
+     * time and its word counts, never the seconds themselves.
+     */
+    public static function copyNumber(string $name): int
+    {
+        return preg_match('/_\d{2}-\d{2}-\d{2}(?:_[a-z-]*[a-z])?-(\d+)\.(?:sql|zip)(?:\.enc)?$/', $name, $m) ? (int) $m[1] : 1;
     }
 
     /** Remove a backup here (and the key kept with it). */

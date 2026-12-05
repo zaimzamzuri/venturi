@@ -128,7 +128,7 @@ final class Offsite
                 $out[] = $f;
             }
         }
-        usort($out, fn($a, $b) => [$b['time'], $b['name']] <=> [$a['time'], $a['name']]);
+        usort($out, fn($a, $b) => [$b['time'], Archive::copyNumber($b['name']), $b['name']] <=> [$a['time'], Archive::copyNumber($a['name']), $a['name']]);
         return $out;
     }
 

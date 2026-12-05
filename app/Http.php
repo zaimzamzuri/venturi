@@ -62,11 +62,9 @@ final class Http
         $out = curl_exec($ch);
         if ($out === false) {
             $err = curl_error($ch);
-            curl_close($ch);
             throw new \RuntimeException(parse_url($url, PHP_URL_HOST) . ' could not be reached: ' . $err);
         }
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
         $json = json_decode((string) $out, true);
         return ['status' => $status, 'body' => (string) $out, 'json' => is_array($json) ? $json : null, 'headers' => $answer];
     }
