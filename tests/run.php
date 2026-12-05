@@ -54,6 +54,10 @@ require dirname(__DIR__) . '/app/boot.php';
 if (!defined('APP_KEY')) {
     define('APP_KEY', base64_encode(random_bytes(32))); // no config.php: a key for this run only
 }
+// The checks never touch the shop's own database: until the test database is opened, settings
+// start empty and asking for the database stops the check that did.
+define('VENTURI_CHECKS', true);
+(new ReflectionProperty(Settings::class, 'all'))->setValue(null, []);
 
 /** The checks' bookkeeping: sections of checks, each line "ok" or why not. */
 final class T

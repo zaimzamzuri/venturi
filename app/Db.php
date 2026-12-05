@@ -16,6 +16,9 @@ final class Db
     public static function pdo(): PDO
     {
         if (self::$pdo === null) {
+            if (defined('VENTURI_CHECKS')) { // tests/run.php: never the shop's own database
+                throw new \RuntimeException('A check without a database asked for one.');
+            }
             self::$pdo = self::connect(DB_HOST, (int) (defined('DB_PORT') ? DB_PORT : 3306), DB_NAME, DB_USER, DB_PASS);
         }
         return self::$pdo;
