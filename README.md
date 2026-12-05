@@ -57,12 +57,13 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 957 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 968 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
-- In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.01**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
+- In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.00**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
+- Every page after the ad is just as quick: the upsell answers in **0.51 ms**, and the thank-you page, which is built for each order, in **7.2 ms**. On the same slow phone they show in **1.02 s** and **0.96 s**.
 - Venturi is about **3.1 MB** of code (1.0 MB as tar.gz, 1.2 MB as a zip) and 26 database tables, plus 11 for the built-in modules that stay empty until you use them. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
 <details>
@@ -77,11 +78,14 @@ A published page is a file Venturi wrote once, when you pressed Publish. Every v
 | The same page on OpenLiteSpeed | 0.80 ms | OpenLiteSpeed 1.9.5 and LiteSpeed's PHP 8.4 (persistent connection off), same test |
 | The same page over HTTPS | 0.77 ms once connected (0.73 ms over plain HTTP in the same run); about 2 ms on a new connection | OpenLiteSpeed, HTTP/2, TLS 1.3: making the secure connection takes about 1.2 ms, once per visitor |
 | Order form, time to first byte | 0.51 ms | nginx and PHP-FPM |
+| Upsell page, time to first byte | 0.51 ms | nginx and PHP-FPM, measured 5 December with Venturi 0.8.2 |
+| Thank-you page, time to first byte | 7.2 ms | built for each order: PHP runs and reads the order (12.6 ms in 0.8.1) |
 | Database queries per visit | 0 | the database's own query counter, around 1,000 visits |
 | PHP files and memory per visit | 2 files, 2 MB | PHP's own counters (2 MB is its smallest step) |
 | Building a page, once per Publish | 1.49 ms sales page, 2.58 ms order form | 3 and 6 database queries |
 | First visit, demo sales page | about 110 KB, 4 requests | bytes sent; about 20 KB with the System font |
-| Largest paint, layout shift | 1.38 s, 0.01 | Chrome trace, phone 412 px wide, Slow 4G, 4x slower CPU |
+| Largest paint, layout shift | 1.38 s, 0.00 | Chrome trace, phone 412 px wide, Slow 4G, 4x slower CPU (Venturi 0.8.2) |
+| The rest of the journey | order form 1.11 s and 0.01, upsell 1.02 s and 0.00, thank-you page 0.96 s and 0.00 | the same trace for each page |
 | Lighthouse (mobile), sales page | 100, 100, 100 | accessibility, best practices, SEO |
 
 Measured on 4 December 2026 (OpenLiteSpeed and HTTPS on 5 December) on a test box: Debian 13 (WSL) on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8. Your server will give other numbers. What stays the same: a visit to a published page reads a file and does no database work.
@@ -150,7 +154,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **957** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **968** automated checks.
 
 <table>
 <tr>
@@ -197,7 +201,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**418 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**422 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -482,12 +486,14 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Speed and publishing</b> · 11</summary>
+<summary><b>Speed and publishing</b> · 13</summary>
 
 - **Ready-made pages.** Published pages are saved as finished HTML and sent without touching the database, so they load fast even on small hosting.
 - **Pictures sized for every screen.** Uploaded pictures are turned into WebP at three sizes, and each screen loads the size it needs, only when it scrolls into view.
 - **Phone photos the right way up.** Photos taken sideways on a phone are turned upright.
 - **Fonts from your own server.** The page font is loaded from your server, not from an outside font service.
+- **Text that doesn't jump.** Until the page font arrives, text is drawn in the phone's own Arial or Roboto, sized to match it weight by weight, prices and Narrow or Wide headings included, so lines don't move when it swaps in.
+- **Checkout and Studio start quickly.** Payment methods and modules start from a list kept ready on disk, without rereading their files or asking the database again for each one, so every order and Studio page answers sooner.
 - **Long browser caching.** Pictures, fonts, styles and scripts are kept by browsers for a year.
 - **Slow work in the background.** Emails, ad events, webhooks and publishing run in the background, so buyers never wait for them.
 - **Works without cron.** On hosting without scheduled tasks, Studio and checkout visits run waiting jobs now and then.
@@ -1049,7 +1055,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 957 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 968 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

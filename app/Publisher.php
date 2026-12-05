@@ -13,6 +13,63 @@ namespace Venturi;
 
 final class Publisher
 {
+    /**
+     * Until Archivo arrives, text is drawn in the phone's Arial (computers, iPhones) or Roboto (Android), scaled so
+     * each weight is as wide as Archivo at that weight: lines wrap the same and nothing jumps when it swaps in.
+     * Archivo grows wider as it gets bolder, so each range of weights the pages use has its own size, and its
+     * figures are wider than Arial's, so 0-9 get their own size too (prices then take the same room).
+     * Measured on shop text in English and Malay: [weights, Arial %, Roboto %, Arial 0-9 %, Roboto 0-9 %], with
+     * the Archivo weight each was matched to. From 575 up the bold Arial and Roboto are used.
+     */
+    private const FALLBACK_FACES = [
+        ['100 449', 98.24, 98.08, 101.29, 100.06],   // 400: body text
+        ['450 574', 99.93, 99.76, 102.38, 101.14],   // 500
+        ['575 624', 95.30, 101.23, 103.53, 100.36],  // 600
+        ['625 674', 96.91, 102.95, 105.33, 102.10],  // 650: form labels, buttons
+        ['675 709', 98.49, 104.63, 107.13, 103.85],  // 700
+        ['710 739', 99.42, 105.61, 108.19, 104.88],  // 720: bold words in text
+        ['740 764', 100.86, 107.14, 109.81, 106.44], // 750
+        ['765 789', 102.30, 108.67, 111.43, 108.01], // 780: headings
+        ['790 809', 103.28, 109.71, 112.40, 108.95], // 800
+        ['810 900', 104.60, 111.12, 113.94, 110.45], // 820: prices
+    ];
+
+    /** Headings and prices drawn Narrow (88%) or Wide (112%), matched to Archivo 780 and 820 at that width. */
+    private const FALLBACK_STRETCH = [
+        'narrow' => ['50% 99%', [['100 799', 91.77, 97.48, 99.45, 96.40], ['800 900', 93.66, 99.49, 101.54, 98.43]]],
+        'wide'   => ['101% 200%', [['100 799', 114.68, 121.82, 124.43, 120.61], ['800 900', 116.72, 123.99, 126.55, 122.67]]],
+    ];
+
+    /** The @font-face rules for Archivo's stand-ins: Arial first, then Roboto where Arial isn't there. */
+    private static function fontFallback(string $headings): string
+    {
+        $css = '';
+        $faces = array_map(fn($f) => [...$f, ''], self::FALLBACK_FACES);
+        if (isset(self::FALLBACK_STRETCH[$headings])) {
+            [$stretch, $list] = self::FALLBACK_STRETCH[$headings];
+            foreach ($list as $f) {
+                $faces[] = [...$f, ';font-stretch:' . $stretch];
+            }
+        }
+        foreach ($faces as [$weights, $arial, $roboto, $arialDigits, $robotoDigits, $stretch]) {
+            $bold = $stretch !== '' || (int) $weights >= 575;
+            foreach ([
+                ['Archivo Fallback', $bold ? 'local("Arial Bold"),local("Arial-BoldMT")' : 'local("Arial"),local("ArialMT")', $arial, $arialDigits],
+                // Newer Android has one Roboto file for every weight, so the bold faces can fall back to it.
+                ['Archivo Fallback R', $bold ? 'local("Roboto Bold"),local("Roboto-Bold"),local("Roboto-Regular")' : 'local("Roboto"),local("Roboto-Regular")', $roboto, $robotoDigits],
+            ] as [$family, $src, $size, $digits]) {
+                // The 0-9 face comes second: for the characters it covers, the browser tries the last one first.
+                foreach (['' => $size, ';unicode-range:U+30-39' => $digits] as $range => $s) {
+                    // Archivo's line: 0.878 above the baseline, 0.21 below, no gap; the stand-in's line is made the same.
+                    $css .= '@font-face{font-family:"' . $family . '";src:' . $src . ';font-weight:' . $weights . $stretch . $range
+                        . ';size-adjust:' . $s . '%;ascent-override:' . round(8780 / $s, 2) . '%;descent-override:'
+                        . round(2100 / $s, 2) . '%;line-gap-override:0%}';
+                }
+            }
+        }
+        return $css;
+    }
+
     /** Publish every live page of a store (and rebuild the map). Returns how many pages were written. */
     public static function store(int $storeId): int
     {
@@ -180,7 +237,7 @@ final class Publisher
         $origin = self::origin($store, true);
         $canonical = $origin . self::path($store, $step['slug']);
         $font = $theme['font'] === 'archivo'
-            ? '<link rel="preload" href="' . e(site_path('assets/fonts/archivo-latin.woff2')) . '" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(' . e(site_path('assets/fonts/archivo-latin.woff2')) . ') format("woff2")}</style>'
+            ? '<link rel="preload" href="' . e(site_path('assets/fonts/archivo-latin.woff2')) . '" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(' . e(site_path('assets/fonts/archivo-latin.woff2')) . ') format("woff2")}' . self::fontFallback($theme['headings']) . '</style>'
             : '';
         $css = (string) file_get_contents(ROOT . '/views/page/page.css');
         $html = '<!doctype html><html lang="' . e($store['locale'] ?: 'en') . '"><head><meta charset="utf-8">'
@@ -367,6 +424,7 @@ final class Publisher
     {
         $tmp = $file . '.' . getmypid() . '.tmp';
         file_put_contents($tmp, $content, LOCK_EX);
+        @chmod($tmp, 0644); // routes.php is run as PHP: never writable by others, whatever the server's umask
         rename($tmp, $file);
     }
 }

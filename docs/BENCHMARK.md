@@ -46,7 +46,36 @@ To keep WordPress's numbers steady, two settings that only make it faster were u
 | Main content shows (LCP), Slow 4G, 4x slower CPU | **1.38 s** | 5.71 s | **1.20 s** | 10.43 s |
 | Layout shift (CLS) | 0.01 | 0.00 | 0.01 | 0.00 |
 
-Google counts a page as good when LCP is 2.5 s or less and CLS 0.1 or less.
+Google counts a page as good when LCP is 2.5 s or less and CLS 0.1 or less. Venturi 0.8.2 brings both Venturi
+pages to a layout shift of 0.00 and 0.01 (see the next part).
+
+### Every page of the buyer's journey
+
+The head-to-head covers the two pages both shops have. A Venturi funnel has two more after the order: the one-time
+offer (upsell) and the thank-you page. All four, measured the same way on 5 December 2026 with Venturi 0.8.2 and its
+demo funnel:
+
+| | Sales page | Order form | Upsell | Thank-you page |
+|:---|---:|---:|---:|---:|
+| Time to first byte (median of 500) | **0.54 ms** | **0.54 ms** | **0.51 ms** | **7.24 ms** |
+| Main content shows (LCP), Slow 4G, 4x slower CPU | **1.38 s** | **1.11 s** | **1.02 s** | **0.96 s** |
+| Layout shift (CLS) | **0.00** | **0.01** | **0.00** | **0.00** |
+
+The first three are files written when you press Publish. The thank-you page is different for every order (it shows
+what this buyer bought and how they pay), so it runs PHP and reads the order from the database. In 0.8.1 that took
+12.6 ms; 0.8.2 starts payment methods and modules from a list kept ready on disk instead of reading their files and
+asking the database for each one, which brings it to 7.2 ms. Any request that runs PHP gains the same: one that does
+nothing else (an address with no page) went from 8.6 ms to 3.8 ms.
+
+The layout shift comes from the font. Until Archivo arrives the phone draws text in its own Arial or Roboto, and in
+0.8.1 that text took a different amount of room, so the thank-you page moved by 0.09 when Archivo swapped in. 0.8.2
+sizes the stand-in to match Archivo at each weight the pages use, and separately for the figures 0 to 9, which are
+wider in Archivo. The order form's 0.01 is one line in its narrow order summary: "Light, fast to absorb," is 128.1 px
+wide in Archivo and 126.7 px in the stand-in, and the column is 127.9 px, so that line breaks one word earlier
+once Archivo arrives. Pick the System font and there is no swap at all.
+
+Don't add these up into one time for the whole journey: between pages the buyer reads, fills in the form and
+decides, and those pauses are theirs.
 
 ### Size
 

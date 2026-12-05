@@ -22,6 +22,10 @@ final class Packages
 
     private static ?array $all = null;
     private static array $instances = [];
+    /** Code files that have loaded fine before, as id => path|time|size (storage/cache/packages-ok.php). */
+    private static ?array $loadedOk = null;
+    /** Each package's settings as stored (sealed), read with the list: kept here, never in what the list returns. */
+    private static array $sealed = [];
     private static array $problems = [];
     /** Modules started in this process, and the packages_rev setting when they started. */
     private static array $booted = [];
@@ -34,6 +38,7 @@ final class Packages
             return self::$all;
         }
         self::$all = [];
+        self::$sealed = [];
         $rows = [];
         if (INSTALLED) {
             try {
@@ -44,40 +49,38 @@ final class Packages
                 // before the first migration
             }
         }
-        foreach ([[ROOT . '/packages', true], [STORAGE . '/packages', false]] as [$base, $builtin]) {
-            foreach (glob($base . '/*/venturi.json') ?: [] as $file) {
-                $dir = dirname($file);
-                $m = json_decode((string) file_get_contents($file), true);
-                $err = is_array($m) ? self::checkManifest($m) : 'venturi.json is not valid JSON.';
-                $id = is_array($m) ? (string) ($m['id'] ?? basename($dir)) : basename($dir);
-                if ($err !== null || $id !== basename($dir)) {
-                    self::$problems[basename($dir)] = $err ?? "The folder must be named after the id ($id).";
-                    continue;
-                }
-                if (isset(self::$all[$id])) {
-                    self::$problems[$id . ' (upload)'] = "The id '$id' is already used by a built-in package.";
-                    continue;
-                }
-                $row = $rows[$id] ?? null;
-                self::$all[$id] = [
-                    'id' => $id,
-                    'type' => $m['type'],
-                    'name' => (string) $m['name'],
-                    'version' => (string) ($m['version'] ?? '1.0.0'),
-                    'description' => (string) ($m['description'] ?? ''),
-                    'author' => (string) ($m['author'] ?? ''),
-                    'homepage' => (string) ($m['homepage'] ?? ''),
-                    'currencies' => array_values(array_map('strtoupper', (array) ($m['currencies'] ?? []))),
-                    'countries' => array_values(array_map('strtoupper', (array) ($m['countries'] ?? []))),
-                    'capabilities' => array_values(array_intersect((array) ($m['capabilities'] ?? []), self::CAPABILITIES)),
-                    'offline' => !empty($m['offline']),
-                    'manifest' => $m,
-                    'dir' => $dir,
-                    'builtin' => $builtin,
-                    'enabled' => (bool) ($row['enabled'] ?? false),
-                    'installed' => $row !== null,
-                ];
+        foreach (self::manifests() as $file => [$m, $err]) {
+            $dir = dirname($file);
+            $builtin = str_starts_with($file, ROOT . '/packages/');
+            $id = is_array($m) ? (string) ($m['id'] ?? basename($dir)) : basename($dir);
+            if ($err !== null || $id !== basename($dir)) {
+                self::$problems[basename($dir)] = $err ?? "The folder must be named after the id ($id).";
+                continue;
             }
+            if (isset(self::$all[$id])) {
+                self::$problems[$id . ' (upload)'] = "The id '$id' is already used by a built-in package.";
+                continue;
+            }
+            $row = $rows[$id] ?? null;
+            self::$all[$id] = [
+                'id' => $id,
+                'type' => $m['type'],
+                'name' => (string) $m['name'],
+                'version' => (string) ($m['version'] ?? '1.0.0'),
+                'description' => (string) ($m['description'] ?? ''),
+                'author' => (string) ($m['author'] ?? ''),
+                'homepage' => (string) ($m['homepage'] ?? ''),
+                'currencies' => array_values(array_map('strtoupper', (array) ($m['currencies'] ?? []))),
+                'countries' => array_values(array_map('strtoupper', (array) ($m['countries'] ?? []))),
+                'capabilities' => array_values(array_intersect((array) ($m['capabilities'] ?? []), self::CAPABILITIES)),
+                'offline' => !empty($m['offline']),
+                'manifest' => $m,
+                'dir' => $dir,
+                'builtin' => $builtin,
+                'enabled' => (bool) ($row['enabled'] ?? false),
+                'installed' => $row !== null,
+            ];
+            self::$sealed[$id] = (string) ($row['settings'] ?? '');
         }
         return self::$all;
     }
@@ -111,8 +114,12 @@ final class Packages
     public static function settings(string $id): array
     {
         $row = Db::one('SELECT settings FROM packages WHERE id = ?', [$id]);
-        $raw = $row ? Crypto::open((string) $row['settings']) : '';
-        $v = json_decode($raw, true);
+        return self::open($row ? (string) $row['settings'] : '');
+    }
+
+    private static function open(string $sealed): array
+    {
+        $v = json_decode($sealed === '' ? '' : Crypto::open($sealed), true);
         return is_array($v) ? $v : [];
     }
 
@@ -120,6 +127,7 @@ final class Packages
     {
         self::ensureRow($id);
         Db::update('packages', ['settings' => Crypto::seal(json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), 'updated_at' => now()], 'id = ?', [$id]);
+        self::$all = null;
         unset(self::$instances[$id]);
         self::changed();
     }
@@ -164,9 +172,10 @@ final class Packages
     }
 
     /** Load every module that is on, and let it register its hooks and routes. */
-    public static function bootModules(): void
+    public static function bootModules(?string $rev = null): void
     {
-        self::$rev = self::rev();
+        // The settings were read moments ago, at the start of this request or worker run: no need to ask again.
+        self::$rev = $rev ?? (string) Settings::get('packages_rev', '');
         foreach (self::ofType('module') as $p) {
             if ($p['enabled'] && ($m = self::module($p['id']))) {
                 self::$booted[] = $p['id'];
@@ -188,7 +197,8 @@ final class Packages
      */
     public static function refreshModules(): void
     {
-        if (self::$rev === null || self::rev() === self::$rev) {
+        $now = self::rev();
+        if (self::$rev === null || $now === self::$rev) {
             return;
         }
         foreach (self::$booted as $id) {
@@ -197,7 +207,7 @@ final class Packages
         }
         self::$booted = [];
         self::forget();
-        self::bootModules();
+        self::bootModules($now);
     }
 
     /** Changes whenever a package changes (see refreshModules). Read fresh: another process may have changed it. */
@@ -208,7 +218,7 @@ final class Packages
 
     private static function changed(): void
     {
-        Db::run("INSERT INTO settings (k, v) VALUES ('packages_rev', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [token(8)]);
+        Settings::set('packages_rev', token(8));
     }
 
     /** Payment methods that are on, ready, and take $currency. */
@@ -250,16 +260,21 @@ final class Packages
             return null;
         }
         $stamp = @filemtime($path) . '-' . @filesize($path);
+        // The crash guard: a mark written before the code loads and removed after, so code that stops PHP outright
+        // is switched off next time. Code that has loaded fine before skips it: no disk writes on every visit.
+        $guard = (self::loadedOk()[$p['id']] ?? '') !== $path . '|' . $stamp;
         $marks = STORAGE . '/tmp/loading';
         $mark = $marks . '/' . $p['id'];
-        if (is_file($mark) && trim((string) @file_get_contents($mark)) === $stamp && @filemtime($mark) < time() - 10) {
-            self::$problems[$p['id']] = $p['name'] . ' is switched off: it stopped PHP the last time it loaded (see the error log). Upload a fixed version.';
-            return null;
+        if ($guard) {
+            if (is_file($mark) && trim((string) @file_get_contents($mark)) === $stamp && @filemtime($mark) < time() - 10) {
+                self::$problems[$p['id']] = $p['name'] . ' is switched off: it stopped PHP the last time it loaded (see the error log). Upload a fixed version.';
+                return null;
+            }
+            if (!is_dir($marks)) {
+                @mkdir($marks, 0775, true);
+            }
+            @file_put_contents($mark, $stamp);
         }
-        if (!is_dir($marks)) {
-            @mkdir($marks, 0775, true);
-        }
-        @file_put_contents($mark, $stamp);
         try {
             if (!class_exists($fqcn, false)) {
                 require_once $path;
@@ -272,14 +287,81 @@ final class Packages
                 self::$problems[$p['id']] = "$fqcn must extend \\$base.";
                 return null;
             }
-            $settings = INSTALLED ? self::settings($p['id']) : [];
-            return self::$instances[$p['id']] = (new $fqcn())->bind($p['manifest'], $settings);
+            $settings = !INSTALLED ? [] : (isset(self::$sealed[$p['id']]) ? self::open(self::$sealed[$p['id']]) : self::settings($p['id']));
+            $obj = (new $fqcn())->bind($p['manifest'], $settings);
+            if ($guard) {
+                self::rememberOk($p['id'], $path . '|' . $stamp);
+            }
+            return self::$instances[$p['id']] = $obj;
         } catch (\Throwable $e) {
             Log::error($e);
             self::$problems[$p['id']] = $p['name'] . ' could not load: ' . $e->getMessage() . ' (line ' . $e->getLine() . ')';
             return null;
         } finally {
-            @unlink($mark);
+            if ($guard) {
+                @unlink($mark);
+            }
+        }
+    }
+
+    /**
+     * Every venturi.json, read and checked, as file => [manifest or null, what is wrong or null]. Kept in
+     * storage/cache/packages.php until a manifest is added, removed or changed (or Venturi is updated), so a
+     * visit doesn't read and check every file again.
+     */
+    private static function manifests(): array
+    {
+        $files = array_merge(glob(ROOT . '/packages/*/venturi.json') ?: [], glob(STORAGE . '/packages/*/venturi.json') ?: []);
+        $sig = VENTURI_VERSION;
+        foreach ($files as $f) {
+            $sig .= "\n" . $f . '|' . @filemtime($f) . '|' . @filesize($f);
+        }
+        $sig = md5($sig);
+        $cache = STORAGE . '/cache/packages.php';
+        $c = is_file($cache) ? @include $cache : null;
+        if (is_array($c) && ($c['sig'] ?? '') === $sig && is_array($c['files'] ?? null)) {
+            return $c['files'];
+        }
+        $out = [];
+        foreach ($files as $f) {
+            $m = json_decode((string) @file_get_contents($f), true);
+            $out[$f] = is_array($m) ? [$m, self::checkManifest($m)] : [null, 'venturi.json is not valid JSON.'];
+        }
+        self::cacheWrite($cache, ['sig' => $sig, 'files' => $out]);
+        return $out;
+    }
+
+    private static function loadedOk(): array
+    {
+        if (self::$loadedOk === null) {
+            $f = STORAGE . '/cache/packages-ok.php';
+            $v = is_file($f) ? @include $f : null;
+            self::$loadedOk = is_array($v) ? $v : [];
+        }
+        return self::$loadedOk;
+    }
+
+    private static function rememberOk(string $id, string $stamp): void
+    {
+        self::$loadedOk = self::loadedOk();
+        self::$loadedOk[$id] = $stamp;
+        self::cacheWrite(STORAGE . '/cache/packages-ok.php', self::$loadedOk);
+    }
+
+    /** Write a PHP file that returns $value, in one step (other visits never read half a file). Fine to fail. */
+    private static function cacheWrite(string $file, array $value): void
+    {
+        if (!is_dir(dirname($file))) {
+            @mkdir(dirname($file), 0775, true);
+        }
+        $tmp = $file . '.' . getmypid() . '.tmp';
+        if (@file_put_contents($tmp, "<?php\n// Written by Venturi. Safe to delete: it is written again.\nreturn " . var_export($value, true) . ";\n", LOCK_EX) === false) {
+            return;
+        }
+        @chmod($tmp, 0644); // run as PHP: never writable by others, whatever the server's umask
+        @rename($tmp, $file) ?: @unlink($tmp);
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($file, true);
         }
     }
 
@@ -571,6 +653,7 @@ final class Packages
     public static function forget(): void
     {
         self::$all = null;
+        self::$sealed = [];
         self::$instances = [];
         self::$problems = [];
     }

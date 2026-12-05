@@ -29,7 +29,7 @@ final class Theme
     ];
 
     public const FONTS = [
-        'archivo' => ['Archivo', 'Bold and modern', "'Archivo', system-ui, sans-serif"],
+        'archivo' => ['Archivo', 'Bold and modern', "'Archivo', 'Archivo Fallback', 'Archivo Fallback R', system-ui, sans-serif"],
         'system'  => ['System', 'The phone\'s own font, fastest', "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"],
         'serif'   => ['Serif', 'Classic and calm', "Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif"],
         'rounded' => ['Rounded', 'Soft and friendly', "ui-rounded, 'SF Pro Rounded', 'Nunito', 'Quicksand', system-ui, sans-serif"],

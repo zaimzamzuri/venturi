@@ -990,6 +990,36 @@ PHP);
         T::ok('switched off, it leaves the pages', !str_contains($page()[0], 'vt-probe'));
         $handlers = (new ReflectionProperty(Jobs::class, 'handlers'))->getValue();
         T::ok('... and its background jobs', !isset($handlers['vt-probe.ping']));
+
+        // Speed: no disk writes, file reading or settings query per module on each visit.
+        $ok = (array) (include STORAGE . '/cache/packages-ok.php');
+        T::ok('module code that loaded fine is remembered, so later visits skip the crash guard', isset($ok['vt-probe']) && !(glob(STORAGE . '/tmp/loading/*') ?: []));
+        Packages::forget();
+        Packages::all();
+        $questions = fn() => (int) Db::one("SHOW SESSION STATUS LIKE 'Questions'")['Value'];
+        $q = $questions();
+        $m = Packages::module('vt-probe');
+        T::same('... and its settings come with the package list, not one query each', [$m !== null, $questions() - $q - 1], [true, 0]);
+        T::ok('the package list is kept ready in storage/cache', str_contains((string) file_get_contents(STORAGE . '/cache/packages.php'), "'vt-probe'"));
+        T::ok('... in files only Venturi can change (they are run as PHP)', PHP_OS_FAMILY === 'Windows'
+            || ((fileperms(STORAGE . '/cache/packages.php') & 0022) === 0 && (fileperms(STORAGE . '/cache/packages-ok.php') & 0022) === 0));
+        file_put_contents("$dir/venturi.json", json_encode(['id' => 'vt-probe', 'type' => 'module', 'name' => 'Probe renamed', 'version' => '1.0.1', 'requires' => VENTURI_VERSION]));
+        clearstatcache();
+        Packages::forget();
+        T::same('... and read again when a manifest changes', Packages::get('vt-probe')['name'] ?? '', 'Probe renamed');
+        file_put_contents("$dir/module.php", "\n// changed\n", FILE_APPEND);
+        clearstatcache();
+        $path = "$dir/module.php";
+        @mkdir(STORAGE . '/tmp/loading', 0775, true);
+        file_put_contents(STORAGE . '/tmp/loading/vt-probe', filemtime($path) . '-' . filesize($path));
+        touch(STORAGE . '/tmp/loading/vt-probe', time() - 60);
+        Packages::forget();
+        T::ok('changed module code goes through the crash guard again (it stopped PHP last time: switched off)',
+            Packages::module('vt-probe') === null && str_contains(Packages::problems()['vt-probe'] ?? '', 'stopped PHP'));
+        @unlink(STORAGE . '/tmp/loading/vt-probe');
+        Packages::forget();
+        T::ok('... and loads once the mark is gone', Packages::module('vt-probe') !== null && !is_file(STORAGE . '/tmp/loading/vt-probe'));
+        Packages::forget();
     });
 
     T::section('Publishing', function () use (&$W) {
@@ -1002,6 +1032,20 @@ PHP);
         T::same('... each with its security policy', count(glob(STORAGE . "/cache/pages/$sid/*.csp") ?: []), 5);
         T::ok('the address map is rebuilt', is_file(STORAGE . '/cache/routes.php'));
         T::ok("in the store's language", $files && str_contains((string) file_get_contents($files[0]), '<html lang="ms"'));
+        $one = $files ? (string) file_get_contents($files[0]) : '';
+        T::ok("until Archivo arrives, text uses Arial or Roboto sized like it, so nothing jumps when it swaps in",
+            str_contains($one, 'font-family:"Archivo Fallback";src:local("Arial")') && str_contains($one, 'font-family:"Archivo Fallback R";src:local("Roboto")')
+            && str_contains($one, "'Archivo', 'Archivo Fallback', 'Archivo Fallback R', system-ui"));
+        T::ok('... with a size for each weight the page uses, since Archivo grows wider as it gets bolder',
+            substr_count($one, 'font-family:"Archivo Fallback";') === 20 && str_contains($one, 'font-weight:450 574;size-adjust:99.93%')
+            && str_contains($one, 'font-weight:765 789;size-adjust:102.3%;ascent-override:85.83%'));
+        T::ok('... and its own size for the figures 0-9, so prices take the same room before and after',
+            str_contains($one, 'font-weight:765 789;unicode-range:U+30-39;size-adjust:111.43%;ascent-override:78.79%'));
+        $ff = new ReflectionMethod(Publisher::class, 'fontFallback');
+        T::ok('... and Narrow or Wide headings get stand-ins as narrow or wide as theirs (only when chosen)',
+            str_contains($ff->invoke(null, 'narrow'), 'font-stretch:50% 99%;size-adjust:91.77%')
+            && str_contains($ff->invoke(null, 'wide'), 'font-stretch:101% 200%;size-adjust:114.68%')
+            && !str_contains($ff->invoke(null, 'normal'), 'font-stretch'));
         Db::update('flows', ['status' => 'draft'], 'id = ?', [$W['flow']]);
         T::same('a flow taken offline leaves', [Publisher::store($sid), count(glob(STORAGE . "/cache/pages/$sid/*.html") ?: [])], [0, 0]);
     });

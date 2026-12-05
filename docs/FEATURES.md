@@ -61,9 +61,9 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Always readable.** Text, button and highlight colours are picked for you so they stay easy to read on any colour you choose. <!-- src: app/Theme.php:65 -->
 - **No unreadable backgrounds.** A page background too dark for dark text is refused, so a page never becomes hard to read by accident. <!-- src: app/Controllers/Editor.php:116 -->
 - **Your logo everywhere.** Your logo shows in the browser tab and at the top of your emails. <!-- src: views/studio/settings/store.php:23 -->
-- **Page footer.** Every page ends with your store name, the year, your own footer text and links to your Terms, Privacy, Refunds and Contact pages. <!-- src: app/Publisher.php:254 -->
-- **Nice link previews.** Set a share title, description and picture for each page, so links look good when shared in chats and social posts. <!-- src: app/Publisher.php:161 -->
-- **Coloured phone browser bar.** Phones tint their browser bar with your accent colour. <!-- src: app/Publisher.php:166 -->
+- **Page footer.** Every page ends with your store name, the year, your own footer text and links to your Terms, Privacy, Refunds and Contact pages. <!-- src: app/Publisher.php:356 -->
+- **Nice link previews.** Set a share title, description and picture for each page, so links look good when shared in chats and social posts. <!-- src: app/Publisher.php:251 -->
+- **Coloured phone browser bar.** Phones tint their browser bar with your accent colour. <!-- src: app/Publisher.php:254 -->
 
 ## Checkout
 
@@ -123,8 +123,8 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Your own payment instructions.** Write what buyers read for cash on delivery and bank transfer, and it shows on the thank-you page and in the receipt. <!-- src: packages/bank-transfer/gateway.php:17 -->
 - **Test payments.** Try a whole funnel, upsells and refunds included, with a Pay and Decline page and no real money. <!-- src: packages/test-pay/venturi.json:6 -->
 - **Test mode switch.** Every online payment method has a Test mode switch, and several warn you when a test key and Test mode don't match. <!-- src: app/PackageForm.php:24 -->
-- **Only methods that work.** Buyers only see payment methods that are switched on, accept your store's currency and are fully set up. <!-- src: app/Packages.php:215 -->
-- **Payment names in the buyer's language.** Labels like "Card" and their short hints appear in the store's language. <!-- src: app/Publisher.php:110 -->
+- **Only methods that work.** Buyers only see payment methods that are switched on, accept your store's currency and are fully set up. <!-- src: app/Packages.php:225 -->
+- **Payment names in the buyer's language.** Labels like "Card" and their short hints appear in the store's language. <!-- src: app/Publisher.php:195 -->
 - **Exact amount check.** An order is only marked paid when the payment service confirms exactly the right amount in the right currency, and anything else is flagged for you to check by hand. <!-- src: app/Orders.php:119 -->
 - **Signed confirmations.** Online payment methods check that a payment notice really came from the payment service before it counts. <!-- src: app/PaymentGateway.php:93 -->
 - **Setup help in Studio.** Each payment method shows its notification address to copy and a step-by-step setup guide. <!-- src: views/studio/payments/show.php:49 -->
@@ -253,14 +253,16 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Ready-made pages.** Published pages are saved as finished HTML and sent without touching the database, so they load fast even on small hosting. <!-- src: public/index.php:12 -->
 - **Pictures sized for every screen.** Uploaded pictures are turned into WebP at three sizes, and each screen loads the size it needs, only when it scrolls into view. <!-- src: app/Media.php:12 -->
 - **Phone photos the right way up.** Photos taken sideways on a phone are turned upright. <!-- src: app/Media.php:43 -->
-- **Fonts from your own server.** The page font is loaded from your server, not from an outside font service. <!-- src: app/Publisher.php:152 -->
+- **Fonts from your own server.** The page font is loaded from your server, not from an outside font service. <!-- src: app/Publisher.php:240 -->
+- **Text that doesn't jump.** Until the page font arrives, text is drawn in the phone's own Arial or Roboto, sized to match it weight by weight, prices and Narrow or Wide headings included, so lines don't move when it swaps in. <!-- src: app/Publisher.php:24 -->
+- **Checkout and Studio start quickly.** Payment methods and modules start from a list kept ready on disk, without rereading their files or asking the database again for each one, so every order and Studio page answers sooner. <!-- src: app/Packages.php:312 -->
 - **Long browser caching.** Pictures, fonts, styles and scripts are kept by browsers for a year. <!-- src: public/.htaccess:13 -->
 - **Slow work in the background.** Emails, ad events, webhooks and publishing run in the background, so buyers never wait for them. <!-- src: views/studio/settings/system.php:33 -->
 - **Works without cron.** On hosting without scheduled tasks, Studio and checkout visits run waiting jobs now and then. <!-- src: app/Jobs.php:61 -->
 - **Updates reach live pages.** After a Venturi update with a new page design, every page is published again on its own. <!-- src: app/Core.php:34 -->
 - **Search engine basics.** Pages get a canonical address and description, and order forms and thank-you pages are hidden from search engines by default. <!-- src: app/Templates.php:83 -->
-- **Never half a page.** A page is written completely before it goes live, so a buyer never loads a broken one. <!-- src: app/Publisher.php:321 -->
-- **Your own domain or folder.** Run each store on its own domain or under a folder of your main site. <!-- src: app/Publisher.php:221 -->
+- **Never half a page.** A page is written completely before it goes live, so a buyer never loads a broken one. <!-- src: app/Publisher.php:423 -->
+- **Your own domain or folder.** Run each store on its own domain or under a folder of your main site. <!-- src: app/Publisher.php:312 -->
 
 ## Wording and languages
 
@@ -300,9 +302,9 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Button your way.** Choose the number, first message, a short label, the corner and which pages show it. <!-- src: packages/whatsapp/module.php:84 -->
 - **Light button.** The chat button needs no script, so pages stay fast. <!-- src: packages/whatsapp/module.php:6 -->
 - **Upload your own.** Upload a module or payment method as a zip; it is checked before anything is installed and starts switched off. <!-- src: views/studio/modules/index.php:50 -->
-- **Careful zip checks.** Uploads are checked for unsafe paths, links, file types, size, PHP errors and risky functions before they install. <!-- src: app/Packages.php:393 -->
-- **Updates keep settings.** Uploading a newer version keeps its saved settings. <!-- src: app/Packages.php:331 -->
-- **Crash guard.** A package that crashes PHP stays off until its files change, so one bad package can't take your site down. <!-- src: app/Packages.php:237 -->
+- **Careful zip checks.** Uploads are checked for unsafe paths, links, file types, size, PHP errors and risky functions before they install. <!-- src: app/Packages.php:475 -->
+- **Updates keep settings.** Uploading a newer version keeps its saved settings. <!-- src: app/Packages.php:413 -->
+- **Crash guard.** A package that crashes PHP stays off until its files change, so one bad package can't take your site down. <!-- src: app/Packages.php:247 -->
 - **Settings per store.** Modules like ad tracking and discount codes keep separate settings for each store. <!-- src: views/studio/modules/show.php:28 -->
 - **Download as zip.** Download any module or payment method as a zip to back it up or move it. <!-- src: views/studio/modules/show.php:53 -->
 - **Make a payment method with AI.** Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use. <!-- src: app/Controllers/Payments.php:87 -->
@@ -456,7 +458,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Link previews change nothing.** Opening a confirm link only shows the order: chat apps that preview links can't confirm or cancel it. <!-- src: app/Controllers/Checkout.php:316 -->
 - **Forms can't be forged.** Every Studio form carries a secret token, so other sites can't act in your name. <!-- src: app/Router.php:80 -->
 - **Safe session cookies.** Studio cookies are hidden from scripts, sent only to your site and only over HTTPS when you use it. <!-- src: app/helpers.php:324 -->
-- **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose. <!-- src: app/Publisher.php:187 -->
+- **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose. <!-- src: app/Publisher.php:278 -->
 - **Studio can't be framed.** Studio pages can't be shown inside another site. <!-- src: app/helpers.php:287 -->
 - **Payments can't be faked.** A return from a payment page only counts for its own payment, and each payment service's answer is checked. <!-- src: app/Controllers/Checkout.php:387 -->
 - **Counted once.** Each sale is announced once, even if a payment service sends its notice several times. <!-- src: app/Orders.php:250 -->
