@@ -121,12 +121,22 @@ function base_path(): string
     }
     if ($base === null) {
         $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
-        $base = rtrim(str_replace('/public', '', dirname($script)), '/.');
+        $base = base_from_folder(dirname($script));
         if (defined('BASE_PATH')) {
             $base = rtrim((string) BASE_PATH, '/');
         }
     }
     return $base;
+}
+
+/**
+ * The install's base folder from the folder of the script that runs: "/shop/public" and "/shop" are "/shop",
+ * "/public", "/" and "." are ''. On Windows, dirname("/index.php") is "\", which made every link "\/studio".
+ */
+function base_from_folder(string $dir): string
+{
+    $dir = str_replace('\\', '/', $dir);
+    return rtrim((string) preg_replace('#/public$#', '', $dir), '/.');
 }
 
 function is_https(): bool

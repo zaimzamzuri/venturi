@@ -577,6 +577,14 @@ T::section('Split tests: how sure we can be', function () {
     T::ok('three versions: the leader has to beat each of the others', $v['leader'] === 'B' && $v['tone'] === 'ok' && str_contains($v['text'], 'than each of the others'), $v['text']);
 });
 
+T::section('The install\'s base folder, on Linux and on Windows', function () {
+    T::same('at the root, Windows\' dirname() answer "\\" gives no base (links were "\\/studio")', base_from_folder('\\'), '');
+    T::same('at the root elsewhere: "/" and "."', [base_from_folder('/'), base_from_folder('.')], ['', '']);
+    T::same('the public folder at the root (folder-root hosting)', base_from_folder('/public'), '');
+    T::same('in a subfolder, with or without its public folder, either slash', [base_from_folder('/shop'), base_from_folder('/shop/public'), base_from_folder('\\shop\\public')], ['/shop', '/shop', '/shop']);
+    T::same('a folder whose name only starts with "public" is kept whole', [base_from_folder('/public-shop'), base_from_folder('/publications/shop')], ['/public-shop', '/publications/shop']);
+});
+
 T::section('Installing: every value is checked before anything is touched', function () {
     $e = Install::run([], 'https://shop.example.com')['errors'] ?? [];
     T::same('nothing given: each missing value named (the database host has a default)', array_keys($e), ['db_name', 'db_user', 'name', 'store', 'email', 'password']);
