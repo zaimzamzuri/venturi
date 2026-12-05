@@ -512,7 +512,8 @@ final class Checkout
      * A question none of the chat's own answers fits, for the AI (the AI answers module, on the
      * owner's key). Only from a page of this site, only when the module is set up and that chat
      * has AI answers on, within the visitor's and the store's limits. Answers JSON:
-     * {a, t} an answer (HTML, plain text); {a, t, reach} a reply held back, with the way to a person;
+     * {a, t, s} an answer (HTML, plain text, its seal for the chat so far); {a, t, reach} a reply held
+     * back, with the way to a person;
      * {miss} no answer (already saved for Studio); {reach} a limit reached.
      */
     public function chatAi(string $stepId): void
@@ -522,8 +523,13 @@ final class Checkout
         if ($from === '' || strtolower((string) parse_url($from, PHP_URL_HOST)) !== (string) preg_replace('/:\d+$/', '', host())) {
             json_out(['miss' => 1], 403);
         }
+        // A question and the chat so far fit in a few KB: anything bigger isn't from the chat.
+        $raw = (string) file_get_contents('php://input', false, null, 0, 32769);
+        if (strlen($raw) > 32768 || (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 32768) {
+            json_out(['miss' => 1], 413);
+        }
         [$step, $store] = self::step((int) $stepId, array_keys(\Venturi\Flow::KINDS));
-        $in = json_decode((string) file_get_contents('php://input'), true);
+        $in = json_decode($raw, true);
         json_out(\Venturi\Ai::reply($step, $store, is_array($in) ? $in : $_POST, client_ip()));
     }
 

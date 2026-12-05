@@ -53,9 +53,9 @@ final class Module extends \Venturi\Module
                 'help' => 'Suggested: OpenAI text-embedding-3-small, Voyage voyage-4-lite, Gemini gemini-embedding-2, Ollama bge-m3 (many languages).'],
             ['key' => 'embed_base', 'label' => 'Embeddings address', 'type' => 'text', 'when' => 'embed=custom', 'placeholder' => 'https://…/v1'],
             ['key' => 'daily', 'label' => 'AI answers a day, at most', 'type' => 'text', 'default' => '300',
-                'help' => 'For this store, all pages together (the day ends at midnight UTC). Past it, buyers are offered WhatsApp or email, and the chat\'s own answers keep working.'],
+                'help' => 'For this store, all pages together (the day ends at midnight UTC). Past it, buyers are offered WhatsApp or email, the chat\'s own answers keep working, and you get one email that day.'],
             ['key' => 'visitor', 'label' => 'AI answers a day for each visitor, at most', 'type' => 'text', 'default' => '20',
-                'help' => 'Stops one person, or a script, from using up your key. Counted by internet address.'],
+                'help' => 'Stops one person, or a script, from using up your key. Counted by internet address, with a phone line\'s whole IPv6 block as one.'],
             ['key' => 'parallel', 'label' => 'Answers written at the same time, at most', 'type' => 'select', 'default' => '4', 'options' => ['2' => '2', '4' => '4', '8' => '8', '16' => '16'],
                 'help' => 'Each keeps a PHP worker busy for a few seconds. Keep it well under your server\'s workers, so an order form never waits.'],
             ['key' => 'price_in', 'label' => 'Price per million input tokens (US$)', 'type' => 'text', 'placeholder' => '0.10',
@@ -63,7 +63,7 @@ final class Module extends \Venturi\Module
             ['key' => 'price_cached', 'label' => 'Price per million cached input tokens (US$)', 'type' => 'text', 'placeholder' => '0.01', 'help' => 'Empty: counted at the input price.'],
             ['key' => 'price_out', 'label' => 'Price per million output tokens (US$)', 'type' => 'text', 'placeholder' => '0.50'],
             ['key' => 'budget', 'label' => 'Daily spend limit (US$)', 'type' => 'text', 'placeholder' => '2.00',
-                'help' => 'Needs the input and output prices. When today\'s estimate reaches it, buyers are offered WhatsApp or email until midnight UTC. Your service\'s own bill is the real number.'],
+                'help' => 'Needs the input and output prices. When today\'s estimate reaches it, buyers are offered WhatsApp or email until midnight UTC, and you get one email that day. Your service\'s own bill is the real number: set a budget in your account there too, if it offers one.'],
         ];
     }
 
@@ -353,13 +353,13 @@ final class Module extends \Venturi\Module
         $t = Ai::today($sid);
         $rows = Db::all('SELECT * FROM ai_usage WHERE store_id = ? AND day >= ? ORDER BY day DESC', [$sid, gmdate('Y-m-d', time() - 13 * 86400)]);
         $h .= '<section class="card"><div class="card-head"><div><h2 class="h3">Use</h2><div class="sub">Today: ' . $t['answers'] . ' of ' . (int) $c['daily'] . ' answers'
-            . ($t['blocked'] ? ', ' . $t['blocked'] . ' held back' : '') . ($c['price_in'] !== null && $c['price_out'] !== null ? ', about US$' . number_format($t['spend'], 4) . ($c['budget'] !== null ? ' of US$' . number_format($c['budget'], 2) : '') : '') . ' (days in UTC)</div></div></div>';
+            . ($t['blocked'] ? ', ' . $t['blocked'] . ' held back' : '') . ($t['limited'] ? ', ' . $t['limited'] . ' turned away by a limit' : '') . ($c['price_in'] !== null && $c['price_out'] !== null ? ', about US$' . number_format($t['spend'], 4) . ($c['budget'] !== null ? ' of US$' . number_format($c['budget'], 2) : '') : '') . ' (days in UTC)</div></div></div>';
         if (!$rows) {
             $h .= '<div class="card-body"><p class="small muted">Nothing yet. Each day\'s answers, tokens and estimated spend show here.</p></div>';
         } else {
-            $h .= '<div class="table-wrap"><table class="t"><thead><tr><th>Day</th><th class="r">Answers</th><th class="r">Held back</th><th class="r">Failed</th><th class="r">Tokens in</th><th class="r">Cached</th><th class="r">Out</th><th class="r">Spend (est.)</th></tr></thead><tbody>';
+            $h .= '<div class="table-wrap"><table class="t"><thead><tr><th>Day</th><th class="r">Answers</th><th class="r">Held back</th><th class="r">Failed</th><th class="r" title="Requests a limit turned away: per visitor, answers a day, or the spend limit">Turned away</th><th class="r">Tokens in</th><th class="r">Cached</th><th class="r">Out</th><th class="r">Spend (est.)</th></tr></thead><tbody>';
             foreach ($rows as $r) {
-                $h .= '<tr><td>' . e($r['day']) . '</td><td class="r">' . (int) $r['answers'] . '</td><td class="r">' . (int) $r['blocked'] . '</td><td class="r">' . (int) $r['failed'] . '</td><td class="r">' . number_format((int) $r['input_tokens'])
+                $h .= '<tr><td>' . e($r['day']) . '</td><td class="r">' . (int) $r['answers'] . '</td><td class="r">' . (int) $r['blocked'] . '</td><td class="r">' . (int) $r['failed'] . '</td><td class="r">' . number_format((int) ($r['limited'] ?? 0)) . '</td><td class="r">' . number_format((int) $r['input_tokens'])
                     . '</td><td class="r">' . number_format((int) $r['cached_tokens']) . '</td><td class="r">' . number_format((int) $r['output_tokens']) . '</td><td class="r">'
                     . ($c['price_in'] !== null ? 'US$' . number_format((int) $r['spend_micro'] / 1e6, 4) : '–') . '</td></tr>';
             }
@@ -367,7 +367,7 @@ final class Module extends \Venturi\Module
         }
         $h .= '</section>';
 
-        $bad = array_filter($this->recent(8, $sid), fn($r) => $r['status'] === 'failed');
+        $bad = array_filter($this->recent(8, $sid), fn($r) => in_array($r['status'], ['failed', 'limit'], true));
         if ($bad) {
             $h .= '<section class="card"><div class="card-head"><div><h2 class="h3">Problems lately</h2><div class="sub">Buyers got the chat\'s usual "no answer" and the way to a person instead.</div></div></div><div class="rows">';
             foreach ($bad as $r) {

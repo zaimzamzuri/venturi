@@ -210,8 +210,9 @@
     const root = document.documentElement;
     let misses = 0, started = false, contacted = false, choices = [], queue = Promise.resolve(), aiLeft = 12;
     const asked = new Set(), hist = [];
-    // The chat so far, for the AI's follow-ups ("and to Sabah?"): the newest few lines, as text.
-    const remember = (r, t) => { t = String(t || '').trim(); if (t) { hist.push({ r, t: t.slice(0, 500) }); if (hist.length > 8) hist.shift(); } };
+    // The chat so far, for the AI's follow-ups ("and to Sabah?"): the newest few lines, as text. The
+    // shop's lines go with proof (k: which answer; s: the server's signature), else the server drops them.
+    const remember = (r, t, x) => { t = String(t || '').trim(); if (t) { hist.push(Object.assign({ r, t: x && x.s ? t : t.slice(0, 500) }, x || {})); if (hist.length > 8) hist.shift(); } };
     const textOf = html => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; };
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     form.hidden = false;
@@ -361,7 +362,7 @@
     const reply = (i, focus) => {
       const r = rules[i];
       asked.add(i); misses = 0;
-      remember('a', textOf(r.a));
+      remember('a', textOf(r.a), { k: i });
       track('ChatAnswer', { answer: r.t || '#' + (i + 1) });
       const own = link(r.l);
       bot(r.a, [own, ...more().map(ruleChip), own && cfg.order && r.l.h === cfg.order.h ? null : order()], focus);
@@ -403,7 +404,7 @@
             j = j || {};
             if (j.a && !j.reach) {
               misses = 0;
-              remember('a', j.t);
+              remember('a', j.t, { s: j.s });
               track('ChatAnswer', { answer: 'AI' });
               bot(j.a + '<small class="ai-tag">' + esc(txt.ai || 'AI') + '</small>', [...more().map(ruleChip), order()], false, 0);
             } else if (j.a) bot(j.a, [...contacts(text), order()], false, 0);

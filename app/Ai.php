@@ -106,13 +106,21 @@ final class Ai
         if ($q === '' || !$c || $chat === null || ($chat['ai'] ?? 'on') === 'off') {
             return ['miss' => 1];
         }
-        if ((int) $c['visitor'] === 0 || Throttle::check('ai-min:' . $ip, 6, 60) || Throttle::check('ai-day:' . $ip, (int) $c['visitor'], 86400) || self::limit($c, (int) $store['id']) !== null) {
+        // Limits per visitor (an IPv6 line counts once, however many addresses it has), then the store's own.
+        $net = self::net($ip);
+        if ((int) $c['visitor'] === 0 || Throttle::check('ai-min:' . $net, 6, 60) || Throttle::check('ai-day:' . $net, (int) $c['visitor'], 86400)) {
+            self::turnedAway((int) $store['id'], null);
+            return ['reach' => 1];
+        }
+        if (($why = self::limit($c, (int) $store['id'])) !== null) {
+            self::turnedAway((int) $store['id'], $why);
             return ['reach' => 1];
         }
         $r = self::answer($c, $step, $variant, $store, $q, (array) ($in['h'] ?? []));
         if ($r['kind'] === 'ai') {
             Chat::record($step, (int) $variant['id'], $q, 'ai', $r['keep'] ?? $r['text']);
-            return ['a' => $r['html'], 't' => $r['text']];
+            // Signed, so the page can send it back as the chat so far and nothing else passes for the shop's words.
+            return ['a' => $r['html'], 't' => $r['text'], 's' => self::sign((int) $step['id'], $r['text'])];
         }
         Chat::record($step, (int) $variant['id'], $q, 'miss');
         return $r['kind'] === 'blocked' ? ['a' => $r['html'], 't' => $r['text'], 'reach' => 1] : ['miss' => 1, 'saved' => 1];
@@ -138,7 +146,7 @@ final class Ai
             $amounts = array_merge($amounts, self::numbers($ch['text'] . ' ' . $ch['title']));
             $percents = array_merge($percents, self::percents($ch['text'] . ' ' . $ch['title']));
         }
-        $turns = self::turns($history, $q);
+        $turns = self::turns(self::verified($history, (int) $step['id'], $chat, $ctx), $q);
         $kb = hash('sha256', json_encode([$facts, $chunks, $c['model'], $c['tone'], $c['length'], VENTURI_VERSION]));
         $cacheKey = !$turns && !$test ? hash('sha256', $step['id'] . '|' . $variant['id'] . '|' . $kb . '|' . Chat::plain($q)) : '';
         if ($cacheKey !== '') {
@@ -218,6 +226,56 @@ final class Ai
             Db::run('REPLACE INTO ai_cache (store_id, k, answer, created_at) VALUES (?, ?, ?, ?)', [$store['id'], $cacheKey, json_encode($keep, JSON_UNESCAPED_UNICODE), now()]);
         }
         return $out;
+    }
+
+    /**
+     * The chat so far as the page sent it, with only the shop's real words on the shop's side: an
+     * owner's answer is taken from the published page by its number (k), an AI answer must carry the
+     * signature this server gave it (s). Anything else claiming to be the shop is dropped, so a script
+     * can't put words in the shop's mouth to steer the AI. The buyer's own lines stay theirs.
+     */
+    public static function verified(array $history, int $stepId, array $chat, array $ctx): array
+    {
+        $rules = null;
+        $out = [];
+        foreach (array_slice($history, -8) as $h) {
+            if (!is_array($h)) {
+                continue;
+            }
+            $t = mb_substr((string) ($h['t'] ?? ''), 0, 4000);
+            if (($h['r'] ?? '') !== 'a') {
+                $out[] = ['r' => 'u', 't' => $t];
+            } elseif (isset($h['k']) && is_int($h['k'])) {
+                $rules ??= array_values((array) (Chat::config($chat, ['preview' => false] + $ctx)['rules'] ?? []));
+                $a = $rules[$h['k']]['a'] ?? null;
+                if (is_string($a)) {
+                    $out[] = ['r' => 'a', 't' => html_entity_decode(strip_tags($a), ENT_QUOTES | ENT_HTML5, 'UTF-8')];
+                }
+            } elseif (is_string($h['s'] ?? null) && hash_equals(self::sign($stepId, $t), $h['s'])) {
+                $out[] = ['r' => 'a', 't' => $t];
+            }
+        }
+        return $out;
+    }
+
+    /** The signature of an AI answer on a page: over its words without spaces (browsers and PHP trim spaces differently). */
+    public static function sign(int $stepId, string $text): string
+    {
+        $words = (string) preg_replace('/[\s\x{00A0}\x{2007}\x{202F}\x{FEFF}]+/u', '', $text);
+        return substr(Crypto::hash($stepId . '|' . $words, 'ai-turn'), 0, 32);
+    }
+
+    /** The visitor, for limits: an IPv4 address, or the /64 network of an IPv6 one (a home or phone line gets a whole /64). */
+    public static function net(string $ip): string
+    {
+        $bin = @inet_pton($ip);
+        if ($bin === false || strlen($bin) !== 16) {
+            return $ip;
+        }
+        if (substr($bin, 0, 12) === str_repeat("\0", 10) . "\xff\xff") {
+            return (string) inet_ntop(substr($bin, 12));
+        }
+        return bin2hex(substr($bin, 0, 8)) . '::/64';
     }
 
     /** The chat so far, cleaned: turns that alternate, starting with the buyer, the newest 6, each at most 500 letters. */
@@ -985,7 +1043,7 @@ final class Ai
         $row = Db::one('SELECT * FROM ai_usage WHERE store_id = ? AND day = ?', [$storeId, gmdate('Y-m-d')]) ?: [];
         return ['answers' => (int) ($row['answers'] ?? 0), 'blocked' => (int) ($row['blocked'] ?? 0), 'failed' => (int) ($row['failed'] ?? 0),
             'in' => (int) ($row['input_tokens'] ?? 0), 'cached' => (int) ($row['cached_tokens'] ?? 0), 'out' => (int) ($row['output_tokens'] ?? 0),
-            'spend' => (int) ($row['spend_micro'] ?? 0) / 1e6];
+            'spend' => (int) ($row['spend_micro'] ?? 0) / 1e6, 'limited' => (int) ($row['limited'] ?? 0)];
     }
 
     /** Estimated cost in US$ of the tokens, from the prices the owner typed (null when there are none). */
@@ -1009,6 +1067,33 @@ final class Ai
             return 'Today\'s spend limit of US$' . number_format($c['budget'], 2) . ' is reached.';
         }
         return null;
+    }
+
+    /**
+     * A request turned away by a limit: counted for Studio's Use table. When it's the store's own
+     * limit (answers a day, or the spend limit), the module's log says so and the owner gets one
+     * email that day: it's either a crowd of real buyers, or someone using up the key.
+     */
+    private static function turnedAway(int $storeId, ?string $why): void
+    {
+        Db::run('INSERT INTO ai_usage (store_id, day, limited) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE limited = limited + 1', [$storeId, gmdate('Y-m-d')]);
+        if ($why === null || Db::value("SELECT 1 FROM module_log WHERE module = 'ai' AND store_id = ? AND status = 'limit' AND created_at >= ?", [$storeId, gmdate('Y-m-d 00:00:00')])) {
+            return;
+        }
+        self::note($storeId, 'limit', $why . ' Until midnight UTC, buyers are offered WhatsApp or email instead.', 'Limit');
+        try {
+            $store = Publisher::loadStore($storeId);
+            $owner = Db::one("SELECT email FROM users WHERE role = 'owner' AND disabled_at IS NULL ORDER BY id LIMIT 1");
+            $to = (string) ($owner['email'] ?? '') ?: (string) ($store['email'] ?? '');
+            if ($to !== '' && $store) {
+                $link = rtrim((string) Settings::get('site_url', ''), '/') . '/studio/modules/ai';
+                Mailer::queue($to, 'AI answers reached today\'s limit', Mailer::layout($store, 'AI answers reached today\'s limit',
+                    '<p><b>' . e($why) . '</b></p><p>Until midnight UTC, buyers whose question your own answers don\'t cover are offered WhatsApp or email instead. Your own answers keep working.</p>'
+                    . '<p>If that many real buyers asked, raise the limit. If not, someone may be using up your key: the Use table in <a href="' . e($link) . '">Studio › Modules › AI answers</a> shows how many requests were turned away. This email comes once a day at most.</p>'));
+            }
+        } catch (\Throwable $e) {
+            Log::error($e);
+        }
     }
 
     private static function count(int $storeId, array $c, array $out): void

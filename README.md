@@ -57,7 +57,7 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 1074 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 1082 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
@@ -156,7 +156,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **1074** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **1082** automated checks.
 
 <table>
 <tr>
@@ -203,7 +203,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**471 features in 30 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**472 features in 30 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -287,7 +287,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>AI answers</b> · 22</summary>
+<summary><b>AI answers</b> · 23</summary>
 
 - **Answers for what your own answers don't cover.** Turn on AI answers and, when none of your chat's answers fits, the chat writes one from your shop's own words. Your answers always go first, instant and free.
 - **Your own key, the service you like.** Claude, OpenAI, Gemini, OpenRouter, DeepSeek, Groq, Mistral, any OpenAI-compatible service, or a model on your own server with Ollama or LM Studio. You pay the service for what it writes; Venturi takes nothing.
@@ -301,15 +301,16 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Search by meaning, if you want it.** Add embeddings from OpenAI, Voyage, Gemini, Ollama or another service, and "can I give it as a present?" finds the passage about gift wrapping, in any language. Each passage is turned into numbers once and kept in your own database.
 - **Replies in the buyer's language.** It answers in the language the buyer writes in, in short, medium or long answers, and in the tone you describe, which can't override the rules on prices and promises.
 - **Remembers the chat.** Follow-up questions go with the last few messages, and in a long shop the question before helps find the passages, so "and to Sabah?" can follow a question about delivery.
-- **Your key kept safe.** The key stays sealed on your server and never reaches a page; questions come only from your own pages, and each visitor gets only so many a minute and a day.
-- **Daily limits and a spend cap.** Cap the AI answers a day for the store, and set a daily spend limit from the prices you type. Past a limit, buyers are offered WhatsApp or email, and your own answers keep working.
+- **No words put in its mouth.** Only the real chat counts as the chat so far: your answers are read from your own page, and the AI's earlier replies carry a seal from your server, so a made-up "earlier reply" sent to the chat is dropped before the AI sees it.
+- **Your key kept safe.** The key stays sealed on your server and never reaches a page; questions come only from your own pages, oversized requests are refused, and each visitor gets only so many a minute and a day, with a phone line that has many IPv6 addresses counted as one visitor.
+- **Daily limits and a spend cap.** Cap the AI answers a day for the store, and set a daily spend limit from the prices you type. Past a limit, buyers are offered WhatsApp or email, your own answers keep working, and you get one email that day saying which limit was reached.
 - **Order forms never wait.** Only so many answers are written at the same time, so a crowd asking questions can't slow the checkout.
 - **Repeat questions free.** The same first question on the same page is answered again for a day without asking the service.
 - **Says it's AI.** Each AI answer is marked "Answered by AI", and a line under the chat, in your words, says some answers are written by AI, as the law in the EU and some US states asks.
 - **Contact details stay out.** Email addresses and phone numbers in a question are blanked out before it goes to the AI service, and the module's page says what each service does with what it's sent.
 - **Try it before buyers do.** Ask a question in Studio and see the answer, how long it took, the tokens, the estimated cost and every passage it read.
 - **Check it, then keep it.** What the AI answered lands in Chat questions. Keep a good answer as a fixed one in one step, with {price} still in it, and the next buyer gets it at once, for free.
-- **Use and problems at a glance.** A table of answers, held-back replies, failures, tokens and estimated spend for each day, and the latest problems with their reason.
+- **Use and problems at a glance.** A table of answers, held-back replies, failures, requests a limit turned away, tokens and estimated spend for each day, and the latest problems with their reason.
 - **On or off for each chat.** Each Chat block can use AI answers when no answer fits, or never.
 
 </details>
@@ -1130,7 +1131,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), the chat sales page (answers left off until they're finished, questions kept without contact details, teaching it from Studio), AI answers on the owner's key (both API formats, prices filled in, replies naming an amount the shop doesn't state held back, failures kept from buyers, daily, visitor and spend limits, search by meaning), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 1074 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), the chat sales page (answers left off until they're finished, questions kept without contact details, teaching it from Studio), AI answers on the owner's key (both API formats, prices filled in, replies naming an amount the shop doesn't state held back, failures kept from buyers, daily, visitor and spend limits with the owner told once, a made-up chat so far dropped, search by meaning), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 1082 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

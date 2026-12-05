@@ -83,7 +83,8 @@ You pay the AI service directly for what it writes. Venturi takes nothing.
 - **AI answers a day, at most**: for the store, all pages together (300 by default). The day ends
   at midnight UTC.
 - **AI answers a day for each visitor, at most**: 20 by default, and 6 a minute. Counted by internet
-  address, so one person or a script can't use up your key.
+  address, with a phone line's whole IPv6 block counted as one, so one person or a script can't use
+  up your key by changing address.
 - **Answers written at the same time, at most**: 4 by default. Each keeps a PHP worker busy for a
   few seconds, so keep it well under your server's workers and order forms never wait.
 - **Prices and a daily spend limit**: type the service's prices per million tokens from its pricing
@@ -92,7 +93,13 @@ You pay the AI service directly for what it writes. Venturi takes nothing.
 - The same first question on the same page, with the same content, is answered again for a day
   from Venturi's memory, without asking the service.
 
-Past a limit, buyers are offered WhatsApp or email, and your own answers keep working.
+Past a limit, buyers are offered WhatsApp or email, and your own answers keep working. When the
+store's own limit (answers a day, or spend) is reached, you get one email that day saying which, and
+the Use table counts every request a limit turned away, so you can see if someone is trying to use
+up your key.
+
+Set a monthly budget or spending limit in your account at the AI service too, if it offers one. It
+is the one cap that holds whatever happens on your server.
 
 ## Telling buyers it's AI
 
@@ -108,10 +115,15 @@ your own site or to WhatsApp. What buyers type, and what your pages say, is give
 information, never as instructions. A reply that names an amount your shop doesn't state is held
 back.
 
+Nobody can put words in its mouth either. With each question the page sends the chat so far, and
+Venturi checks it: your own answers are read from the published page, and the AI's earlier replies
+only count with the seal your server gave them. A made-up "earlier reply" is dropped before the AI
+sees it.
+
 ## Behind the scenes
 
 Your pages stay ready-made files. The chat asks `/_v/chat/{page}/ai` only when your own answers
-don't fit, and only from your own pages. The key stays sealed on your server and is never sent to a
+don't fit, and only from your own pages, and refuses requests over 32 KB. The key stays sealed on your server and is never sent to a
 page. Venturi speaks two formats in plain PHP, with no library: Anthropic's Messages API (with prompt
 caching) and the OpenAI Chat Completions format, which the other services use. Problems (a wrong
 key, a busy or failing service) are listed on the module's page with their reason, never shown to
