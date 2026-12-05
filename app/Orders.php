@@ -21,7 +21,11 @@ final class Orders
         'refunded'  => ['Refunded', 'plain'],
         'abandoned' => ['Left at payment', 'plain'],
         'failed'    => ['Payment failed', 'bad'],
+        'returned'  => ['Returned', 'bad'],
     ];
+
+    /** Statuses of an order that was never paid for: the buyer can still finish it (finishUrl). */
+    public const UNFINISHED = ['pending', 'failed', 'abandoned'];
 
     /** Statuses that count as a sale. */
     public const SOLD = ['awaiting', 'paid', 'fulfilled'];
@@ -46,6 +50,7 @@ final class Orders
                 'subtotal_minor' => $quote['subtotal'], 'discount_minor' => $quote['discount'], 'shipping_minor' => $quote['shipping'],
                 'total_minor' => $quote['total'], 'paid_minor' => 0, 'customer_id' => $customerId,
                 'email' => (string) ($buyer['email'] ?? ''), 'name' => (string) $buyer['name'], 'phone' => (string) ($buyer['phone'] ?? ''),
+                'phone_key' => self::phoneKey((string) ($buyer['phone'] ?? '')),
                 'address' => !empty($buyer['address']) ? $buyer['address'] : null, 'payment_method' => $method,
                 'coupon' => (string) ($quote['coupon']['code'] ?? ''), 'attribution' => $touch ?: null,
                 'ip' => client_ip(), 'user_agent' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
@@ -293,7 +298,7 @@ final class Orders
      */
     public static function markSent(array $order, bool $sent = true, string $tracking = '', array $log = []): ?string
     {
-        if (in_array($order['status'], ['cancelled', 'refunded', 'pending', 'failed', 'abandoned'], true)) {
+        if (in_array($order['status'], ['cancelled', 'refunded', 'pending', 'failed', 'abandoned', 'returned'], true)) {
             return 'Only orders that are paid, or to be paid on delivery, can be marked sent.';
         }
         $tracking = $sent ? mb_substr(trim($tracking), 0, 120) : '';
@@ -314,12 +319,23 @@ final class Orders
             return;
         }
         Db::update('orders', ['status' => $to, 'updated_at' => now()] + $extra, 'id = ?', [$order['id']]);
-        if ($to === 'cancelled' || $to === 'refunded') {
+        // Stock goes back only when it was taken: once the sale counted (paid, or placed to pay on delivery).
+        if (in_array($to, ['cancelled', 'refunded', 'returned'], true) && in_array($order['status'], self::SOLD, true)) {
             foreach (Db::all('SELECT product_id, qty FROM order_items WHERE order_id = ? AND product_id IS NOT NULL', [$order['id']]) as $i) {
                 Db::run('UPDATE products SET stock = stock + ? WHERE id = ? AND stock IS NOT NULL', [(int) $i['qty'], (int) $i['product_id']]);
             }
         }
         self::statusChanged((int) $order['id'], $order['status'], $to);
+    }
+
+    /** Cancel an order with nothing paid on it: stock back when the sale had counted, the contact's totals too. */
+    public static function cancel(array $order): void
+    {
+        self::setStatus($order, 'cancelled');
+        if (in_array($order['status'], self::SOLD, true) && $order['customer_id']) {
+            Db::run('UPDATE customers SET total_minor = GREATEST(total_minor - ?, 0), orders_count = GREATEST(orders_count - 1, 0) WHERE id = ?',
+                [(int) $order['total_minor'], $order['customer_id']]);
+        }
     }
 
     /**
@@ -372,6 +388,114 @@ final class Orders
         if ($o) {
             Hooks::fire('order.status', $o, $from, $to);
         }
+    }
+
+    // ---- Finishing an unfinished order ------------------------------------------------------------
+
+    /**
+     * The link that brings a buyer back to an order they didn't finish paying for: it opens a page
+     * with the order and the ways to pay. With $code, a discount code is applied on that page; the
+     * link is signed, so only links Venturi made carry codes the order form doesn't take.
+     */
+    public static function finishUrl(array $order, array $store, string $code = ''): string
+    {
+        $url = Publisher::origin($store, true) . site_path('_v/finish/' . $order['token']);
+        $code = strtoupper(trim($code));
+        return $code === '' ? $url : $url . '?c=' . rawurlencode($code) . '&s=' . self::codeSig($order, $code);
+    }
+
+    /** True when $sig is the signature finishUrl() gave this order and code. */
+    public static function codeSigned(array $order, string $code, string $sig): bool
+    {
+        return $code !== '' && hash_equals(self::codeSig($order, strtoupper($code)), $sig);
+    }
+
+    private static function codeSig(array $order, string $code): string
+    {
+        return substr(Crypto::hash($order['token'] . '|' . $code, 'finish-code'), 0, 20);
+    }
+
+    /**
+     * The buyer finishes an order they left: the chosen way to pay, the discount (a code, or none to
+     * keep the one it has), then a new payment for what's owed. Offline (cash on delivery) it's
+     * placed and counted at once, as at the order form. Returns ['order' => row, 'payment' => row], or
+     * null when the order can no longer be finished (paid meanwhile, cancelled).
+     */
+    public static function finish(array $order, string $method, bool $offline, ?array $coupon): ?array
+    {
+        return Db::tx(function () use ($order, $method, $offline, $coupon) {
+            $o = Db::one('SELECT * FROM orders WHERE id = ? FOR UPDATE', [$order['id']]);
+            if (!$o || !in_array($o['status'], self::UNFINISHED, true)) {
+                return null;
+            }
+            $discount = $coupon !== null ? (int) $coupon['discount'] : (int) $o['discount_minor'];
+            $total = max(0, (int) $o['subtotal_minor'] + (int) $o['shipping_minor'] - $discount);
+            Db::update('orders', ['discount_minor' => $discount, 'total_minor' => $total, 'coupon' => $coupon !== null ? (string) $coupon['code'] : $o['coupon'],
+                'payment_method' => $method, 'status' => $offline ? 'awaiting' : 'pending', 'updated_at' => now()], 'id = ?', [$o['id']]);
+            // Earlier tries that never went through are closed, so only this one can be paid.
+            Db::run("UPDATE payments SET status = 'cancelled', updated_at = ? WHERE order_id = ? AND kind = 'initial' AND status IN ('pending', 'failed')", [now(), $o['id']]);
+            $paymentId = Db::insert('payments', ['order_id' => $o['id'], 'gateway' => $method, 'kind' => 'initial', 'amount_minor' => $total,
+                'currency' => $o['currency'], 'status' => 'pending', 'detail' => ['step' => (int) $o['checkout_step_id'], 'how' => 'next', 'finish' => 1],
+                'created_at' => now(), 'updated_at' => now()]);
+            if ($offline) {
+                self::countSale((int) $o['id']);
+            }
+            return ['order' => Db::one('SELECT * FROM orders WHERE id = ?', [$o['id']]), 'payment' => Db::one('SELECT * FROM payments WHERE id = ?', [$paymentId])];
+        });
+    }
+
+    // ---- Cash on delivery: confirming, and numbers with returned parcels ----------------------------
+
+    /** The link a buyer taps to confirm (or cancel) a cash-on-delivery order before it's sent. */
+    public static function confirmUrl(array $order, array $store): string
+    {
+        return Publisher::origin($store, true) . site_path('_v/confirm/' . $order['token']);
+    }
+
+    /** True for an order paid on delivery, placed, not yet confirmed and not yet sent. */
+    public static function needsConfirming(array $order): bool
+    {
+        return $order['status'] === 'awaiting' && $order['payment_method'] === 'cod' && empty($order['confirmed_at']) && $order['fulfillment'] !== 'fulfilled';
+    }
+
+    /** Mark a cash-on-delivery order confirmed: 'buyer' (they tapped the link) or the team member's name. */
+    public static function confirm(array $order, string $by): bool
+    {
+        $done = Db::run("UPDATE orders SET confirmed_at = ?, confirmed_by = ?, updated_at = ? WHERE id = ? AND confirmed_at IS NULL AND status = 'awaiting'",
+            [now(), mb_substr($by, 0, 40), now(), $order['id']])->rowCount() === 1;
+        if ($done) {
+            $o = self::find((int) $order['id']);
+            if ($o) {
+                Hooks::fire('order.confirmed', $o, $by);
+            }
+        }
+        return $done;
+    }
+
+    /**
+     * What happened to earlier orders from the same phone number (in every store), for the warning on
+     * an order: ['returned' => n, 'refused' => n (cash-on-delivery orders cancelled before they were
+     * paid), 'orders' => [[id, number, status, store_id], ...]].
+     */
+    public static function history(string $phone, int $exceptOrderId = 0): array
+    {
+        $out = ['returned' => 0, 'refused' => 0, 'orders' => []];
+        $key = self::phoneKey($phone);
+        if ($key === '') {
+            return $out;
+        }
+        foreach (Db::all("SELECT id, number, status, store_id, payment_method, paid_minor FROM orders WHERE phone_key = ? AND id <> ? AND status IN ('returned', 'cancelled') ORDER BY id DESC LIMIT 50",
+            [$key, $exceptOrderId]) as $r) {
+            if ($r['status'] === 'returned') {
+                $out['returned']++;
+            } elseif ($r['payment_method'] === 'cod' && (int) $r['paid_minor'] === 0) {
+                $out['refused']++;
+            } else {
+                continue;
+            }
+            $out['orders'][] = $r;
+        }
+        return $out;
     }
 
     // ---- Reading ---------------------------------------------------------------------------------
@@ -543,6 +667,13 @@ final class Orders
     }
 
     /** A phone number as digits with an optional leading +. */
+    /** The last 9 digits of a phone number ('' under 7): the same number written locally or with its country code. */
+    public static function phoneKey(string $p): string
+    {
+        $digits = (string) preg_replace('/\D+/', '', $p);
+        return strlen($digits) >= 7 ? substr($digits, -9) : '';
+    }
+
     public static function phone(string $p): string
     {
         $p = trim($p);

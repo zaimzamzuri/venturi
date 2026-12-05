@@ -17,6 +17,17 @@ if (($method === 'GET' || $method === 'HEAD') && is_file($root . '/storage/cache
         opcache_invalidate($root . '/storage/cache/routes.php', true);
         $map = require $root . '/storage/cache/routes.php';
     }
+    // Plain http:// visitors go on to https:// when the owner turned that on (Settings › System). Only GET
+    // and HEAD come here: a form, or a payment service's notification, sent to an http:// address still arrives.
+    if (!empty($map['to_https']) && !((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (!empty($map['proxy']) && strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'))) {
+        $h = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+        if (preg_match('/^[a-z0-9.\-]+$/', $h)) {
+            $port = $h === $map['to_https']['host'] && $map['to_https']['port'] !== 443 ? ':' . $map['to_https']['port'] : '';
+            header('Location: https://' . $h . $port . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
+            exit;
+        }
+    }
     $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
     if ($map['base'] !== '' && str_starts_with($path, $map['base'])) {
         $path = substr($path, strlen($map['base']));

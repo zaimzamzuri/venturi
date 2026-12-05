@@ -1,0 +1,10 @@
+{
+  "id": "recovery",
+  "type": "module",
+  "name": "Unfinished order reminders",
+  "version": "1.0.0",
+  "group": "Selling",
+  "scope": "store",
+  "description": "Buyers who filled in the order form but didn't pay get a friendly email with a link to their order, ready to pay, and a discount code if you like. Those who left a phone number are listed with a WhatsApp button, the message and link typed in.",
+  "author": "Venturi"
+}

@@ -52,7 +52,7 @@ final class Publisher
     {
         $stores = Db::all('SELECT id, slug, domain, prefix FROM stores WHERE deleted_at IS NULL ORDER BY id');
         $map = ['base' => base_path(), 'reserved' => array_fill_keys(Flow::RESERVED, 1), 'hosts' => [], 'prefixes' => [], 'root' => null,
-            'https' => str_starts_with(self::siteAddress(), 'https://'), 'pages' => []];
+            'https' => str_starts_with(self::siteAddress(), 'https://'), 'to_https' => self::httpsTarget(), 'proxy' => trusted_proxy(), 'pages' => []];
         foreach ($stores as $s) {
             if ($s['domain']) {
                 $map['hosts'][strtolower($s['domain'])] = (int) $s['id'];
@@ -101,19 +101,42 @@ final class Publisher
         foreach (Db::all('SELECT * FROM products WHERE store_id = ? AND deleted_at IS NULL', [$store['id']]) as $p) {
             $products[(int) $p['id']] = $p;
         }
-        $gateways = [];
-        if ($step['kind'] === 'checkout') {
-            foreach (Packages::gatewaysFor($store['currency']) as $id => $p) {
-                $c = (array) ($p['manifest']['checkout'] ?? []);
-                $saved = Packages::settings($id);
-                $gateways[] = ['id' => $id, 'offline' => !empty($p['manifest']['offline']),
-                    'label' => trim((string) ($saved['label'] ?? '')) ?: (string) ($c['labels'][$store['locale']] ?? $c['label'] ?? $p['name']),
-                    'hint' => trim((string) ($saved['hint'] ?? '')) ?: (string) ($c['hints'][$store['locale']] ?? $c['hint'] ?? ''),
-                    'icon' => Packages::iconSvg($p)];
-            }
-        }
+        $gateways = $step['kind'] === 'checkout' ? self::gateways($store) : [];
         return ['store' => $store, 'step' => $step, 'variant_id' => (int) $variant['id'], 'flow_steps' => $flowSteps, 'urls' => $urls,
             'next_url' => $next ? $urls[(int) $next['id']] ?? '#' : '#', 'products' => $products, 'gateways' => $gateways, 'preview' => $preview, 'order' => $order];
+    }
+
+    /**
+     * Where plain http:// visitors are sent when Settings › System says so: the site's host and https
+     * port (['host' => 'shop.example.com', 'port' => 443]), or null. Never with FORCE_HTTPS (the server
+     * then can't tell http from https, and visitors would go round in circles).
+     */
+    public static function httpsTarget(): ?array
+    {
+        if (Settings::get('https_redirect') !== '1' || (defined('FORCE_HTTPS') && FORCE_HTTPS)) {
+            return null;
+        }
+        $site = self::siteAddress();
+        if (!str_starts_with($site, 'https://')) {
+            return null;
+        }
+        $u = parse_url($site);
+        return ['host' => strtolower((string) ($u['host'] ?? '')), 'port' => (int) ($u['port'] ?? 443)];
+    }
+
+    /** The ways to pay a store's buyers see, in its language: [[id, offline, label, hint, icon], ...]. */
+    public static function gateways(array $store): array
+    {
+        $out = [];
+        foreach (Packages::gatewaysFor($store['currency']) as $id => $p) {
+            $c = (array) ($p['manifest']['checkout'] ?? []);
+            $saved = Packages::settings($id);
+            $out[] = ['id' => $id, 'offline' => !empty($p['manifest']['offline']),
+                'label' => trim((string) ($saved['label'] ?? '')) ?: (string) ($c['labels'][$store['locale']] ?? $c['label'] ?? $p['name']),
+                'hint' => trim((string) ($saved['hint'] ?? '')) ?: (string) ($c['hints'][$store['locale']] ?? $c['hint'] ?? ''),
+                'icon' => Packages::iconSvg($p)];
+        }
+        return $out;
     }
 
     /** A full page: [html, Content-Security-Policy]. */

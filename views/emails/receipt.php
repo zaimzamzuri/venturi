@@ -23,6 +23,9 @@ $addr = array_filter([
     trim((string) ($a['state'] ?? '')),
     ($a['country'] ?? '') !== '' ? Countries::name((string) $a['country']) : '',
 ], fn($l) => $l !== '');
+// Cash on delivery with confirming on (Payments › Cash on delivery): a button to confirm before it's sent.
+$cod = $awaiting && $o['payment_method'] === 'cod' ? \Venturi\Packages::gateway('cod') : null;
+$askConfirm = $cod && method_exists($cod, 'asksInEmail') && $cod->asksInEmail() && \Venturi\Orders::needsConfirming($o);
 ?>
 <p style="margin:0 0 22px;"><?= e(Words::get($store, $awaiting ? 'email.receipt.awaiting' : 'email.receipt.intro', ['name' => $o['name'], 'order' => $o['number']])) ?></p>
 
@@ -33,6 +36,15 @@ $addr = array_filter([
     <?= nl2br(e(trim($o['instructions']))) ?>
   </td></tr>
 </table>
+<?php endif; ?>
+
+<?php if ($askConfirm): ?>
+<p style="margin:0 0 12px;font:600 15px/1.5 <?= $font ?>;color:#15161a;"><?= e(Words::get($store, 'email.confirm.text', ['name' => $o['name'], 'order' => $o['number']])) ?></p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 26px;"><tr>
+  <td class="vt-btn" style="border-radius:10px;background:<?= e($accent) ?>;">
+    <a href="<?= e(\Venturi\Orders::confirmUrl($o, $store)) ?>" style="display:inline-block;padding:13px 22px;font:700 15px/1.2 <?= $font ?>;color:<?= e(Theme::readableOn($accent)) ?>;text-decoration:none;border-radius:10px;"><?= e(Words::get($store, 'email.confirm.button')) ?></a>
+  </td>
+</tr></table>
 <?php endif; ?>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 6px;">

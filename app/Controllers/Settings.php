@@ -19,6 +19,7 @@ use Venturi\Money;
 use Venturi\Packages;
 use Venturi\Publisher;
 use Venturi\Settings as S;
+use Venturi\TwoStep;
 use Venturi\Words;
 
 final class Settings
@@ -369,7 +370,7 @@ final class Settings
         session_start_once();
         $new = $_SESSION['new_member'] ?? null;
         unset($_SESSION['new_member']);
-        self::page('team', ['users' => Db::all('SELECT id, name, email, role, created_at, last_login_at, disabled_at FROM users ORDER BY disabled_at IS NOT NULL, role = \'staff\', role = \'admin\', name'),
+        self::page('team', ['users' => Db::all('SELECT id, name, email, role, created_at, last_login_at, disabled_at, totp_enabled_at FROM users ORDER BY disabled_at IS NOT NULL, role = \'staff\', role = \'admin\', name'),
             'new' => $new, 'me' => user()]);
     }
 
@@ -461,9 +462,45 @@ final class Settings
             'lastRun' => (string) Db::value('SELECT MAX(done_at) FROM jobs'),
             'problems' => Packages::problems(), 'mailer' => (string) S::get('mail_mailer', 'mail'),
             'cron' => '* * * * * php ' . ROOT . '/venturi worker >/dev/null 2>&1',
-            'siteUrl' => (string) S::get('site_url', ''),
+            'siteUrl' => (string) S::get('site_url', ''), 'pinned' => S::get('site_url_pinned') === '1', 'redirect' => S::get('https_redirect') === '1',
+            'here' => rtrim(url(), '/'), 'workerSeen' => (int) S::get('worker_seen', '0'), 'recovery' => Packages::on('recovery'),
+            'litespeed' => PHP_SAPI === 'litespeed' || stripos((string) ($_SERVER['SERVER_SOFTWARE'] ?? ''), 'litespeed') !== false,
+            'forced' => defined('FORCE_HTTPS') && FORCE_HTTPS, 'appUrl' => defined('APP_URL') ? (string) APP_URL : '',
             'activity' => Db::all('SELECT a.action, a.subject, a.data, a.created_at, u.name AS who FROM activity a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 15'),
         ]);
+    }
+
+    /** The site's address (pinned or learnt from sign-ins), and sending http:// visitors to https://. */
+    public function saveAddress(): void
+    {
+        $url = rtrim(trim((string) input('site_url')), '/');
+        if ($url === '') {
+            $url = rtrim(url(), '/');
+        }
+        if (!preg_match('#^https?://[a-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~\-/]*)?$#i', $url)) {
+            self::back('system', 'That address doesn\'t look right. Write it like https://shop.example.com');
+        }
+        $p = parse_url($url);
+        $url = strtolower((string) $p['scheme']) . '://' . strtolower((string) $p['host']) . (isset($p['port']) ? ':' . $p['port'] : '') . rtrim((string) ($p['path'] ?? ''), '/');
+        $redirect = input_bool('https_redirect');
+        if ($redirect && !str_starts_with($url, 'https://')) {
+            self::back('system', 'Sending visitors to https:// needs an https:// address. Add a certificate first (most hosts give one free).');
+        }
+        if ($redirect && S::get('https_redirect') !== '1' && !is_https()) {
+            self::back('system', 'Open Studio at https:// first, so we know the certificate works, then turn this on.');
+        }
+        $before = [(string) S::get('site_url', ''), (string) S::get('https_redirect', '0')];
+        S::many(['site_url' => $url, 'site_url_pinned' => input_bool('pinned') ? '1' : '0', 'https_redirect' => $redirect ? '1' : '0']);
+        if ($before !== [$url, $redirect ? '1' : '0']) {
+            // Pages carry the address in their canonical and share links; the map carries the redirect.
+            foreach (Db::all('SELECT id FROM stores WHERE deleted_at IS NULL') as $s) {
+                Jobs::push('publish', ['store_id' => (int) $s['id']]);
+            }
+            Publisher::map();
+        }
+        Core::activity('settings.address', '', ['url' => $url]);
+        flash('ok', 'Saved. ' . ($before[0] !== $url ? 'Pages are being published again with the new address.' : ''));
+        redirect(studio_url('settings/system'));
     }
 
     public function retryJobs(): void
@@ -486,7 +523,7 @@ final class Settings
 
     public function account(): void
     {
-        studio_page('studio/settings/account', ['title' => 'Your account', 'nav' => '', 'me' => user(),
+        studio_page('studio/settings/account', ['title' => 'Your account', 'nav' => '', 'me' => Db::one('SELECT * FROM users WHERE id = ?', [user()['id']]),
             'recent' => Db::all('SELECT action, subject, data, created_at FROM activity WHERE user_id = ? ORDER BY id DESC LIMIT 8', [user()['id']])]);
     }
 
@@ -524,6 +561,106 @@ final class Settings
         Core::activity($new !== '' ? 'account.password' : 'account.updated', 'user:' . $me['id']);
         flash('ok', $new !== '' ? 'Saved. Other devices were signed out.' : 'Saved.');
         redirect(studio_url('account'));
+    }
+
+    // ---- Two-step sign-in ------------------------------------------------------------------------
+
+    /** Set it up: a new key for the authenticator app, as a QR code and as text, and a box for the first code. */
+    public function twoStep(): void
+    {
+        $me = Db::one('SELECT * FROM users WHERE id = ?', [user()['id']]);
+        if (TwoStep::enabled($me)) {
+            redirect(studio_url('account'));
+        }
+        session_start_once();
+        $setup = $_SESSION['two_step_setup'] ?? null;
+        if (!is_array($setup) || (int) ($setup['at'] ?? 0) < time() - 1800) {
+            $setup = ['secret' => TwoStep::newSecret(), 'at' => time()];
+            $_SESSION['two_step_setup'] = $setup;
+        }
+        studio_page('studio/settings/two-step', ['title' => 'Two-step sign-in', 'nav' => '', 'me' => $me, 'secret' => $setup['secret'],
+            'uri' => TwoStep::uri($setup['secret'], (string) $me['email']), 'error' => null]);
+    }
+
+    public function twoStepOn(): void
+    {
+        $me = Db::one('SELECT * FROM users WHERE id = ?', [user()['id']]);
+        session_start_once();
+        $secret = (string) ($_SESSION['two_step_setup']['secret'] ?? '');
+        if (TwoStep::enabled($me) || $secret === '') {
+            redirect(studio_url('account'));
+        }
+        if (\Venturi\Throttle::tooMany('2s-setup:' . $me['id'], 10, 900)) {
+            abort(429);
+        }
+        $step = TwoStep::match($secret, (string) input('code'));
+        if ($step === null) {
+            \Venturi\Throttle::hit('2s-setup:' . $me['id'], 900);
+            studio_page('studio/settings/two-step', ['title' => 'Two-step sign-in', 'nav' => '', 'me' => $me, 'secret' => $secret,
+                'uri' => TwoStep::uri($secret, (string) $me['email']),
+                'error' => 'That code didn\'t match. Check the phone\'s time is set automatically, then type the code your app shows now.']);
+        }
+        $codes = TwoStep::enable((int) $me['id'], $secret, $step);
+        unset($_SESSION['two_step_setup']);
+        Auth::login(Db::one('SELECT * FROM users WHERE id = ?', [$me['id']])); // this session stays in; other devices sign in again
+        Core::activity('account.two_step_on', 'user:' . $me['id']);
+        studio_page('studio/settings/two-step-codes', ['title' => 'Your recovery codes', 'nav' => '', 'codes' => $codes, 'fresh' => true]);
+    }
+
+    public function twoStepOff(): void
+    {
+        $me = Db::one('SELECT * FROM users WHERE id = ?', [user()['id']]);
+        if (!password_verify((string) input('current_password'), (string) $me['password'])) {
+            self::back('account', 'That password isn\'t right. Two-step sign-in is still on.');
+        }
+        if (TwoStep::required()) {
+            self::back('account', 'The owner asks everyone to use two-step sign-in, so it stays on. To move it to a new phone, turn it off and on again from the owner\'s Settings › Team.');
+        }
+        TwoStep::disable((int) $me['id']);
+        Auth::login(Db::one('SELECT * FROM users WHERE id = ?', [$me['id']]));
+        Core::activity('account.two_step_off', 'user:' . $me['id']);
+        flash('ok', 'Two-step sign-in is off. Signing in takes only your password now.');
+        redirect(studio_url('account'));
+    }
+
+    public function twoStepCodes(): void
+    {
+        $me = Db::one('SELECT * FROM users WHERE id = ?', [user()['id']]);
+        if (!TwoStep::enabled($me)) {
+            redirect(studio_url('account'));
+        }
+        if (!password_verify((string) input('current_password'), (string) $me['password'])) {
+            self::back('account', 'That password isn\'t right. Your recovery codes didn\'t change.');
+        }
+        $codes = TwoStep::newRecoveryCodes((int) $me['id']);
+        Core::activity('account.two_step_codes', 'user:' . $me['id']);
+        studio_page('studio/settings/two-step-codes', ['title' => 'Your recovery codes', 'nav' => '', 'codes' => $codes, 'fresh' => false]);
+    }
+
+    /** The owner turns off a team member's two-step sign-in (a lost phone). */
+    public function memberTwoStepOff(string $id): void
+    {
+        $u = Db::one('SELECT * FROM users WHERE id = ?', [(int) $id]);
+        if (!$u || (int) $u['id'] === (int) user()['id']) {
+            self::back('team', 'Turn your own off in Your account.');
+        }
+        TwoStep::disable((int) $u['id']);
+        Core::activity('team.two_step_off', 'user:' . $u['id']);
+        flash('ok', 'Two-step sign-in is off for ' . $u['name'] . '. They sign in with their password' . (TwoStep::required() ? ', then set it up again on their phone.' : '.'));
+        redirect(studio_url('settings/team'));
+    }
+
+    /** Everyone must use two-step sign-in (or not). The owner must have it on first. */
+    public function requireTwoStep(): void
+    {
+        $on = input_bool('required');
+        if ($on && !TwoStep::enabled(Db::one('SELECT * FROM users WHERE id = ?', [user()['id']]))) {
+            self::back('team', 'Turn on two-step sign-in for yourself first, in Your account.');
+        }
+        S::set('two_step_required', $on ? '1' : '0');
+        Core::activity($on ? 'team.two_step_required' : 'team.two_step_optional');
+        flash('ok', $on ? 'Everyone uses two-step sign-in now. Team members without it are asked to set it up the next time they open Studio.' : 'Two-step sign-in is up to each person now.');
+        redirect(studio_url('settings/team'));
     }
 
     // ---- Helpers ---------------------------------------------------------------------------------

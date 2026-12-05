@@ -77,6 +77,9 @@ final class Checkout
         }
         $g = $method === 'free' ? null : $methods[$method]['gateway'];
         $offline = $g?->isOffline() ?? false;
+        if ($g && $g->turnsAway($buyer)) {
+            self::go($here, 'cod'); // cash on delivery isn't offered to this number: pick another way
+        }
 
         $touch = self::touch($step, (int) ($in['v'] ?? 0));
         ['order' => $order, 'payment' => $payment] = Orders::create($store, $step, $quote, $buyer, $method, $offline, $touch);
@@ -193,6 +196,179 @@ final class Checkout
         }
         echo render('page/wait', ['store' => $store, 'order' => $order, 'slow' => $slow,
             'thanks' => self::after($store, Db::one('SELECT * FROM steps WHERE id = ?', [$order['checkout_step_id']]) ?? [], 'end', $order)]);
+        exit;
+    }
+
+    // ---- Coming back to an unfinished order -------------------------------------------------------
+
+    /**
+     * "Finish your order": a buyer who filled in the order form but didn't pay comes back from a
+     * reminder email or a WhatsApp message. The order, the ways to pay, one button. A discount code
+     * comes only from a signed link (Orders::finishUrl). Paid meanwhile: on to the thank-you page.
+     */
+    public function finish(string $token): void
+    {
+        [$order, $store, $step] = self::forBuyer($token);
+        if (!in_array($order['status'], Orders::UNFINISHED, true)) {
+            self::settled($store, $step, $order);
+        }
+        [$code, $sig] = [strtoupper(trim((string) ($_GET['c'] ?? ''))), (string) ($_GET['s'] ?? '')];
+        $q = self::finishQuote($order, $store, $code, $sig);
+        header('Cache-Control: no-store');
+        header('Referrer-Policy: no-referrer');
+        echo render('page/finish', ['store' => $store, 'order' => $order, 'q' => $q, 'methods' => self::methodsOn($store, $step),
+            'items' => Db::all('SELECT name, qty, total_minor FROM order_items WHERE order_id = ? ORDER BY id', [$order['id']]),
+            'action' => site_path('_v/finish/' . $order['token']), 'code' => $q['coupon'] ? $code : '', 'sig' => $q['coupon'] ? $sig : '',
+            'error' => (string) ($_GET['vt_e'] ?? '')]);
+        exit;
+    }
+
+    public function finishPay(string $token): void
+    {
+        self::sameSite();
+        if (Throttle::check('finish:' . client_ip(), 30, 600)) {
+            abort(429);
+        }
+        [$order, $store, $step] = self::forBuyer($token);
+        if (!in_array($order['status'], Orders::UNFINISHED, true)) {
+            self::settled($store, $step, $order);
+        }
+        [$code, $sig] = [strtoupper(trim((string) ($_POST['c'] ?? ''))), (string) ($_POST['s'] ?? '')];
+        $here = site_path('_v/finish/' . $order['token']) . ($code !== '' ? '?c=' . rawurlencode($code) . '&s=' . rawurlencode($sig) : '');
+        $q = self::finishQuote($order, $store, $code, $sig);
+        if ($q['error'] !== null) {
+            self::go($here, $q['error']);
+        }
+        $methods = [];
+        foreach (self::methodsOn($store, $step) as $m) {
+            $methods[$m['id']] = $m;
+        }
+        $method = (string) ($_POST['method'] ?? '');
+        if ($q['total'] === 0) {
+            $method = 'free';
+        } elseif (!isset($methods[$method])) {
+            self::go($here, 'method');
+        }
+        $g = $method === 'free' ? null : Packages::gateway($method);
+        if ($method !== 'free' && !$g) {
+            self::go($here, 'method');
+        }
+        $offline = $g?->isOffline() ?? false;
+        if ($g && $g->turnsAway(['name' => $order['name'], 'email' => $order['email'], 'phone' => $order['phone']])) {
+            self::go($here, 'cod');
+        }
+        $r = Orders::finish($order, $method, $offline, $q['coupon']);
+        if ($r === null) {
+            self::go($here);
+        }
+        ['order' => $order, 'payment' => $payment] = $r;
+        self::rememberOrder($order['token']);
+        if ($method === 'free') {
+            Orders::markPaid((int) $payment['id'], ['amount_minor' => 0, 'currency' => $store['currency'], 'reference' => 'free']);
+            self::go(self::after($store, $step, 'next', $order));
+        }
+        if ($offline) {
+            Jobs::push('order.placed', ['order_id' => (int) $order['id']], self::receiptDelay($step));
+            self::go(self::after($store, $step, 'next', $order));
+        }
+        self::startPayment($store, $order, $payment, $g, $here, self::upsellsFollow($step) && $g->can('one_click'));
+    }
+
+    /**
+     * What the order costs now: its own prices, its discount, or a code from a signed link when that
+     * gives more. ['discount', 'total', 'coupon' (null: keep the order's own), 'error' (null, 'gone')].
+     */
+    private static function finishQuote(array $order, array $store, string $code, string $sig): array
+    {
+        foreach (Db::all('SELECT p.stock, p.active, p.deleted_at FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = ?', [$order['id']]) as $p) {
+            if ($p['deleted_at'] !== null || !(int) $p['active'] || ($p['stock'] !== null && (int) $p['stock'] <= 0)) {
+                return ['discount' => (int) $order['discount_minor'], 'total' => (int) $order['total_minor'], 'coupon' => null, 'error' => 'gone', 'bad_code' => false];
+            }
+        }
+        $coupon = null;
+        $bad = false;
+        if ($code !== '' && Packages::on('coupons') && Orders::codeSigned($order, $code, $sig)) {
+            $c = Co::coupon($store, $code, (int) $order['subtotal_minor'], (int) $order['shipping_minor']);
+            if (is_array($c) && $c['discount'] > (int) $order['discount_minor']) {
+                $coupon = $c;
+            }
+            $bad = is_string($c);
+        }
+        $discount = $coupon['discount'] ?? (int) $order['discount_minor'];
+        return ['discount' => $discount, 'total' => max(0, (int) $order['subtotal_minor'] + (int) $order['shipping_minor'] - $discount),
+            'coupon' => $coupon, 'error' => null, 'bad_code' => $bad];
+    }
+
+    /** The ways to pay the order form offers (its own choice of them, else every one that's on). */
+    private static function methodsOn(array $store, array $step): array
+    {
+        $all = Publisher::gateways($store);
+        $only = (array) Co::settings($step)['methods'];
+        return $only ? array_values(array_filter($all, fn($g) => in_array($g['id'], $only, true))) : $all;
+    }
+
+    // ---- Confirming a cash-on-delivery order -------------------------------------------------------
+
+    /**
+     * The buyer of a cash-on-delivery order confirms it before it's sent (from a WhatsApp message or
+     * the order email), or cancels it. Opening the page changes nothing: link previews open it too.
+     */
+    public function confirmPage(string $token): void
+    {
+        [$order, $store] = self::forBuyer($token);
+        if ($order['payment_method'] !== 'cod' && !in_array($order['status'], ['cancelled'], true)) {
+            abort(404);
+        }
+        header('Cache-Control: no-store');
+        header('Referrer-Policy: no-referrer');
+        $a = json_col($order['address']);
+        echo render('page/confirm', ['store' => $store, 'order' => $order, 'action' => site_path('_v/confirm/' . $order['token']),
+            'items' => Db::all('SELECT name, qty, total_minor FROM order_items WHERE order_id = ? ORDER BY id', [$order['id']]),
+            'address' => array_values(array_filter([trim((string) ($a['line1'] ?? '')), trim((string) ($a['line2'] ?? '')),
+                trim(trim((string) ($a['postcode'] ?? '')) . ' ' . trim((string) ($a['city'] ?? ''))), trim((string) ($a['state'] ?? ''))]))]);
+        exit;
+    }
+
+    public function confirmOrder(string $token): void
+    {
+        self::sameSite();
+        if (Throttle::check('confirm:' . client_ip(), 20, 600)) {
+            abort(429);
+        }
+        [$order] = self::forBuyer($token);
+        if (Orders::needsConfirming($order)) {
+            if (($_POST['answer'] ?? '') === 'cancel') {
+                Orders::cancel($order);
+                if ($order['customer_id']) {
+                    Orders::event((int) $order['customer_id'], 'order.cancelled_by_buyer', ['order' => (int) $order['number']]);
+                }
+            } else {
+                Orders::confirm($order, 'buyer');
+            }
+        }
+        self::go(site_path('_v/confirm/' . $order['token']));
+    }
+
+    /** An order named by its secret token, its store and its order form step. */
+    private static function forBuyer(string $token): array
+    {
+        $order = preg_match('/^[A-Za-z0-9_-]{43}$/', $token) ? Db::one('SELECT * FROM orders WHERE token = ?', [$token]) : null;
+        $store = $order ? Publisher::loadStore((int) $order['store_id']) : null;
+        $step = $order && $order['checkout_step_id'] ? Db::one('SELECT * FROM steps WHERE id = ?', [$order['checkout_step_id']]) : null;
+        if (!$order || !$store || !$step) {
+            abort(404);
+        }
+        return [$order, $store, $step];
+    }
+
+    /** An order that can't be finished any more: paid (on to its thank-you page), or closed. */
+    private static function settled(array $store, array $step, array $order): never
+    {
+        if (in_array($order['status'], Orders::SOLD, true)) {
+            self::go(self::after($store, $step, 'end', $order));
+        }
+        header('Cache-Control: no-store');
+        echo render('page/finish', ['store' => $store, 'order' => $order, 'closed' => true]);
         exit;
     }
 

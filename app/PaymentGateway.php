@@ -173,6 +173,17 @@ abstract class PaymentGateway
         return null;
     }
 
+    // ---- Optional: not offered to some buyers ------------------------------------------------
+
+    /**
+     * True when this way to pay isn't offered to this buyer ($buyer: name, email, phone). Cash on
+     * delivery turns away numbers with parcels sent back before. The buyer is asked to pick another.
+     */
+    public function turnsAway(array $buyer): bool
+    {
+        return false;
+    }
+
     // ---- Tools for a gateway -----------------------------------------------------------------
 
     /** A setting from fields(), as the admin saved it (or the field's default). */

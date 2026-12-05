@@ -40,6 +40,9 @@ switch ($cmd) {
             }
         }
         do {
+            if ((int) Venturi\Settings::get('worker_seen', '0') < time() - 50) {
+                Venturi\Settings::set('worker_seen', (string) time()); // Settings › System: "the worker ran 1 min ago"
+            }
             Venturi\Visits::aggregate(24);
             $n = Jobs::work($forever ? 55 : 50);
             if ($n) {
@@ -74,6 +77,18 @@ switch ($cmd) {
         Db::update('users', ['password' => password_hash($pass, PASSWORD_DEFAULT)], 'id = ?', [$u['id']]);
         $out("New password for $email: $pass");
         $out('Sign in with it, then change it in Your account.');
+        break;
+
+    case 'two-step-off':
+        // A lost phone and no recovery codes: sign in with the password alone again.
+        $email = strtolower(trim($args[0] ?? ''));
+        $u = Db::one('SELECT id FROM users WHERE email = ?', [$email]);
+        if (!$u) {
+            fwrite(STDERR, "No account with that email.\n");
+            exit(1);
+        }
+        Venturi\TwoStep::disable((int) $u['id']);
+        $out("Two-step sign-in is off for $email. Sign in with the password, then turn it on again in Your account.");
         break;
 
     case 'status':
@@ -124,6 +139,7 @@ switch ($cmd) {
         $out('  php venturi migrate           update the database after an upgrade');
         $out('  php venturi publish           publish every live page again');
         $out('  php venturi password EMAIL    set a new password for an account');
+        $out('  php venturi two-step-off EMAIL  turn off two-step sign-in for an account (a lost phone)');
         $out('  php venturi status            version, database and jobs');
         $out('  php venturi key               print a new APP_KEY');
         $out('  php venturi check FILE.zip    check a payment method or module zip before uploading it');

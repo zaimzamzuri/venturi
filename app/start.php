@@ -32,6 +32,14 @@ if (!INSTALLED) {
     exit;
 }
 
+// Plain http:// visitors go on to https:// when the owner turned that on (Settings › System). Only GET and
+// HEAD: a form, or a payment service's notification, sent to an http:// address still arrives.
+if (in_array(method(), ['GET', 'HEAD'], true) && !is_https() && ($to = Venturi\Publisher::httpsTarget())) {
+    $h = (string) preg_replace('/:\d+$/', '', host());
+    header('Location: https://' . $h . ($h === $to['host'] && $to['port'] !== 443 ? ':' . $to['port'] : '') . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
+    exit;
+}
+
 require __DIR__ . '/routes.php';
 Venturi\Core::boot();
 Venturi\Packages::bootModules();

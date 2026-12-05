@@ -2,7 +2,7 @@
 /**
  * One order: what was bought, how it was paid, where it goes, where the buyer came from.
  * @var array $store @var array $o @var array $payments @var ?array $customer @var ?array $flow @var array $log
- * @var bool $canRefund @var string $wa @var array $others
+ * @var bool $canRefund @var string $wa @var array $others @var array $history @var bool $asksToConfirm
  */
 use Venturi\Countries;
 use Venturi\Orders as O;
@@ -22,8 +22,16 @@ $addrLines = array_values(array_filter([trim((string) ($a['line1'] ?? '')), trim
     ($a['country'] ?? '') !== '' ? Countries::name((string) $a['country']) : ''], fn($l) => $l !== ''));
 $courier = implode("\n", array_merge([$o['name']], $addrLines, $o['phone'] !== '' ? [$o['phone']] : []));
 $t = \Venturi\Orders::sourceNames(is_array($o['attribution']) ? $o['attribution'] : []);
-$waText = Words::get($store, in_array($o['status'], ['pending', 'failed', 'abandoned'], true) ? 'whatsapp.unfinished' : 'whatsapp.order',
-    ['name' => strtok($o['name'], ' ') ?: $o['name'], 'order' => $o['number'], 'store' => $store['name'], 'total' => money($o['total_minor'], $o['currency'])]);
+$unfinished = in_array($o['status'], O::UNFINISHED, true);
+$past = $history['returned'] + $history['refused'];
+// Confirming before sending: when Payments > Cash on delivery asks for it, and always for a number with parcels sent back.
+$toConfirm = O::needsConfirming($o) && ($asksToConfirm || $past > 0);
+// The WhatsApp message: finish paying (with the link to do it), confirm a cash-on-delivery order (with its link), or about the order.
+$finishLink = $unfinished ? O::finishUrl($o, $store) : '';
+$confirmLink = $toConfirm ? O::confirmUrl($o, $store) : '';
+$waText = Words::get($store, $unfinished ? 'whatsapp.unfinished' : ($toConfirm ? 'whatsapp.confirm' : 'whatsapp.order'),
+    ['name' => strtok($o['name'], ' ') ?: $o['name'], 'order' => $o['number'], 'store' => $store['name'], 'total' => money($o['total_minor'], $o['currency']),
+        'link' => $unfinished ? $finishLink : $confirmLink]);
 $kinds = ['main' => '', 'bump' => 'Bump', 'upsell' => 'Upsell', 'downsell' => 'Downsell'];
 $payKinds = ['initial' => 'Checkout', 'upsell' => 'Upsell'];
 $payTone = ['paid' => 'ok', 'pending' => 'plain', 'failed' => 'bad', 'cancelled' => 'plain', 'refunded' => 'plain', 'review' => 'warn'];
@@ -32,6 +40,9 @@ $created = $at($o['created_at']);
 
 // The timeline: placed, each payment, each thing the team did.
 $events = [['t' => $o['created_at'], 'i' => 'cart', 'text' => 'Order placed' . ($flow ? ' in ' . $flow['name'] : '')]];
+if (!empty($o['confirmed_at']) && $o['confirmed_by'] === 'buyer') {
+    $events[] = ['t' => $o['confirmed_at'], 'i' => 'check-circle', 'text' => 'Confirmed by the buyer'];
+}
 foreach ($payments as $p) {
     if ($p['paid_at']) {
         $events[] = ['t' => $p['paid_at'], 'i' => 'check-circle', 'text' => ($p['kind'] === 'upsell' ? 'Upsell paid' : 'Paid') . ' · ' . money($p['amount_minor'], $p['currency'])
@@ -43,7 +54,8 @@ foreach ($payments as $p) {
     }
 }
 $acts = ['order.paid' => ['cash', 'Marked paid'], 'order.sent' => ['truck', 'Marked sent'], 'order.unsent' => ['undo', 'Marked not sent'],
-    'order.cancelled' => ['x-circle', 'Cancelled'], 'order.refunded' => ['undo', 'Refunded'], 'order.receipt' => ['mail', 'Receipt sent again']];
+    'order.cancelled' => ['x-circle', 'Cancelled'], 'order.refunded' => ['undo', 'Refunded'], 'order.receipt' => ['mail', 'Receipt sent again'],
+    'order.confirmed' => ['check-circle', 'Marked confirmed'], 'order.returned' => ['undo', 'Marked returned (the parcel came back)']];
 foreach ($log as $l) {
     $d = json_col($l['data']);
     [$ic, $tx] = $acts[$l['action']] ?? ['info', $l['action']];
@@ -55,7 +67,8 @@ usort($events, fn($x, $y) => strcmp($x['t'], $y['t']));
   <div class="t">
     <a class="crumb" href="<?= e(studio_url('orders')) ?>"><?= icon('arrow-left', 'sm') ?>Orders</a>
     <h1 class="row wraps" style="gap:12px">Order #<?= (int) $o['number'] ?> <span class="pill <?= e($tone) ?>"><?= e($sl) ?></span>
-      <?php if ($o['fulfillment'] === 'fulfilled' && $o['status'] !== 'fulfilled'): ?><span class="pill info">Sent</span><?php endif; ?></h1>
+      <?php if ($o['fulfillment'] === 'fulfilled' && $o['status'] !== 'fulfilled'): ?><span class="pill info">Sent</span><?php endif; ?>
+      <?php if (!empty($o['confirmed_at']) && $o['status'] === 'awaiting'): ?><span class="pill ok">Confirmed</span><?php endif; ?></h1>
     <span class="muted small"><?= e($created->format('j M Y, H:i')) ?> · <?= e($o['method_name']) ?><?= $flow ? ' · <a class="linkish" href="' . e(studio_url('flows/' . $flow['id'])) . '">' . e($flow['name']) . '</a>' : '' ?></span>
   </div>
   <div class="actions">
@@ -75,6 +88,14 @@ usort($events, fn($x, $y) => strcmp($x['t'], $y['t']));
           <form method="post" action="<?= e(studio_url('orders/' . $o['id'] . '/fulfil')) ?>"><?= csrf_field() ?><input type="hidden" name="undo" value="1">
             <button type="submit"><?= icon('undo', 'sm') ?>Mark not sent</button></form>
         <?php endif; ?>
+        <?php if ($toConfirm): ?>
+          <form method="post" action="<?= e(studio_url('orders/' . $o['id'] . '/confirmed')) ?>"><?= csrf_field() ?>
+            <button type="submit"><?= icon('check-circle', 'sm') ?>Mark confirmed</button></form>
+        <?php endif; ?>
+        <?php if ($o['status'] === 'awaiting' && (int) $o['paid_minor'] === 0): ?>
+          <form method="post" action="<?= e(studio_url('orders/' . $o['id'] . '/returned')) ?>" data-confirm="Mark order #<?= (int) $o['number'] ?> returned? Use this when the buyer didn't take the parcel or pay for it. Its items go back in stock, and new orders from <?= e($o['phone'] ?: 'this buyer') ?> will show a warning." data-confirm-ok="Mark returned"><?= csrf_field() ?>
+            <button type="submit"><?= icon('undo', 'sm') ?>Mark returned</button></form>
+        <?php endif; ?>
         <?php if ((int) $o['paid_minor'] > 0 && !$closed): ?>
           <div class="sep"></div>
           <form method="post" action="<?= e(studio_url('orders/' . $o['id'] . '/refund')) ?>"
@@ -91,10 +112,24 @@ usort($events, fn($x, $y) => strcmp($x['t'], $y['t']));
   </div>
 </div>
 
-<?php if ($o['status'] === 'awaiting'): ?>
-  <div class="notice warn"><?= icon('clock') ?><div><b>Waiting for the money.</b> <?= e($o['name']) ?> pays with <?= e($o['method_name']) ?>. When it's in, press Mark paid: the buyer gets their receipt.</div></div>
-<?php elseif (in_array($o['status'], ['pending', 'failed', 'abandoned'], true)): ?>
-  <div class="notice"><?= icon('info') ?><div><b>Not paid yet.</b> <?= e($o['name'] ?: 'The buyer') ?> filled in the order form but didn't finish paying.<?= $wa !== '' ? ' A short WhatsApp message often brings them back.' : '' ?></div></div>
+<?php if ($past > 0): ?>
+  <div class="notice bad"><?= icon('alert') ?><div><b>This phone number sent parcels back before.</b>
+    <?= $history['returned'] ? $history['returned'] . ' returned' : '' ?><?= $history['returned'] && $history['refused'] ? ' and ' : '' ?><?= $history['refused'] ? $history['refused'] . ' cancelled before payment' : '' ?>:
+    <?php foreach ($history['orders'] as $i => $h): ?><?= $i ? ', ' : '' ?><?php if ((int) $h['store_id'] === (int) $store['id']): ?><a class="linkish" href="<?= e(studio_url('orders/' . $h['id'])) ?>">#<?= (int) $h['number'] ?></a><?php else: ?>#<?= (int) $h['number'] ?> (another store)<?php endif; ?><?php endforeach; ?>.
+    <?= $toConfirm || $o['status'] === 'awaiting' ? 'Confirm with the buyer before you send.' : '' ?></div></div>
+<?php endif; ?>
+<?php if ($toConfirm): ?>
+  <div class="notice warn"><?= icon('chat') ?><div><b>Not confirmed yet.</b> <?= $wa !== '' ? 'Send the WhatsApp message on the right: it has a link where ' . e(strtok($o['name'], ' ') ?: 'the buyer') . ' taps Confirm or Cancel.' : 'Call the buyer, or send them the link to confirm.' ?> Or press <i>Mark confirmed</i> in the menu after a call.
+    <span class="row" style="margin-top:8px;gap:8px"><button class="btn sm" type="button" data-copy="#confirm-link" data-copied="Link copied"><?= icon('copy', 'sm') ?>Copy the link to confirm</button></span>
+    <textarea id="confirm-link" hidden readonly><?= e($confirmLink) ?></textarea></div></div>
+<?php elseif ($o['status'] === 'awaiting'): ?>
+  <div class="notice warn"><?= icon('clock') ?><div><b>Waiting for the money.</b> <?= e($o['name']) ?> pays with <?= e($o['method_name']) ?>. When it's in, press Mark paid: the buyer gets their receipt.<?= $o['payment_method'] === 'cod' ? ' If the parcel comes back, mark it returned (in the menu).' : '' ?></div></div>
+<?php elseif ($unfinished): ?>
+  <div class="notice"><?= icon('info') ?><div><b>Not paid yet.</b> <?= e($o['name'] ?: 'The buyer') ?> filled in the order form but didn't finish paying.<?= $wa !== '' ? ' A short WhatsApp message often brings them back: it has a link to their order, ready to pay.' : ' Send them the link to their order, ready to pay.' ?>
+    <span class="row" style="margin-top:8px;gap:8px"><button class="btn sm" type="button" data-copy="#finish-link" data-copied="Link copied"><?= icon('copy', 'sm') ?>Copy the link to pay</button></span>
+    <textarea id="finish-link" hidden readonly><?= e($finishLink) ?></textarea></div></div>
+<?php elseif ($o['status'] === 'returned'): ?>
+  <div class="notice"><?= icon('undo') ?><div><b>Returned.</b> The parcel came back and wasn't paid for. Its items are back in stock.</div></div>
 <?php endif; ?>
 <?php foreach ($payments as $p): if ($p['status'] !== 'review') continue; ?>
   <div class="notice bad"><?= icon('alert') ?><div><b>Check this payment by hand.</b> <?= e(Packages::get($p['gateway'])['name'] ?? $p['gateway']) ?> confirmed a different amount than <?= $m($p['amount_minor']) ?>. Look it up in its dashboard<?= $p['reference'] ? ' (reference <span class="mono">' . e($p['reference']) . '</span>)' : '' ?>, then mark the order paid or cancel it.</div></div>

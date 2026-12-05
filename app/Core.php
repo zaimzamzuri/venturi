@@ -17,10 +17,10 @@ final class Core
         Jobs::handle('order.placed', fn(array $p) => Orders::afterPlaced((int) $p['order_id']));
         Jobs::handle('daily', fn() => self::daily());
 
-        // After an update: run the new database changes once, when someone opens Studio.
-        if (PHP_SAPI !== 'cli' && str_starts_with(path(), '/studio') && Settings::get('schema_version') !== VENTURI_VERSION) {
-            Migrator::up();
-            Settings::set('schema_version', VENTURI_VERSION);
+        // After an update: run the new database changes once, on the first request that reaches PHP (an
+        // order, Studio, the worker), so no order meets a column that isn't there yet.
+        if (Settings::get('schema_version') !== VENTURI_VERSION) {
+            self::migrate();
         }
 
         // Remember this site's address as the Studio sees it: the worker builds email links from it.
@@ -55,14 +55,31 @@ final class Core
     public static function rememberAddress(string $here): void
     {
         $was = (string) Settings::get('site_url', '');
-        if ($here === $was || !Auth::user()) {
-            return;
+        if ($here === $was || Settings::get('site_url_pinned') === '1' || !Auth::user()) {
+            return; // the same, pinned in Settings › System, or not someone signed in
         }
         Settings::set('site_url', $here);
         if ($was !== '') {
             foreach (Db::all('SELECT id FROM stores WHERE deleted_at IS NULL') as $s) {
                 Jobs::push('publish', ['store_id' => (int) $s['id']]);
             }
+        }
+    }
+
+    /** The database changes of a new version, one request at a time (the others wait for it, up to 60 s). */
+    public static function migrate(): void
+    {
+        if ((int) Db::value("SELECT GET_LOCK('venturi_migrate', 60)") !== 1) {
+            return;
+        }
+        try {
+            Settings::forget();
+            if (Settings::get('schema_version') !== VENTURI_VERSION) {
+                Migrator::up();
+                Settings::set('schema_version', VENTURI_VERSION);
+            }
+        } finally {
+            Db::value("SELECT RELEASE_LOCK('venturi_migrate')");
         }
     }
 
@@ -79,6 +96,18 @@ final class Core
         Db::run('DELETE FROM module_log WHERE created_at < ?', [gmdate('Y-m-d H:i:s', time() - 30 * 86400)]);
         // Orders left at the payment page for two days are marked abandoned.
         Db::run("UPDATE orders SET status = 'abandoned', updated_at = ? WHERE status = 'pending' AND created_at < ?", [now(), gmdate('Y-m-d H:i:s', time() - 2 * 86400)]);
+        // Cash-on-delivery orders nobody confirmed, when Payments › Cash on delivery says to cancel them.
+        $cod = Packages::on('cod') ? Packages::gateway('cod') : null;
+        $days = $cod && method_exists($cod, 'cancelAfter') ? $cod->cancelAfter() : 0;
+        if ($days > 0) {
+            foreach (Db::all("SELECT * FROM orders WHERE status = 'awaiting' AND payment_method = 'cod' AND confirmed_at IS NULL AND fulfillment = 'unfulfilled' AND paid_minor = 0 AND created_at < ? LIMIT 500",
+                [gmdate('Y-m-d H:i:s', time() - $days * 86400)]) as $o) {
+                Orders::cancel($o);
+                if ($o['customer_id']) {
+                    Orders::event((int) $o['customer_id'], 'order.cancelled_unconfirmed', ['order' => (int) $o['number'], 'days' => $days]);
+                }
+            }
+        }
         // Modules clear their own old rows here.
         Hooks::fire('daily');
     }
@@ -89,15 +118,17 @@ final class Core
         'flow.published' => 'Published the flow %s', 'page.published' => 'Published the page %s',
         'product.created' => 'Added the product %s', 'product.updated' => 'Changed the product %s', 'product.deleted' => 'Deleted the product %s',
         'order.paid' => 'Marked %s as paid', 'order.cancelled' => 'Cancelled %s', 'order.refunded' => 'Refunded %s',
-        'order.receipt' => 'Sent the receipt for %s again', 'order.sent' => 'Marked %s as sent', 'order.unsent' => 'Marked %s as not sent',
+        'order.receipt' => 'Sent the receipt for %s again', 'order.confirmed' => 'Marked %s confirmed', 'order.returned' => 'Marked %s returned', 'order.sent' => 'Marked %s as sent', 'order.unsent' => 'Marked %s as not sent',
         'package.installed' => 'Added %s', 'package.updated' => 'Updated %s', 'package.removed' => 'Removed %s',
         'package.on' => 'Turned on %s', 'package.off' => 'Turned off %s',
         'payment.settings' => 'Changed the settings of %s', 'module.settings' => 'Changed the settings of %s',
         'settings.store' => 'Changed the store settings', 'settings.wording' => 'Changed the wording', 'settings.code' => 'Changed the custom code',
-        'settings.email' => 'Changed how emails are sent',
+        'settings.email' => 'Changed how emails are sent', 'settings.address' => 'Changed the site\'s address',
         'store.created' => 'Added the store %s', 'store.deleted' => 'Deleted the store %s',
         'team.added' => 'Added %s to the team', 'team.updated' => 'Changed %s in the team', 'team.removed' => 'Removed %s from the team',
         'account.updated' => 'Changed their account', 'account.password' => 'Changed their password',
+        'account.two_step_on' => 'Turned on two-step sign-in', 'account.two_step_off' => 'Turned off two-step sign-in', 'account.two_step_codes' => 'Made new recovery codes',
+        'team.two_step_off' => 'Turned off two-step sign-in for %s', 'team.two_step_required' => 'Asked everyone to use two-step sign-in', 'team.two_step_optional' => 'Made two-step sign-in up to each person',
         'jobs.retried' => 'Ran failed background jobs again', 'jobs.cleared' => 'Cleared failed background jobs',
         'api.key_created' => 'Made the API key %s', 'api.key_revoked' => 'Revoked the API key %s',
         'webhook.created' => 'Added a webhook to %s', 'webhook.deleted' => 'Removed a webhook to %s',

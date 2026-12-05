@@ -28,7 +28,9 @@ use Venturi\Packages;
 use Venturi\PaymentGateway;
 use Venturi\Publisher;
 use Venturi\Settings;
+use Venturi\Stats;
 use Venturi\Theme;
+use Venturi\TwoStep;
 use Venturi\Words;
 
 if (PHP_SAPI !== 'cli') {
@@ -431,6 +433,73 @@ T::section('Secrets at rest', function () {
     T::ok('keyed hashes: same input, same hash; other purpose, other hash', Crypto::hash('a', 'x') === Crypto::hash('a', 'x') && Crypto::hash('a', 'x') !== Crypto::hash('a', 'y'));
 });
 
+T::section('Two-step sign-in codes', function () {
+    $rfc = TwoStep::base32('12345678901234567890');
+    T::same('the key from RFC 6238, in base32', $rfc, 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+    T::same('its codes match the RFC (at 59 s, 1111111109 s and 1234567890 s)', [TwoStep::code($rfc, 1), TwoStep::code($rfc, 37037036), TwoStep::code($rfc, 41152263)], ['287082', '081804', '005924']);
+    $bytes = random_bytes(20);
+    T::same('base32 there and back', TwoStep::unbase32(TwoStep::base32($bytes)), $bytes);
+    $s = TwoStep::newSecret();
+    T::ok('a new key: 32 letters and digits an app can take', (bool) preg_match('/^[A-Z2-7]{32}$/', $s));
+    T::same('... typed in small letters with spaces, it is the same key', TwoStep::unbase32(strtolower(chunk_split($s, 4, ' '))), TwoStep::unbase32($s));
+    $t = 1_800_000_000;
+    $at = intdiv($t, 30);
+    $c = TwoStep::code($s, $at);
+    T::same("this moment's code", TwoStep::match($s, $c, null, $t), $at);
+    T::same('a phone 30 seconds behind still signs in', TwoStep::match($s, TwoStep::code($s, $at - 1), null, $t), $at - 1);
+    T::same('... 90 seconds behind does not', TwoStep::match($s, TwoStep::code($s, $at - 3), null, $t), null);
+    T::same('a code used once is refused', TwoStep::match($s, $c, $at, $t), null);
+    T::same('typed with a space in the middle', TwoStep::match($s, substr($c, 0, 3) . ' ' . substr($c, 3), null, $t), $at);
+    T::same('a short code', TwoStep::match($s, substr($c, 0, 5), null, $t), null);
+    $uri = TwoStep::uri($s, 'owner@example.com');
+    T::ok('the address phone apps read', str_starts_with($uri, 'otpauth://totp/') && str_contains($uri, 'secret=' . $s) && str_contains($uri, 'digits=6') && str_contains($uri, 'period=30'));
+    $m = Venturi\QrCode::matrix($uri);
+    $n = count($m);
+    $corner = function (int $r, int $c) use ($m): bool {
+        for ($i = 0; $i < 7; $i++) {
+            for ($j = 0; $j < 7; $j++) {
+                $ring = $i === 0 || $i === 6 || $j === 0 || $j === 6;
+                $core = $i >= 2 && $i <= 4 && $j >= 2 && $j <= 4;
+                if ($m[$r + $i][$c + $j] !== ($ring || $core)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+    T::ok('its QR code: square, a valid size, the three corner marks', $n >= 21 && ($n - 17) % 4 === 0 && count($m[0]) === $n && $corner(0, 0) && $corner(0, $n - 7) && $corner($n - 7, 0));
+    T::ok('... drawn as an SVG', str_starts_with(Venturi\QrCode::svg($uri), '<svg'));
+});
+
+T::section('Split tests: how sure we can be', function () {
+    $near = fn(?float $a, float $b, float $eps = 1e-4) => $a !== null && abs($a - $b) < $eps;
+    T::ok('the normal curve: half at 0, 97.5% at 1.96', $near(Stats::normal(0), 0.5) && $near(Stats::normal(1.96), 0.975) && $near(Stats::normal(-1.96), 0.025));
+    T::same('no number under 30 visitors a version', Stats::chanceBetter(29, 5, 500, 40), null);
+    T::same('nor before the first sale', Stats::chanceBetter(500, 0, 500, 0), null);
+    T::ok('the same results: a coin toss', $near(Stats::chanceBetter(400, 20, 400, 20), 0.5));
+    $ab = (float) Stats::chanceBetter(1000, 50, 1000, 80);
+    T::ok('5% against 8% of 1,000 visitors each: very sure the 8% is better', $ab > 0.99, (string) $ab);
+    T::ok('... and both ways round add up to 100%', $near($ab + (float) Stats::chanceBetter(1000, 80, 1000, 50), 1.0));
+    $need = Stats::visitorsNeeded(0.05, 0.06);
+    T::ok('telling 5% from 6% takes about 8,000 visitors a version (the usual sample size)', $need > 8000 && $need < 8300, (string) $need);
+    T::same('equal rates never separate', Stats::visitorsNeeded(0.05, 0.05), null);
+    $v = Stats::verdict(['A' => ['uniques' => 12, 'conversions' => 1], 'B' => ['uniques' => 40, 'conversions' => 3]]);
+    T::ok('too early: says what is missing', $v['leader'] === null && str_starts_with($v['text'], 'Too early') && str_contains($v['text'], 'the smallest has 12'), $v['text']);
+    $v = Stats::verdict(['A' => ['uniques' => 1000, 'conversions' => 50], 'B' => ['uniques' => 1000, 'conversions' => 80]]);
+    T::same('a clear winner', [$v['leader'], $v['tone']], ['B', 'ok']);
+    $v = Stats::verdict(['A' => ['uniques' => 500, 'conversions' => 25], 'B' => ['uniques' => 500, 'conversions' => 33]]);
+    T::ok('ahead but not sure: wait, with the odds it is luck and about how many more visitors', $v['leader'] === 'B' && $v['tone'] === 'warn' && str_contains($v['text'], '1 in ') && $v['more'] > 0, $v['text']);
+    $v = Stats::verdict(['A' => ['uniques' => 300, 'conversions' => 15], 'B' => ['uniques' => 300, 'conversions' => 15]]);
+    T::same('no difference', [$v['tone'], $v['text']], ['plain', 'No difference between the versions so far.']);
+    $v = Stats::verdict(['A' => ['uniques' => 2000, 'conversions' => 60], 'B' => ['uniques' => 2000, 'conversions' => 140], 'C' => ['uniques' => 2000, 'conversions' => 70]]);
+    T::ok('three versions: the leader has to beat each of the others', $v['leader'] === 'B' && $v['tone'] === 'ok' && str_contains($v['text'], 'than each of the others'), $v['text']);
+});
+
+T::section('One phone number, however it is written', function () {
+    T::same('+60 12-345 6789, 012 345 6789 and 60123456789 match', [Orders::phoneKey('+60 12-345 6789'), Orders::phoneKey('012 345 6789'), Orders::phoneKey('60123456789')], ['123456789', '123456789', '123456789']);
+    T::same('too short to tell', Orders::phoneKey('12-345'), '');
+});
+
 // =================================================================================================
 // With a database of its own
 // =================================================================================================
@@ -750,6 +819,22 @@ PHP);
         T::ok('... and the page map knows the site is on https (Secure visitor cookies)', (require STORAGE . '/cache/routes.php')['https'] === true);
         Db::update('flows', ['status' => 'draft'], 'id = ?', [$W['flow']]);
         Publisher::store($sid);
+        Settings::set('site_url_pinned', '1');
+        Venturi\Core::rememberAddress('https://other.example.com');
+        T::same('a pinned address stays, whatever address Studio is opened from', Settings::get('site_url'), 'https://shop.example.com');
+        Settings::set('site_url_pinned', null);
+        Settings::set('https_redirect', '1');
+        T::same('http visitors are sent to the https address', Publisher::httpsTarget(), ['host' => 'shop.example.com', 'port' => 443]);
+        Publisher::map();
+        T::same('... by the page map too (published pages need no database)', (require STORAGE . '/cache/routes.php')['to_https'] ?? null, ['host' => 'shop.example.com', 'port' => 443]);
+        Settings::set('site_url', 'https://shop.example.com:8443');
+        T::same('... keeping another port', Publisher::httpsTarget()['port'] ?? null, 8443);
+        Settings::set('site_url', 'http://shop.example.com');
+        T::same('never to https when the site has no certificate', Publisher::httpsTarget(), null);
+        Settings::set('site_url', 'https://shop.example.com');
+        Settings::set('https_redirect', null);
+        T::same('nor when it is off', Publisher::httpsTarget(), null);
+        Publisher::map();
         $auth->setValue(null, false);
         Settings::set('site_url', $keep);
     });
@@ -795,6 +880,163 @@ PHP);
         $variant = Db::one('SELECT * FROM variants WHERE step_id = ?', [$W['co']['id']]);
         [$html] = Publisher::html(json_col($variant['doc']), Publisher::context($W['co'], $variant, false, null, $store));
         T::ok('... on the order form too', str_contains($html, 'Jumlah semua'));
+    });
+
+    T::section('Finishing an order the buyer left', function () use (&$W, $stock, $reload) {
+        $store = $W['store'];
+        Db::run('UPDATE products SET stock = 50 WHERE id = ?', [$W['serum']]);
+        $buyer = ['name' => 'Cara Test', 'email' => 'cara@example.com', 'phone' => '019-222 3333',
+            'address' => ['line1' => '2 Jalan Ujian', 'line2' => '', 'city' => 'Shah Alam', 'state' => 'Selangor', 'postcode' => '40000', 'country' => 'MY']];
+        $online = fn() => Orders::create($store, $W['co'], Checkout::quote($W['co'], $store, ['product' => $W['serum']]), $buyer, 'test-pay', false, []);
+        $r = $online();
+        [$o, $p] = [$r['order'], $r['payment']];
+        Orders::markFailed((int) $p['id'], 'failed');
+        T::ok('a link to finish it', str_ends_with(Orders::finishUrl($o, $store), '/_v/finish/' . $o['token']));
+        parse_str((string) parse_url(Orders::finishUrl($o, $store, 'save10'), PHP_URL_QUERY), $qs);
+        $sig = (string) ($qs['s'] ?? '');
+        T::ok('a code in the link is signed: for this order and this code only', ($qs['c'] ?? '') === 'SAVE10' && Orders::codeSigned($o, 'save10', $sig)
+            && !Orders::codeSigned($o, 'BIG', $sig) && !Orders::codeSigned(['token' => Orders::token()] + $o, 'SAVE10', $sig));
+        $before = $stock($W['serum']);
+        $used = (int) Db::value("SELECT used FROM coupons WHERE code = 'SAVE10'");
+        $coupon = Checkout::coupon($store, 'SAVE10', (int) $o['subtotal_minor'], (int) $o['shipping_minor']);
+        $done = Orders::finish($o, 'cod', true, is_array($coupon) ? $coupon : null);
+        $f = $done['order'] ?? [];
+        T::same('finished with cash on delivery: placed, the code taken off', [$f['status'] ?? null, $f['payment_method'] ?? null, (int) ($f['discount_minor'] ?? 0), (int) ($f['total_minor'] ?? 0)],
+            ['awaiting', 'cod', 499, (int) $o['subtotal_minor'] + (int) $o['shipping_minor'] - 499]);
+        T::same('... the failed try is closed, a new payment is due for the new total', [$reload($p, 'payments')['status'], (int) ($done['payment']['amount_minor'] ?? 0), $done['payment']['status'] ?? null],
+            ['cancelled', (int) ($f['total_minor'] ?? -1), 'pending']);
+        T::same("... and the sale counts: stock, and the code's uses", [$stock($W['serum']), (int) Db::value("SELECT used FROM coupons WHERE code = 'SAVE10'")], [$before - 1, $used + 1]);
+        T::same('it cannot be finished twice', Orders::finish($o, 'cod', true, null), null);
+
+        $r = $online();
+        $before = $stock($W['serum']);
+        $done = Orders::finish($r['order'], 'test-pay', false, null);
+        T::same('finished online: waits for the payment, and so does stock', [$done['order']['status'] ?? null, $stock($W['serum']), $reload($r['payment'], 'payments')['status']], ['pending', $before, 'cancelled']);
+        $total = (int) ($done['order']['total_minor'] ?? 0);
+        T::ok('... the new payment goes through', Orders::markPaid((int) $done['payment']['id'], ['amount_minor' => $total, 'currency' => 'MYR', 'reference' => 'tp_f1']));
+        T::same('... paid, and now stock goes down', [$reload($done['order'], 'orders')['status'], $stock($W['serum'])], ['paid', $before - 1]);
+
+        $r = $online();
+        $before = $stock($W['serum']);
+        Orders::cancel($r['order']);
+        T::same('cancelling an order never paid leaves stock alone (it was never taken)', [$reload($r['order'], 'orders')['status'], $stock($W['serum'])], ['cancelled', $before]);
+    });
+
+    T::section('Cash on delivery: confirming, returns, refusals', function () use (&$W, $stock, $reload) {
+        $store = $W['store'];
+        $cod = fn(string $phone, string $email = 'dina@example.com') => Orders::create($store, $W['co'], Checkout::quote($W['co'], $store, ['product' => $W['serum']]),
+            ['name' => 'Dina Test', 'email' => $email, 'phone' => $phone, 'address' => ['line1' => '3 Jalan Ujian', 'line2' => '', 'city' => 'Ipoh', 'state' => 'Perak', 'postcode' => '30000', 'country' => 'MY']],
+            'cod', true, [])['order'];
+        $o = $cod('013-111 2222');
+        T::same('the number is kept for matching', $o['phone_key'], '131112222');
+        T::ok('it waits to be confirmed, with a link for the buyer', Orders::needsConfirming($o) && str_ends_with(Orders::confirmUrl($o, $store), '/_v/confirm/' . $o['token']));
+        $heard = [];
+        Hooks::on('order.confirmed', function (array $order, string $by) use (&$heard) { $heard[] = [(int) $order['id'], $by]; });
+        T::ok('the buyer confirms', Orders::confirm($o, 'buyer'));
+        T::ok('... once', !Orders::confirm($o, 'buyer'));
+        $o = $reload($o, 'orders');
+        T::same('... it is noted, and modules hear it once', [$o['confirmed_by'], Orders::needsConfirming($o), $heard], ['buyer', false, [[(int) $o['id'], 'buyer']]]);
+        $before = $stock($W['serum']);
+        Orders::setStatus($o, 'returned');
+        $o = $reload($o, 'orders');
+        T::same('a parcel sent back: stock returns', [$o['status'], $stock($W['serum'])], ['returned', $before + 1]);
+        T::ok('... and it cannot be marked sent', is_string(Orders::markSent($o)));
+        Orders::cancel($cod('+60 13-111 2222'));
+        $h = Orders::history('0131112222');
+        T::same("the number's past, however it was written: one sent back, one refused", [$h['returned'], $h['refused'], count($h['orders'])], [1, 1, 2]);
+        T::same('... leaving out the order being looked at', Orders::history('0131112222', (int) $o['id'])['returned'], 0);
+        T::same('an online order cancelled is not a refusal', Orders::history('019-222 3333')['refused'], 0);
+
+        Packages::setEnabled('cod', true);
+        Packages::saveSettings('cod', ['refuse_after' => '2', 'blocked' => "+60 17-999 8888\n"]);
+        Packages::forget();
+        $g = Packages::gateway('cod');
+        T::ok('cash on delivery turns away a number with 2 parcels refused or sent back', $g->turnsAway(['phone' => '013 111 2222']));
+        T::ok('... and a number on the blocked list, written another way', $g->turnsAway(['phone' => '0179998888']));
+        T::ok('... but not a new number, or none', !$g->turnsAway(['phone' => '011-5555 6666']) && !$g->turnsAway(['phone' => '']));
+        Packages::saveSettings('cod', ['refuse_after' => '3']);
+        Packages::forget();
+        T::ok('with 3 as the limit, that number can order again', !Packages::gateway('cod')->turnsAway(['phone' => '013 111 2222']));
+
+        Packages::saveSettings('cod', ['confirm' => '1', 'cancel_after' => '2']);
+        Packages::forget();
+        $old = $cod('011-2345 6701', 'old@example.com');
+        $kept = $cod('011-2345 6702', 'kept@example.com');
+        $fresh = $cod('011-2345 6703', 'fresh@example.com');
+        Orders::confirm($kept, 'Studio');
+        Db::run('UPDATE orders SET created_at = ? WHERE id IN (?, ?)', [gmdate('Y-m-d H:i:s', time() - 3 * 86400), $old['id'], $kept['id']]);
+        $before = $stock($W['serum']);
+        Venturi\Core::daily();
+        T::same('unconfirmed after 2 days: cancelled and stock back; confirmed or newer ones stay', [$reload($old, 'orders')['status'], $reload($kept, 'orders')['status'], $reload($fresh, 'orders')['status'], $stock($W['serum'])],
+            ['cancelled', 'awaiting', 'awaiting', $before + 1]);
+        T::same("... and the contact's totals no longer count it", (int) Db::value('SELECT orders_count FROM customers WHERE id = ?', [$old['customer_id']]), 0);
+        Packages::saveSettings('cod', []);
+        Packages::forget();
+    });
+
+    T::section('Unfinished order reminders', function () use (&$W) {
+        $store = $W['store'];
+        $sid = (int) $store['id'];
+        $listed = fn() => in_array('email.reminder.subject', array_column(array_merge(...array_values(Words::catalogue('en'))), 0), true);
+        T::ok('their wording is hidden while the module is off', !$listed());
+        Packages::setEnabled('recovery', true);
+        Packages::saveSettings('recovery', ['_stores' => [$sid => ['email' => '1', 'first' => '60', 'second' => '1440', 'code' => 'SAVE10', 'code_in' => 'last']]]);
+        Packages::forget();
+        T::ok('... and in Settings > Wording once it is on', $listed());
+        $m = Packages::module('recovery');
+        $mails = fn(string $to) => array_values(array_filter(array_map(fn($r) => json_col($r['payload']), Db::all("SELECT payload FROM jobs WHERE type = 'mail' ORDER BY id")),
+            fn($p) => ($p['to'] ?? '') === $to && str_contains((string) ($p['html'] ?? ''), '/_v/finish/')));
+        $left = fn(string $email) => Orders::create($store, $W['co'], Checkout::quote($W['co'], $store, []), ['name' => 'Evan Test', 'email' => $email, 'phone' => '', 'address' => []], 'test-pay', false, []);
+        $o = $left('evan@example.com')['order'];
+        $m->remind((int) $o['id'], 1);
+        $sent = $mails('evan@example.com');
+        $vars = ['name' => 'Evan', 'order' => $o['number'], 'store' => $store['name'], 'total' => money($o['total_minor'], $o['currency'])];
+        T::same('the first reminder goes out', count($sent), 1);
+        T::ok("... in the store's language, with a link back to the order, the code kept for the last one",
+            ($sent[0]['subject'] ?? '') === Words::get($store, 'email.reminder.subject', $vars) && str_contains($sent[0]['html'], '/_v/finish/' . $o['token']) && !str_contains($sent[0]['html'], 'SAVE10'));
+        $job = Db::one("SELECT payload, run_at FROM jobs WHERE type = 'recovery.remind' ORDER BY id DESC LIMIT 1");
+        $jp = $job ? json_col($job['payload']) : [];
+        T::ok('... and the second is planned a day later', (int) ($jp['n'] ?? 0) === 2 && (int) ($jp['order_id'] ?? 0) === (int) $o['id'] && strtotime((string) $job['run_at']) > time() + 86000);
+        $m->remind((int) $o['id'], 1);
+        T::same('... never twice', count($mails('evan@example.com')), 1);
+        $m->remind((int) $o['id'], 2);
+        $sent = $mails('evan@example.com');
+        T::ok('the last one offers the code, and its link applies it', count($sent) === 2 && str_contains($sent[1]['html'], 'SAVE10') && str_contains($sent[1]['html'], '?c=SAVE10&amp;s='));
+        T::same('both are noted for the panel', (int) Db::value('SELECT COUNT(*) FROM recovery_sends WHERE order_id = ?', [$o['id']]), 2);
+        $paid = $left('gina@example.com');
+        Orders::markPaid((int) $paid['payment']['id'], ['amount_minor' => (int) $paid['order']['total_minor'], 'currency' => 'MYR', 'reference' => 'tp_r1']);
+        $m->remind((int) $paid['order']['id'], 1);
+        T::same('none once the order is paid', count($mails('gina@example.com')), 0);
+        $gone = $left('hana@example.com')['order'];
+        Orders::create($store, $W['co'], Checkout::quote($W['co'], $store, []), ['name' => 'Hana Test', 'email' => 'hana@example.com', 'phone' => '', 'address' => []], 'cod', true, []);
+        $m->remind((int) $gone['id'], 1);
+        T::same('none when they bought in another order since', count($mails('hana@example.com')), 0);
+        Packages::setEnabled('recovery', false);
+        Packages::forget();
+    });
+
+    T::section('Two-step sign-in', function () {
+        $uid = Db::insert('users', ['name' => 'Owner', 'email' => 'owner@example.com', 'password' => password_hash('pw', PASSWORD_DEFAULT), 'role' => 'admin', 'created_at' => now()]);
+        $user = fn() => Db::one('SELECT * FROM users WHERE id = ?', [$uid]);
+        $s = TwoStep::newSecret();
+        $at = intdiv(time(), 30);
+        $codes = TwoStep::enable($uid, $s, $at - 2);
+        T::ok('turned on: the key sealed, ten recovery codes', TwoStep::enabled($user()) && Crypto::isSealed((string) $user()['totp_secret']) && count($codes) === 10 && TwoStep::recoveryLeft($user()) === 10);
+        T::ok('... the codes kept as hashes only', !array_filter($codes, fn($c) => str_contains((string) $user()['recovery_codes'], $c)));
+        $stale = $user();
+        T::ok("the app's code signs in", TwoStep::check($user(), TwoStep::code($s, $at)));
+        T::ok('... once: the same code again is refused', !TwoStep::check($user(), TwoStep::code($s, $at)));
+        T::ok('... even by a second sign-in sent at the same moment', !TwoStep::check($stale, TwoStep::code($s, $at)));
+        T::ok('a recovery code signs in once', TwoStep::check($user(), $codes[0]) && !TwoStep::check($user(), $codes[0]) && TwoStep::recoveryLeft($user()) === 9);
+        T::ok('... typed in capitals with a space', TwoStep::check($user(), strtoupper(str_replace('-', ' ', $codes[1]))));
+        T::ok('a made-up code does not', !TwoStep::check($user(), 'aaaa-bbbb') && !TwoStep::check($user(), ''));
+        TwoStep::disable($uid);
+        T::ok('turned off: nothing kept', !TwoStep::enabled($user()) && $user()['totp_secret'] === null && TwoStep::recoveryLeft($user()) === 0);
+        Settings::set('two_step_required', '1');
+        $req = TwoStep::required();
+        Settings::set('two_step_required', null);
+        T::ok('the owner can ask everyone to use it', $req && !TwoStep::required());
+        Db::run('DELETE FROM users WHERE id = ?', [$uid]);
     });
 
     drop_all(Db::pdo());

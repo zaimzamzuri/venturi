@@ -121,6 +121,7 @@ A listener that throws is logged and doesn't stop the others.
 | `order.upsell` | event | An upsell or downsell was added to an order, in the buyer's request. If `order.paid` hasn't run yet, the order it gets already includes this item: check your own log (section 6) so you don't count it twice. | `$order`, `$item`, `$store` |
 | `order.status` | event | The order moved to another status (paid on delivery, sent, cancelled, refunded...). | `$order`, `$from`, `$to` |
 | `order.refunded` | event | A refund went through. | `$order`, `$amountMinor`, `$store` |
+| `order.confirmed` | event | A cash-on-delivery order was confirmed before shipping: by the buyer on their confirm page, or by the team in Studio. | `$order`, `string $by` (`buyer` or the team member's name) |
 | `contact.created` | event | A new contact: the first lead form or order with this email or phone. | `$contact`, `$store` |
 | `optin` | event | A lead form was sent (also for contacts already known). | `$contact`, `$step`, `$store` |
 | `page.head` | filter | A page is published; HTML to add in `<head>`. | `string $html`, `$page` |
@@ -132,7 +133,7 @@ A listener that throws is logged and doesn't stop the others.
 
 What the arguments hold:
 
-- **`$order`**: the `orders` row plus `items` (rows of `order_items`: `product_id`, `kind` main/bump/upsell/downsell, `name`, `qty`, `unit_minor`, `total_minor`), `address` (array: `line1`, `line2`, `city`, `state`, `postcode`, `country`) and `attribution` (array, below). Money is in minor units (`total_minor` 8690 = 86.90). Useful columns: `id`, `number` (what the buyer sees), `status` (`pending`, `awaiting`, `paid`, `fulfilled`, `cancelled`, `refunded`, `abandoned`, `failed`), `currency`, `subtotal_minor`, `discount_minor`, `shipping_minor`, `total_minor`, `email`, `name`, `phone`, `payment_method`, `coupon`, `customer_id`, `ip`, `user_agent`, `created_at`, `paid_at` (UTC).
+- **`$order`**: the `orders` row plus `items` (rows of `order_items`: `product_id`, `kind` main/bump/upsell/downsell, `name`, `qty`, `unit_minor`, `total_minor`), `address` (array: `line1`, `line2`, `city`, `state`, `postcode`, `country`) and `attribution` (array, below). Money is in minor units (`total_minor` 8690 = 86.90). Useful columns: `id`, `number` (what the buyer sees), `status` (`pending`, `awaiting`, `paid`, `fulfilled`, `cancelled`, `refunded`, `returned`, `abandoned`, `failed`), `currency`, `subtotal_minor`, `discount_minor`, `shipping_minor`, `total_minor`, `email`, `name`, `phone`, `payment_method`, `coupon`, `customer_id`, `ip`, `user_agent`, `created_at`, `paid_at`, `confirmed_at` (UTC; a cash-on-delivery order the buyer or team confirmed) and `confirmed_by`.
 - **`$order['attribution']`**: where the buyer came from: `src`, `med`, `cmp`, `cnt`, `trm` (the utm_ values), `ref` (referrer), `lp` (first page), the ad click ids `fbc` (from fbclid), `fbp`, `ttclid`, `ttp`, `gclid`, and `variant` (the split-test version that sold).
 - **`$contact`**: the `customers` row: `id`, `email`, `name`, `phone`, `country`, `tags`, `first_touch` (JSON, same keys as attribution), `total_minor`, `orders_count`.
 - **`$store`**: `id`, `name`, `currency`, `country`, `locale`, `settings` (array) and more.
@@ -158,7 +159,9 @@ be quick. Anything that calls another service goes in a background job (section 
 | `$this->id()`, `$this->name()`, `$this->perStore()` | About the module itself. |
 
 Venturi's own classes are there too: `\Venturi\Db` (`one`, `all`, `value`, `insert`, `update`, `run`,
-always with `?` placeholders), `\Venturi\Orders::find($id)`, `\Venturi\Publisher::loadStore($id)`,
+always with `?` placeholders), `\Venturi\Orders::find($id)`, `\Venturi\Orders::finishUrl($order, $store, $code)` (the buyer's link
+to pay for an unfinished order, a discount code applied), `\Venturi\Orders::confirmUrl($order, $store)` (their link to confirm a
+cash-on-delivery order), `\Venturi\Publisher::loadStore($id)`,
 `\Venturi\Countries::intl($phone, $country)` (a phone with its country code), and the helpers
 `e()` (escape HTML), `money($minor, $currency)`, `now()` (UTC), `current_store()`, `studio_url()`,
 `csrf_field()`, `flash()`, `redirect()`, `icon()` and `time_ago()`.

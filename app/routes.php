@@ -13,6 +13,9 @@ $owner = ['auth', 'role:owner'];
 // ---- Studio: signing in -------------------------------------------------------------------------
 R::get('/studio/login', [C\Session::class, 'form']);
 R::post('/studio/login', [C\Session::class, 'login'], ['csrf']);
+R::get('/studio/login/code', [C\Session::class, 'codeForm']);
+R::post('/studio/login/code', [C\Session::class, 'code'], ['csrf']);
+R::post('/studio/login/cancel', [C\Session::class, 'cancelCode'], ['csrf']);
 R::post('/studio/logout', [C\Session::class, 'logout'], $auth);
 
 // ---- Studio ---------------------------------------------------------------------------------------
@@ -61,6 +64,8 @@ R::get('/studio/orders/{id}', [C\Orders::class, 'show'], $auth);
 R::post('/studio/orders/{id}/paid', [C\Orders::class, 'markPaid'], $auth);
 R::post('/studio/orders/{id}/fulfil', [C\Orders::class, 'fulfil'], $auth);
 R::post('/studio/orders/{id}/cancel', [C\Orders::class, 'cancel'], $auth);
+R::post('/studio/orders/{id}/confirmed', [C\Orders::class, 'confirmed'], $auth);
+R::post('/studio/orders/{id}/returned', [C\Orders::class, 'returned'], $auth);
 R::post('/studio/orders/{id}/refund', [C\Orders::class, 'refund'], $admin);
 R::post('/studio/orders/{id}/note', [C\Orders::class, 'note'], $auth);
 R::post('/studio/orders/{id}/resend', [C\Orders::class, 'resend'], $auth);
@@ -90,6 +95,8 @@ R::post('/studio/settings/stores/{id}/delete', [C\Settings::class, 'deleteStore'
 R::get('/studio/settings/team', [C\Settings::class, 'team'], $owner);
 R::post('/studio/settings/team', [C\Settings::class, 'saveMember'], $owner);
 R::post('/studio/settings/team/{id}/remove', [C\Settings::class, 'removeMember'], $owner);
+R::post('/studio/settings/team/{id}/two-step-off', [C\Settings::class, 'memberTwoStepOff'], $owner);
+R::post('/studio/settings/team-two-step', [C\Settings::class, 'requireTwoStep'], $owner);
 R::get('/studio/settings/email', [C\Settings::class, 'email'], $admin);
 R::post('/studio/settings/email', [C\Settings::class, 'saveEmail'], $admin);
 R::post('/studio/settings/email/test', [C\Settings::class, 'testEmail'], $admin);
@@ -99,9 +106,14 @@ R::get('/studio/settings/code', [C\Settings::class, 'code'], $admin);
 R::post('/studio/settings/code', [C\Settings::class, 'saveCode'], $admin);
 R::get('/studio/settings/system', [C\Settings::class, 'system'], $admin);
 R::post('/studio/settings/system/retry', [C\Settings::class, 'retryJobs'], $admin);
+R::post('/studio/settings/system/address', [C\Settings::class, 'saveAddress'], $owner);
 R::post('/studio/settings/system/clear', [C\Settings::class, 'clearJobs'], $admin);
 R::get('/studio/account', [C\Settings::class, 'account'], $auth);
 R::post('/studio/account', [C\Settings::class, 'saveAccount'], $auth);
+R::get('/studio/account/two-step', [C\Settings::class, 'twoStep'], $auth);
+R::post('/studio/account/two-step', [C\Settings::class, 'twoStepOn'], $auth);
+R::post('/studio/account/two-step/off', [C\Settings::class, 'twoStepOff'], $auth);
+R::post('/studio/account/two-step/codes', [C\Settings::class, 'twoStepCodes'], $auth);
 
 // ---- Buyers --------------------------------------------------------------------------------------
 R::post('/_v/checkout/{step_id}', [C\Checkout::class, 'submit']);
@@ -118,5 +130,9 @@ R::post('/_v/pay/{gateway}/page', [C\Checkout::class, 'paymentPage']);
 R::post('/_v/offer/{step_id}', [C\Checkout::class, 'offer']);
 R::post('/_v/optin/{step_id}', [C\Checkout::class, 'optin']);
 R::get('/_v/download/{token}', [C\Checkout::class, 'download']);
+R::get('/_v/finish/{token}', [C\Checkout::class, 'finish']);
+R::post('/_v/finish/{token}', [C\Checkout::class, 'finishPay']);
+R::get('/_v/confirm/{token}', [C\Checkout::class, 'confirmPage']);
+R::post('/_v/confirm/{token}', [C\Checkout::class, 'confirmOrder']);
 
 R::fallback([new C\Pages(), 'serve']);

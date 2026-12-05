@@ -1,5 +1,5 @@
 <?php
-/** @var array $store @var array $orders @var string $view @var string $q @var array $counts @var int $total @var int $page @var int $pages @var array $methods */
+/** @var array $store @var array $orders @var string $view @var string $q @var array $counts @var int $total @var int $page @var int $pages @var array $methods @var bool $asksToConfirm */
 use Venturi\Controllers\Orders as C;
 use Venturi\Orders as O;
 
@@ -12,6 +12,8 @@ $hints = [
     'to-send' => 'Paid, or to be paid on delivery, and not sent yet.',
     'sent' => 'On their way, or delivered.',
     'unfinished' => 'Buyers who filled in the order form but didn\'t finish paying. A friendly message often brings them back.',
+    'to-confirm' => 'Cash-on-delivery orders the buyer hasn\'t confirmed yet. Open one and send the WhatsApp message: the buyer taps Confirm or Cancel.',
+    'returned' => 'Parcels that came back unpaid. New orders from these numbers show a warning.',
 ];
 $any = array_sum($counts) > 0;
 ?>
@@ -44,9 +46,9 @@ $any = array_sum($counts) > 0;
   </div>
 <?php else: ?>
   <nav class="tabs" aria-label="Which orders">
-    <?php foreach (C::VIEWS as $k => [$label]): ?>
+    <?php foreach (C::VIEWS as $k => [$label]): if ($view !== $k && ((in_array($k, C::QUIET, true) && !$counts[$k]) || ($k === 'to-confirm' && !$asksToConfirm))) continue; ?>
       <a href="<?= e(studio_url('orders') . ($k === 'all' ? '' : '?view=' . $k)) ?>"<?= $view === $k ? ' aria-current="page"' : '' ?>><?= e($label) ?>
-        <?php if ($counts[$k] > 0): ?><span class="count<?= in_array($k, ['to-pay', 'to-send'], true) ? ' hot' : '' ?>"><?= number_format($counts[$k]) ?></span><?php endif; ?></a>
+        <?php if ($counts[$k] > 0): ?><span class="count<?= in_array($k, ['to-pay', 'to-send', 'to-confirm'], true) ? ' hot' : '' ?>"><?= number_format($counts[$k]) ?></span><?php endif; ?></a>
     <?php endforeach; ?>
   </nav>
   <p class="small muted" style="margin:-8px 0 16px"><?= e($hints[$view]) ?></p>
@@ -64,7 +66,8 @@ $any = array_sum($counts) > 0;
             <span class="grow"><span class="title"><?= e($o['name'] ?: 'No name') ?></span><span class="sub"><?= e((string) $o['items']) ?></span></span>
             <span class="meth"><?= e($methods[$o['payment_method']] ?? $o['payment_method']) ?></span>
             <span class="st"><span class="pill <?= e($tone) ?>"><?= e($sl) ?></span>
-              <?php if ($o['fulfillment'] === 'fulfilled' && $o['status'] !== 'fulfilled'): ?><span class="pill info" title="Sent"><?= icon('truck', 'sm') ?></span><?php endif; ?></span>
+              <?php if ($o['fulfillment'] === 'fulfilled' && $o['status'] !== 'fulfilled'): ?><span class="pill info" title="Sent"><?= icon('truck', 'sm') ?></span><?php endif; ?>
+              <?php if ((int) $o['returned_before'] > 0): ?><span class="pill bad" title="This number sent <?= (int) $o['returned_before'] ?> parcel<?= (int) $o['returned_before'] === 1 ? '' : 's' ?> back before"><?= icon('alert', 'sm') ?></span><?php endif; ?></span>
             <span class="amt num"><?= e(money($o['total_minor'], $o['currency'])) ?></span>
           </a>
         <?php endforeach; ?>

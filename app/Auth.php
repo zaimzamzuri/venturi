@@ -1,8 +1,9 @@
 <?php
 // Studio accounts. Roles: owner (everything, including code packages and the team), admin
 // (everything but the team and code uploads), staff (orders and contacts only).
-// A session remembers the account and a stamp of its password: changing the password signs out
-// every other session.
+// A session remembers the account and a stamp of its password and two-step sign-in: changing either
+// signs out every other session. With two-step sign-in on, the password alone signs in nobody: the
+// session waits (10 minutes at most) for a code from the authenticator app.
 
 declare(strict_types=1);
 
@@ -65,11 +66,37 @@ final class Auth
     {
         session_start_once();
         session_regenerate_id(true);
+        unset($_SESSION['two_step']);
         $_SESSION['uid'] = (int) $u['id'];
         $_SESSION['stamp'] = self::stamp($u);
         $_SESSION['_csrf'] = token(32);
         Db::update('users', ['last_login_at' => now()], 'id = ?', [$u['id']]);
         self::$user = $u;
+    }
+
+    /** The password was right and two-step sign-in is on: wait for the code (TwoStep), signed in to nothing yet. */
+    public static function awaitCode(array $u): void
+    {
+        session_start_once();
+        session_regenerate_id(true);
+        unset($_SESSION['uid'], $_SESSION['stamp']);
+        $_SESSION['two_step'] = ['uid' => (int) $u['id'], 'stamp' => self::stamp($u), 'until' => time() + 600];
+        self::$user = null;
+    }
+
+    /** The account a sign-in is waiting on a code for, or null (none, too late, or it changed meanwhile). */
+    public static function awaiting(): ?array
+    {
+        if (!INSTALLED || !isset($_COOKIE['vtsid'])) {
+            return null;
+        }
+        session_start_once();
+        $w = $_SESSION['two_step'] ?? null;
+        if (!is_array($w) || (int) ($w['until'] ?? 0) < time()) {
+            return null;
+        }
+        $u = Db::one('SELECT * FROM users WHERE id = ? AND disabled_at IS NULL', [(int) $w['uid']]);
+        return $u && hash_equals(self::stamp($u), (string) $w['stamp']) ? $u : null;
     }
 
     public static function logout(): void
@@ -93,6 +120,8 @@ final class Auth
 
     private static function stamp(array $u): string
     {
-        return substr(hash_hmac('sha256', (string) $u['password'], (string) APP_KEY), 0, 32);
+        // Two-step sign-in turned on or off changes the stamp (and only then: sessions from before it existed stay signed in).
+        $twoStep = !empty($u['totp_enabled_at']) ? '|2s:' . $u['totp_enabled_at'] : '';
+        return substr(hash_hmac('sha256', (string) $u['password'] . $twoStep, (string) APP_KEY), 0, 32);
     }
 }

@@ -9,7 +9,10 @@ namespace Venturi;
 
 final class Words
 {
-    /** Texts with a key (emails, page parts): key => [default in English, where it shows, placeholders]. */
+    /**
+     * Texts with a key (emails, page parts): key => [default in English, where it shows, placeholders,
+     * and the package they belong to: listed in Settings › Wording only while it's on].
+     */
     public const KEYS = [
         'email.receipt.subject'  => ['Your order #{order} from {store}', 'Receipt email: subject', '{order} {store} {name}'],
         'email.receipt.title'    => ['Thank you, {name}', 'Receipt email: title', '{name} {order}'],
@@ -22,7 +25,16 @@ final class Words
         'page.wait.slow'         => ['Your bank is taking longer than usual. We will email you as soon as the payment is confirmed.', 'Payment check page: after a minute', ''],
         'whatsapp.order'         => ['Hi {name}, this is {store} about your order #{order} ({total}).', 'WhatsApp message to a buyer, started from Studio > Orders', '{name} {order} {store} {total}'],
         'whatsapp.contact'       => ['Hi {name}, this is {store}.', 'WhatsApp message to a contact, started from Studio > Contacts', '{name} {store}'],
-        'whatsapp.unfinished'    => ['Hi {name}, this is {store}. Your order #{order} ({total}) didn\'t go through. Can we help you finish it?', 'WhatsApp message to a buyer who didn\'t finish paying', '{name} {order} {store} {total}'],
+        'whatsapp.unfinished'    => ['Hi {name}, this is {store}. Your order #{order} ({total}) didn\'t go through. You can finish it here: {link}', 'WhatsApp message to a buyer who didn\'t finish paying ({link} opens their order, ready to pay)', '{name} {order} {store} {total} {link}'],
+        'whatsapp.confirm'       => ['Hi {name}, this is {store}. Please confirm your order #{order} ({total}, cash on delivery) so we can send it: {link}', 'WhatsApp message asking a cash-on-delivery buyer to confirm their order ({link} opens it, with Confirm and Cancel)', '{name} {order} {store} {total} {link}'],
+        'email.reminder.subject' => ['Your order from {store} is waiting', 'Unfinished order email: subject of the first one', '{name} {order} {store} {total}', 'recovery'],
+        'email.reminder.subject2' => ['Still thinking it over, {name}?', 'Unfinished order email: subject of the second one', '{name} {order} {store} {total}', 'recovery'],
+        'email.reminder.title'   => ['Your order is waiting, {name}', 'Unfinished order email: title', '{name} {order}', 'recovery'],
+        'email.reminder.text'    => ['You didn\'t finish paying for order #{order} ({total}). It\'s saved: one tap and it\'s yours.', 'Unfinished order email: text', '{name} {order} {store} {total}', 'recovery'],
+        'email.reminder.code'    => ['Use the code {code} to save {discount}. It\'s already applied when you tap the button.', 'Unfinished order email: the discount line (only when it offers a code)', '{code} {discount}', 'recovery'],
+        'email.reminder.button'  => ['Finish my order', 'Unfinished order email: button', '', 'recovery'],
+        'email.confirm.text'     => ['Please confirm your order so we can send it.', 'Order email for cash on delivery: asking to confirm (when Payments › Cash on delivery asks for it)', ''],
+        'email.confirm.button'   => ['Confirm my order', 'Order email for cash on delivery: the Confirm button', ''],
     ];
 
     /** A keyed text for a store, with {placeholders} filled in. */
@@ -64,7 +76,11 @@ final class Words
         foreach (Lang::phrases() as [$phrase, $group]) {
             $groups[$group][] = [$phrase, Lang::t($phrase, $lang), ''];
         }
-        foreach (self::KEYS as $key => [$default, $where, $vars]) {
+        foreach (self::KEYS as $key => $k) {
+            [$default, $where, $vars] = $k;
+            if (isset($k[3]) && !Packages::on($k[3])) {
+                continue; // a module's texts show once it's on
+            }
             $group = match (explode('.', $key)[0]) { 'email' => 'Emails', 'whatsapp' => 'WhatsApp messages', default => 'Payment check page' };
             $groups[$group][] = [$key, Lang::t($default, $lang), $where . ($vars !== '' ? ' · can use ' . $vars : '')];
         }

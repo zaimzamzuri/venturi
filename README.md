@@ -30,8 +30,11 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 - **Your ad money lands on a page that's already built.** When you publish, Venturi writes each page as a ready file. A visit reads that file: no database, no session, nothing to wait for. Pages stay fast when an ad sends a crowd.
 - **Every lead and sale reaches your ads, past ad blockers too.** Switch on Meta or TikTok and each lead and sale is also sent from your server, with the same event id as the browser's, so iPhones and ad blockers don't hide it and it counts once. Google Analytics and Google Ads get them from the page, each order counted once.
+- **Win back the buyers who didn't pay.** Someone who filled in the order form but stopped at the payment page gets a friendly email with a button to their saved order, ready to pay, and a discount code if you want one: the link applies it. Buyers who left only a phone number wait in a list with a WhatsApp button, the message typed in.
+- **Fewer parcels that come back.** Cash-on-delivery buyers confirm or cancel their order from a link before you ship. Numbers with parcels sent back before show a warning, and numbers you block, or with too many refusals, are asked to pay another way.
 - **More from every buyer.** An order bump on the order form, one-click upsells and downsells after it, and discount codes. With Stripe, CHIP, Paystack and Flutterwave, a buyer who paid by card says yes to an upsell without typing the card again.
 - **Sell the way your buyers pay.** Stripe, PayPal, CHIP, Bayarcash, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery and bank transfer. Missing one? Add it as a zip that an AI can write from the built-in guide.
+- **Know when a split test is really won.** Each version shows how sure you can be that it beats the original, and Studio says in one sentence when to pick a winner, when to wait, and about how many more visitors it takes.
 - **Nothing to pay per funnel, contact or store.** Venturi is free software. Run several stores from one install, each on its own domain or under a folder of your site.
 - **Every word, block and colour is yours.** Reword any text a buyer reads, per store. Pages in 7 languages. Your own HTML, CSS and tracking code for a store or for one page, and your own CSS classes on any block.
 - **No surprises with money.** A payment counts only when the payment service confirms exactly the amount and currency of that order, and a sale counts once, however many times the service confirms it.
@@ -45,13 +48,13 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 437 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 532 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
 - In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.01**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
-- Venturi is about **1.7 MB** of code (0.57 MB compressed) and 25 database tables. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
+- Venturi is about **1.9 MB** of code (0.67 MB compressed) and 26 database tables. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
 <details>
 <summary>How we measured</summary>
@@ -97,7 +100,7 @@ WordPress 7.1.5 with WooCommerce 11.3.1 and the default theme, on the same test 
 | Memory per visit | **0.38 MB** | 13 MB |
 | Checkout on a phone, first visit | **4 files, 107 KB** | 74 files, 980 KB |
 | Checkout's main content on a slow phone | **1.2 s** | 10.4 s |
-| Download | **0.6 MB** | 49.5 MB |
+| Download | **0.7 MB** | 49.5 MB |
 
 > [!NOTE]
 > With a page cache, WordPress's product page answers in 0.25 ms, a little faster than Venturi's. A cache can't serve the checkout, which is different for every cart (still 98 ms), and the buyer's phone still downloads the same files (main content at 5.69 s). Lab numbers on one machine with one product.
@@ -130,11 +133,13 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Studio**, where you run it all: flows, pages, products, orders, contacts, payments, modules and settings, light or dark, on a computer or a phone.
 - **6 flow templates** (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up, or start empty) and a visual editor with **18 blocks**.
 - **14 payment methods**: 11 online payment services, cash on delivery, bank transfer and a test method.
-- **7 modules**: Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
+- **8 modules**: unfinished order reminders, Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
 - **7 buyer languages**: English, Malay, Indonesian, Spanish, Portuguese, French and German, with every word yours to reword per store.
 - **Your look**: 7 accent colours or your own, 6 page backgrounds or your own light colour, 4 fonts, 4 corner styles, 4 section styles, and dark pages.
-- **Split tests** of up to 4 versions of any page, with visitors and sales for each.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **437** automated checks.
+- **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
+- **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
+- **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **532** automated checks.
 
 <table>
 <tr>
@@ -179,7 +184,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**301 features in 22 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**327 features in 22 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -253,7 +258,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Checkout</b> · 18</summary>
+<summary><b>Checkout</b> · 21</summary>
 
 - **One-page order form.** Product choice, buyer details, address, add-on offer, discount code, payment and a live total sit together in one short form.
 - **Let buyers choose.** Offer several products on one form, such as sizes, bundles or 1 or 3 bottles, each with a picture and its saving.
@@ -271,6 +276,9 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Reassuring secure note.** The form tells buyers that checkout is secure and their details are encrypted.
 - **Payment check page.** While a payment is being confirmed, buyers see a page in your colours that checks every 3 seconds and explains a slow bank after about a minute and a half.
 - **Thank-you page with the order.** Buyers see their order, its status, how to pay if they still need to, and their download buttons.
+- **Finish later, from a link.** A buyer who filled in the form but didn't pay gets a link to their saved order: their items, the ways to pay and one button, nothing to type again.
+- **A code in the link, applied for them.** A discount code sent in a reminder link is already taken off when the buyer opens it, and the link only works for that order and that code.
+- **Cash on delivery not offered to risky numbers.** Numbers on your blocked list, or with too many parcels refused or sent back, are asked to pay another way.
 - **Works on fussy phones.** The thank-you link carries the order with it, because some phones lose cookies on the way back from a payment page.
 - **Many currencies.** Prices show correctly in 47 currencies, each with its own number of decimals, like none for yen and three for dinar.
 
@@ -342,9 +350,9 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Orders and fulfilment</b> · 19</summary>
+<summary><b>Orders and fulfilment</b> · 24</summary>
 
-- **Order lists that match your work.** Switch between All sales, To be paid, To send, Sent and Unfinished.
+- **Order lists that match your work.** Switch between All sales, To confirm, To be paid, To send, Sent, Unfinished and Returned.
 - **Find any order.** Search by order number, name, email, phone, tracking number or discount code, and filter by flow.
 - **Spreadsheet export.** Download orders as a CSV file that opens cleanly in spreadsheets.
 - **Order timeline.** See everything that happened to an order, step by step.
@@ -352,11 +360,16 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Mark sent with tracking.** Mark an order as sent with its tracking number, and undo it if you clicked too soon.
 - **Copy the courier address.** Copy the buyer's name, address and phone in one click for your courier.
 - **Refunds from Studio.** Refund through the payment service when it supports it, or record a refund you made yourself.
-- **Stock comes back.** Cancelling or refunding an order puts its stock back.
+- **Stock comes back.** Cancelling, refunding or marking an order returned puts its stock back, and only when it was taken.
+- **Confirm before you ship.** Cash-on-delivery buyers confirm or cancel their order from a link in WhatsApp or in their receipt, so fewer parcels go out to people who won't take them.
+- **Unconfirmed orders tidy themselves.** Cash-on-delivery orders nobody confirmed can cancel themselves after 2, 3 or 7 days, stock back.
+- **Returned parcels.** Mark a cash-on-delivery order returned when the buyer didn't take it: its stock comes back and the number is remembered.
+- **Warning on risky numbers.** An order from a phone number with parcels sent back or refused before shows a warning, with links to those orders, in every store.
+- **Blocked numbers.** Keep a list of phone numbers that can't order with cash on delivery, written any way you like.
 - **No accidental cancels.** An order with money paid on it can't be cancelled by mistake: Studio asks you to refund it instead.
 - **Private notes.** Keep a note on any order that only your team sees.
 - **Resend the receipt.** Send the receipt again, to a corrected email if the buyer made a typo.
-- **Message buyers on WhatsApp.** Open a WhatsApp chat with the buyer and a ready message, including a friendly nudge for orders that didn't go through.
+- **Message buyers on WhatsApp.** Open a WhatsApp chat with the buyer and a ready message: a link to finish paying for an order that didn't go through, or a link to confirm a cash-on-delivery order.
 - **Ad click on each order.** See whether an order came from a Meta, Google or TikTok ad click.
 - **Their other orders.** See the buyer's earlier orders from the same page.
 - **Payments on the order.** See each payment taken for the order, from the checkout and from upsells.
@@ -405,12 +418,14 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Split tests and stats</b> · 13</summary>
+<summary><b>Split tests and stats</b> · 15</summary>
 
 - **Split tests.** Test up to 4 versions of any page against each other.
 - **Control the traffic.** Give each version its own share of visitors, or switch a version off.
 - **Fair tests.** Each visitor keeps seeing the same version for 30 days.
-- **Clear results.** See each version's visitors, conversions and rate, with advice to wait for a few hundred visitors before choosing.
+- **Clear results.** See each version's visitors, conversions, rate and sales per visitor, so a version that sells bigger bundles shows even when its rate is lower.
+- **How sure you can be.** Each version shows how sure Studio is that it beats the original, and one sentence says when the winner is clear (95% sure), ahead but not sure yet, or too early to tell.
+- **How long to wait.** Studio says about how many more visitors per version should settle a close test.
 - **Pick a winner.** End a test with one click: the winning version stays and gets every visitor.
 - **Flow numbers.** See visitors, sales, conversion, revenue and revenue per visitor for each flow.
 - **Pick the period.** View a flow's numbers for 1, 7, 30 or 90 days.
@@ -447,7 +462,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Language per store.** Each store picks its own language.
 - **Your own words.** Change any phrase on order forms, upsells, thank-you pages and footers, and your words replace the translation.
 - **Easy wording page.** Search phrases, see how many you changed in each group, and reset to the original at any time.
-- **Emails and messages too.** Reword receipt emails, the payment check page and your WhatsApp messages, with fill-ins for the name, order, store and total.
+- **Emails and messages too.** Reword receipt emails, reminder emails, the payment check page and your WhatsApp messages, with fill-ins for the name, order, store, total and link.
 - **Translated chat greeting.** The WhatsApp button's first message is written in the store's language.
 
 </details>
@@ -467,15 +482,20 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Modules and packages</b> · 19</summary>
+<summary><b>Modules and packages</b> · 24</summary>
 
 - **Extra features when you want them.** Modules stay off until you need them, and a module that's off isn't even loaded, so it never slows a page.
-- **7 modules built in.** Discount codes, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included.
+- **8 modules built in.** Discount codes, unfinished order reminders, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included.
 - **Discount codes.** Make codes for a percent off, an amount off or free delivery.
 - **Code limits.** Set a minimum order, how many times a code works and the day it ends in your time zone.
 - **Make one up.** Let Venturi invent an easy-to-read code like SAVE20-K7QX.
 - **Switch codes on and off.** Pause a code without deleting it, and buyers are told it isn't valid.
 - **Codes where buyers can use them.** The discount codes page tells you which order forms ask for a code and which don't.
+- **Unfinished order reminders.** Buyers who filled in the order form but didn't pay get one or two friendly emails, when you choose, with a button to their order, ready to pay.
+- **A code to bring them back.** Offer a discount code in the last email or in every one, and the email's link applies it.
+- **Never after they bought.** No reminder goes out once the order is paid, or when the buyer placed another order since.
+- **WhatsApp list for the rest.** Buyers who left a phone number are listed with a WhatsApp button, the message and link typed in.
+- **See what came back.** The reminders page counts what is still unfinished, who was reminded, and the orders and money won back in 30 days.
 - **WhatsApp chat button.** Put a round WhatsApp button in a corner of your pages so buyers with a question can chat with you, with a first message already typed.
 - **Button your way.** Choose the number, first message, a short label, the corner and which pages show it.
 - **Light button.** The chat button needs no script, so pages stay fast.
@@ -492,7 +512,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Team and access</b> · 9</summary>
+<summary><b>Team and access</b> · 13</summary>
 
 - **Three roles.** Owners do everything, admins do everything but the team and code uploads, and staff see only orders and contacts.
 - **Staff start where they work.** Staff land straight on the orders list.
@@ -503,6 +523,10 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Who did what.** An activity log shows the latest changes made in Studio and who made them.
 - **Your account.** Change your name, email and password, and see what you did lately.
 - **Last seen.** The team list shows when each person last signed in.
+- **Two-step sign-in.** After the password, Studio asks for a code from an authenticator app on the phone: scan a QR code to set it up.
+- **Recovery codes.** Ten one-time codes for a lost phone, shown once and kept only as fingerprints.
+- **Ask everyone to use it.** The owner can require two-step sign-in, and team members without it set it up before anything else.
+- **Lost phone help.** The owner can turn two-step sign-in off for a teammate, and the command line can for anyone.
 
 </details>
 
@@ -522,11 +546,12 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Email</b> · 8</summary>
+<summary><b>Email</b> · 9</summary>
 
 - **Branded receipts.** Buyers get a receipt with your logo, your colour, the items, totals and their address.
 - **How to pay in the receipt.** Cash on delivery and bank transfer buyers get the payment instructions in their receipt.
 - **Downloads in the receipt.** Digital products arrive as download buttons in the receipt.
+- **Confirm button in the receipt.** When you ask cash-on-delivery buyers to confirm, their receipt carries the button.
 - **Replies come to you.** Buyers who reply to a receipt reach your store email.
 - **New order alerts.** Get an email for each new order, at your own address or another one, or switch them off.
 - **Send your way.** Send email through your server, through any SMTP service with STARTTLS or SSL, or write it to a log while testing.
@@ -557,11 +582,14 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Security and privacy</b> · 19</summary>
+<summary><b>Security and privacy</b> · 22</summary>
 
 - **Secrets locked away.** Payment keys, saved cards, webhook secrets and the email password are encrypted, so a copied database is useless without your config file.
 - **Sign-in protection.** Sign-in tries are limited per address and per email, and the answer takes the same time whether an account exists or not.
-- **Password change signs out others.** Changing your password signs you out on every other device.
+- **Password change signs out others.** Changing your password, or turning on two-step sign-in, signs you out on every other device.
+- **Each code works once.** A two-step code is refused the second time, even when two sign-ins send it at the same moment.
+- **Codes in links are signed.** A discount code in a reminder link only works for the order it was sent for.
+- **Link previews change nothing.** Opening a confirm link only shows the order: chat apps that preview links can't confirm or cancel it.
 - **Forms can't be forged.** Every Studio form carries a secret token, so other sites can't act in your name.
 - **Safe session cookies.** Studio cookies are hidden from scripts, sent only to your site and only over HTTPS when you use it.
 - **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose.
@@ -582,7 +610,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Install, update and command line</b> · 13</summary>
+<summary><b>Install, update and command line</b> · 15</summary>
 
 - **Browser installer.** Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file.
 - **Server check first.** The installer tells you what your server is missing before you start.
@@ -590,10 +618,12 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself.
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README.
 - **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links.
-- **Database updates on their own.** After an update, database changes run once when someone opens Studio.
-- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip.
+- **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive.
+- **Keep your address.** The site address is set at install and can be kept, so signing in from an IP address or another name never changes your links.
+- **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database.
+- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key or check a package zip.
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.
-- **Health page.** See if anything needs a look, waiting and failed jobs, the cron line to copy, server checks and packages that didn't load.
+- **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load.
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button.
 - **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day.
 - **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download.
@@ -601,10 +631,11 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Quality (tests)</b> · 8</summary>
+<summary><b>Quality (tests)</b> · 9</summary>
 
 - **Built-in checks.** One command runs Venturi's own checks and says which pass.
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish.
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders and two-step sign-in.
+- **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values.
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder.
 - **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background.
 - **Translations complete.** Each language is checked for missing, empty or broken phrases.
@@ -789,8 +820,8 @@ On a port other than 80 or 443, also set the address in `config.php`, for exampl
 
 **HTTPS, HTTP/2 and HTTP/3** need nothing from Venturi. Put your certificate on the server (OpenLiteSpeed: on the listener, and turn on HTTP/3 there if you like) and Venturi sees the https: its cookies are marked Secure and its links say https. We tested sign-in, orders, downloads and 400 visitors 10 at a time over HTTP/2 and over HTTP/3, on OpenLiteSpeed. Two things to do:
 
-- Send `http://` visitors on to `https://` (most hosting panels have a switch for it). Once a site is on https, Venturi marks its visitor cookies Secure, and browsers don't keep those over plain http.
-- Added the certificate after publishing? Sign in to Studio once at the `https://` address. Venturi notices the new address and publishes your pages again, so their canonical and share links say https.
+- Send `http://` visitors on to `https://`: turn on *Send http:// visitors to https://* in Studio's *Settings > System*, or use your hosting panel's switch. Once a site is on https, Venturi marks its visitor cookies Secure, and browsers don't keep those over plain http. Venturi's switch moves pages and Studio only: forms and payment notices sent to an http address still arrive.
+- Added the certificate after publishing? Sign in to Studio once at the `https://` address, or set the address in *Settings > System*. Venturi publishes your pages again, so their canonical and share links say https. Turn on *Keep this address* there and signing in from an IP address or another name never changes it.
 
 **Behind Cloudflare, another CDN or a load balancer,** add `define('TRUST_PROXY', true);` to `config.php`. Venturi then takes the buyer's real address and https from the proxy's headers (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`), so Meta and TikTok can match buyers by their real address and the limits against abuse (such as 40 checkout tries per address in 10 minutes) count each buyer on their own instead of everyone behind one proxy address. Only turn it on when every visitor reaches your server through the proxy: otherwise anyone could send a made-up address. Pictures, scripts and fonts already carry a one-year cache header for the CDN to keep; leave pages uncached, so each visit keeps its ad click and gets counted.
 
@@ -798,7 +829,7 @@ On a port other than 80 or 443, also set the address in `config.php`, for exampl
 
 ## Update
 
-Replace every file except `config.php`, `storage/` and `public/media/`, then open Studio. Database changes run by themselves, and published pages are written again in the background with the new design.
+Replace every file except `config.php`, `storage/` and `public/media/`. Database changes run by themselves on the first visit that reaches PHP (an order, Studio or the cron worker), one visit at a time, and published pages are written again in the background with the new design.
 
 ## Command line
 
@@ -820,13 +851,14 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules and publishing, in an empty database of its own: 437 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails and two-step sign-in, in an empty database of its own: 532 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 
 - Payment keys and other secrets are encrypted with libsodium, using the `APP_KEY` in `config.php`.
 - Published pages carry a strict Content-Security-Policy: inline scripts are allowed by their hash only, and outside addresses only when a module or your own code needs them.
 - Studio forms are protected against cross-site requests, sign-in and checkout are rate-limited, and API keys are stored as keyed hashes.
+- Two-step sign-in uses standard 6-digit codes (TOTP, RFC 6238): each code works once, recovery codes are stored as hashes, and turning it on signs out every other device.
 - The address used in emailed links, such as download links in receipts, is the one a signed-in Studio user reached the site at: a request with a made-up host name can't change it.
 
 Please report security problems privately (on GitHub: Security > Report a vulnerability), not in a public issue.

@@ -80,6 +80,14 @@ final class Router
             if ($method === 'POST' && !csrf_ok()) {
                 abort(419);
             }
+            // The owner asks everyone to use two-step sign-in: until it's on, only Your account opens.
+            if (TwoStep::required() && !TwoStep::enabled(Auth::user()) && !preg_match('#^/studio/(account|logout)#', path())) {
+                if (wants_json()) {
+                    json_out(['error' => 'two_step', 'message' => 'Turn on two-step sign-in in Your account first.'], 403);
+                }
+                flash('error', 'Your team uses two-step sign-in. Turn it on to carry on: it takes a minute.');
+                redirect('studio/account/two-step');
+            }
             return;
         }
         if ($guard === 'csrf') {

@@ -216,25 +216,35 @@ $prodOpts = function (?int $sel, bool $none = true) use ($products, $cur) {
   </form>
 </dialog>
 
-<?php if (count($variants[$s['id']] ?? []) > 1): $vst = $vstats[$s['id']] ?? []; $total = array_sum(array_map(fn($v) => (int) $v['weight'], array_filter($variants[$s['id']], fn($v) => $v['active']))); ?>
+<?php if (count($variants[$s['id']] ?? []) > 1): $vst = $vstats[$s['id']] ?? []; $total = array_sum(array_map(fn($v) => (int) $v['weight'], array_filter($variants[$s['id']], fn($v) => $v['active'])));
+  $zero = ['uniques' => 0, 'conversions' => 0, 'revenue' => 0];
+  $on = [];
+  foreach ($variants[$s['id']] as $v) { if ($v['active']) { $on[$v['name']] = $vst[$v['id']] ?? $zero; } }
+  $verdict = \Venturi\Stats::verdict($on);
+  $first = $variants[$s['id']][0];
+  $base = $vst[$first['id']] ?? $zero; ?>
 <dialog id="ab-<?= (int) $s['id'] ?>" aria-labelledby="ab-h-<?= (int) $s['id'] ?>">
   <div class="dlg wide">
     <div class="dlg-head"><div><h2 id="ab-h-<?= (int) $s['id'] ?>">Split test: <?= e($s['name']) ?></h2><p>Each visitor sees one version and keeps seeing it. Last <?= $range ?> days.</p></div><button type="button" class="btn ghost icon sm" data-close aria-label="Close"><?= icon('x') ?></button></div>
     <div class="dlg-body">
       <div class="table-wrap"><table class="t">
-        <thead><tr><th>Version</th><th class="r">Share</th><th class="r">Visitors</th><th class="r">Converted</th><th class="r">Rate</th><th></th></tr></thead>
+        <thead><tr><th>Version</th><th class="r">Share</th><th class="r">Visitors</th><th class="r">Converted</th><th class="r">Rate</th><th class="r">Sales per visitor</th><th class="r" title="How sure we can be that this version converts better than <?= e($first['name']) ?>">Beats <?= e($first['name']) ?></th><th></th></tr></thead>
         <tbody>
-        <?php foreach ($variants[$s['id']] as $v): $r = $vst[$v['id']] ?? ['uniques' => 0, 'conversions' => 0]; ?>
+        <?php foreach ($variants[$s['id']] as $v): $r = $vst[$v['id']] ?? $zero;
+          $beats = $v['id'] === $first['id'] ? null : \Venturi\Stats::chanceBetter((int) $base['uniques'], (int) $base['conversions'], (int) $r['uniques'], (int) $r['conversions']); ?>
           <tr><td class="strong"><?= e($v['name']) ?><?= $v['active'] ? '' : ' <span class="pill plain">Off</span>' ?></td>
             <td class="r num"><?= $v['active'] && $total ? round($v['weight'] / $total * 100) . '%' : '—' ?></td>
             <td class="r num"><?= number_format((int) $r['uniques']) ?></td><td class="r num"><?= number_format((int) $r['conversions']) ?></td>
             <td class="r num strong"><?= (int) $r['uniques'] > 0 ? e(number_format($r['conversions'] / $r['uniques'] * 100, 1)) . '%' : '—' ?></td>
+            <td class="r num"><?= (int) $r['uniques'] > 0 ? e(money((int) round((int) ($r['revenue'] ?? 0) / (int) $r['uniques']), $store['currency'])) : '—' ?></td>
+            <td class="r num"><?= $v['id'] === $first['id'] ? '<span class="muted">—</span>' : ($beats === null ? '<span class="muted" title="Too few visitors or sales yet">…</span>' : '<span class="pill ' . ($beats >= 0.95 ? 'ok' : ($beats <= 0.05 ? 'bad' : 'plain')) . '">' . (int) floor($beats * 100) . '%</span>') ?></td>
             <td class="r nowrap"><a class="btn sm" href="<?= e(studio_url('steps/' . $s['id'] . '/edit?v=' . $v['id'])) ?>">Edit</a>
               <form method="post" action="<?= e(studio_url('variants/' . $v['id'] . '/winner')) ?>" style="display:inline" data-confirm="Keep version <?= e($v['name']) ?> and remove the others?" data-confirm-ok="Keep <?= e($v['name']) ?>"><?= csrf_field() ?><button class="btn sm" type="submit">Keep this one</button></form></td></tr>
         <?php endforeach; ?>
         </tbody>
       </table></div>
-      <p class="small muted" style="margin-top:12px">Wait for at least a few hundred visitors per version before picking: small numbers swing a lot by chance.</p>
+      <?php if ($verdict['text'] !== ''): ?><div class="notice <?= e($verdict['tone'] === 'plain' ? '' : $verdict['tone']) ?>" style="margin-top:14px"><?= icon($verdict['tone'] === 'ok' ? 'check-circle' : 'chart') ?><div><?= e($verdict['text']) ?></div></div><?php endif; ?>
+      <p class="small muted" style="margin-top:12px">"Beats <?= e($first['name']) ?>" is how sure we can be that a version really converts better than <?= e($first['name']) ?>, not just by luck. Pick a winner from 95%. Sales per visitor counts what each version brought in, so a version that sells bigger bundles shows here even when its rate is lower.</p>
     </div>
   </div>
 </dialog>

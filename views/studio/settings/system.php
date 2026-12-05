@@ -2,7 +2,10 @@
 /**
  * @var array $store @var string $tab @var string $version @var string $php @var string $db @var array $checks @var array $writable
  * @var array $jobs @var array $failed @var string $lastRun @var array $problems @var string $mailer @var string $cron @var string $siteUrl
+ * @var bool $pinned @var bool $redirect @var string $here @var int $workerSeen @var bool $recovery @var bool $litespeed @var bool $forced @var string $appUrl
  */
+$plain = $siteUrl !== '' && str_starts_with($siteUrl, 'http://') && !$forced;
+$cronOk = $workerSeen > time() - 900;
 $waiting = (int) ($jobs['waiting'] ?? 0);
 $nFailed = (int) ($jobs['failed'] ?? 0);
 $stale = $waiting > 0 && ($lastRun === '' || strtotime($lastRun . ' UTC') < time() - 600);
@@ -15,6 +18,9 @@ $issues = array_values(array_filter([
     $readonly ? 'Venturi can\'t write to ' . implode(', ', array_map(fn($w) => $w[0], $readonly)) . '.' : '',
     $problems ? count($problems) . ' package' . (count($problems) === 1 ? '' : 's') . ' didn\'t load: see below.' : '',
     $mailer === 'log' ? 'Emails are written to the log, not sent. Change it in Email.' : '',
+    $plain ? 'Your site\'s address starts with http://, so pages and links aren\'t secure. Add a certificate (most hosts give one free), open Studio at https://, then set the address below.' : '',
+    !$plain && $siteUrl !== '' && !$redirect && !$forced && $appUrl === '' && str_starts_with($siteUrl, 'https://') ? 'Visitors who type http:// stay on it: turn on "Send http:// visitors to https://" below.' : '',
+    $recovery && !$cronOk ? 'Unfinished order reminders are on, but no cron line runs the worker: reminders go out late, only when someone opens Studio or places an order.' : '',
 ]));
 $allGood = !$issues;
 ?>
@@ -37,6 +43,7 @@ $allGood = !$issues;
           <div class="kpi"><span class="label">Failed</span><span class="v num<?= $nFailed ? ' bad' : '' ?>"><?= number_format($nFailed) ?></span></div>
           <div class="kpi"><span class="label">Last done</span><span class="v sm"><?= $lastRun ? time_ago($lastRun) : 'Never' ?></span></div>
         </div>
+        <p class="small row <?= $cronOk ? 'muted' : '' ?>" style="gap:6px"><?= icon($cronOk ? 'check' : 'info', 'sm') ?><span><?= $workerSeen ? 'The cron worker last ran ' . time_ago(gmdate('Y-m-d H:i:s', $workerSeen)) . '.' : 'The cron worker hasn\'t run yet: jobs run after Studio and checkout visits only.' ?></span></p>
         <?php if ($stale): ?>
           <div class="notice warn"><?= icon('alert') ?><div><b>Jobs are waiting but nothing ran in the last 10 minutes.</b> Visits run a few jobs now and then, but a scheduled task is more reliable. Add this to the server's cron:</div></div>
         <?php else: ?>
@@ -91,9 +98,20 @@ $allGood = !$issues;
         </ul>
       </div>
     </section>
-    <section class="card">
-      <div class="card-head"><h2 class="h3">Addresses</h2></div>
-      <div class="card-body"><dl class="kv small"><dt>Studio</dt><dd class="mono"><?= e(studio_url()) ?></dd><dt>Site</dt><dd class="mono"><?= e($siteUrl ?: '—') ?></dd></dl></div>
-    </section>
+    <form class="card" method="post" action="<?= e(studio_url('settings/system/address')) ?>"><?= csrf_field() ?>
+      <div class="card-head"><div><h2 class="h3">Site address</h2><div class="sub">Links in emails, and the canonical and share links of your pages, use it.</div></div></div>
+      <div class="card-body stack">
+        <?php if ($appUrl !== ''): ?><p class="small muted">APP_URL in config.php sets it: <span class="mono"><?= e($appUrl) ?></span>. Remove that line to set it here.</p><?php endif; ?>
+        <div class="field"><label for="sy-url">Address</label><input class="input mono" id="sy-url" name="site_url" value="<?= e($siteUrl) ?>" placeholder="<?= e($here) ?>"<?= $appUrl !== '' ? ' disabled' : '' ?>>
+          <?php if ($siteUrl !== $here): ?><span class="help">You're on <span class="mono"><?= e($here) ?></span> now.</span><?php endif; ?></div>
+        <label class="row between toggle-row" for="sy-pin"><span><b>Keep this address</b><span class="help">Off: it follows the address you sign in at. On: signing in from another one (an IP, http://) changes nothing.</span></span>
+          <span class="switch"><input type="checkbox" id="sy-pin" name="pinned" value="1"<?= $pinned ? ' checked' : '' ?>><span class="track"></span></span></label>
+        <label class="row between toggle-row" for="sy-https"><span><b>Send http:// visitors to https://</b><span class="help"><?= $forced ? 'FORCE_HTTPS is set in config.php: your server or proxy decides this.' : 'Pages, Studio and order links. Secure cookies for buyers only work over https.' ?></span></span>
+          <span class="switch"><input type="checkbox" id="sy-https" name="https_redirect" value="1"<?= $redirect ? ' checked' : '' ?><?= $forced ? ' disabled' : '' ?>><span class="track"></span></span></label>
+        <?php if ($litespeed): ?><p class="small muted"><?= icon('info', 'sm') ?> On OpenLiteSpeed, keep lsphp's <i>Persistent Connection</i> off (persistConn 0): with it on, busy moments left some visitors without an answer in our tests.</p><?php endif; ?>
+        <dl class="kv small"><dt>Studio</dt><dd class="mono"><?= e(studio_url()) ?></dd></dl>
+      </div>
+      <div class="card-foot"><button class="btn sm primary" type="submit"<?= $appUrl !== '' ? ' disabled' : '' ?>>Save</button></div>
+    </form>
   </aside>
 </div>

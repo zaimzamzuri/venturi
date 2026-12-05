@@ -87,8 +87,10 @@ final class Install
         Db::insert('stores', ['name' => mb_substr($v['store'], 0, 120), 'slug' => $slug, 'prefix' => '', 'currency' => $currency,
             'country' => strtoupper(substr((string) ($v['country'] ?? 'US'), 0, 2)) ?: 'US', 'email' => strtolower($v['email']), 'timezone' => $tz,
             'theme' => json_encode(\Venturi\Theme::defaults()), 'settings' => '{}', 'created_at' => now(), 'updated_at' => now()]);
-        Db::run("INSERT INTO settings (k, v) VALUES ('installed_at', ?), ('version', ?), ('mail_from_email', ?), ('mail_from_name', ?)",
-            [now(), VENTURI_VERSION, strtolower($v['email']), mb_substr($v['store'], 0, 120)]);
+        // The address the site was installed at. Installed over https, it's pinned: signing in from another
+        // address (http://, an IP) doesn't change it. Settings › System changes it.
+        Db::run("INSERT INTO settings (k, v) VALUES ('installed_at', ?), ('version', ?), ('mail_from_email', ?), ('mail_from_name', ?), ('site_url', ?), ('site_url_pinned', ?)",
+            [now(), VENTURI_VERSION, strtolower($v['email']), mb_substr($v['store'], 0, 120), rtrim(url(), '/'), is_https() ? '1' : '0']);
 
         if (@file_put_contents(ROOT . '/config.php', $config) === false) {
             // The folder isn't writable: show the file so they can save it themselves.

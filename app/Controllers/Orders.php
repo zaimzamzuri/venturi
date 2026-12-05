@@ -16,12 +16,17 @@ final class Orders
 {
     /** The lists: name => [label, SQL condition]. */
     public const VIEWS = [
-        'all'        => ['All sales', "o.status IN ('awaiting','paid','fulfilled','refunded','cancelled')"],
+        'all'        => ['All sales', "o.status IN ('awaiting','paid','fulfilled','refunded','cancelled','returned')"],
+        'to-confirm' => ['To confirm', "o.status = 'awaiting' AND o.payment_method = 'cod' AND o.confirmed_at IS NULL AND o.fulfillment = 'unfulfilled'"],
         'to-pay'     => ['To be paid', "o.status = 'awaiting'"],
         'to-send'    => ['To send', "o.status IN ('awaiting','paid') AND o.fulfillment = 'unfulfilled'"],
         'sent'       => ['Sent', "o.fulfillment = 'fulfilled' AND o.status NOT IN ('cancelled','refunded')"],
         'unfinished' => ['Unfinished', "o.status IN ('pending','failed','abandoned')"],
+        'returned'   => ['Returned', "o.status = 'returned'"],
     ];
+
+    /** Lists shown only when something is in them (or they're open). */
+    public const QUIET = ['to-confirm', 'returned'];
 
     private const PER_PAGE = 50;
 
@@ -31,7 +36,8 @@ final class Orders
         [$where, $params, $view, $q] = self::filter($store);
         $page = max(1, input_int('page', 1));
         $total = (int) Db::value("SELECT COUNT(*) FROM orders o WHERE $where", $params);
-        $orders = Db::all("SELECT o.*, (SELECT GROUP_CONCAT(name ORDER BY id SEPARATOR ', ') FROM order_items WHERE order_id = o.id) items
+        $orders = Db::all("SELECT o.*, (SELECT GROUP_CONCAT(name ORDER BY id SEPARATOR ', ') FROM order_items WHERE order_id = o.id) items,
+            (SELECT COUNT(*) FROM orders r WHERE o.phone_key <> '' AND r.phone_key = o.phone_key AND r.id <> o.id AND r.status = 'returned') returned_before
             FROM orders o WHERE $where ORDER BY o.id DESC LIMIT " . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE), $params);
         $counts = [];
         foreach (self::VIEWS as $k => [, $cond]) {
@@ -42,7 +48,8 @@ final class Orders
             $methods[$id] = $p['name'];
         }
         studio_page('studio/orders/index', ['title' => 'Orders', 'nav' => 'orders', 'store' => $store, 'orders' => $orders, 'view' => $view, 'q' => $q,
-            'counts' => $counts, 'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / self::PER_PAGE)), 'methods' => $methods + ['free' => 'Free']]);
+            'counts' => $counts, 'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / self::PER_PAGE)), 'methods' => $methods + ['free' => 'Free'],
+            'asksToConfirm' => self::asksToConfirm()]);
     }
 
     /** The orders in view as a spreadsheet (CSV), one line per order. */
@@ -90,6 +97,7 @@ final class Orders
         $wa = Countries::intl((string) $o['phone'], (string) ($o['address']['country'] ?? $store['country']));
         studio_page('studio/orders/show', ['title' => 'Order #' . $o['number'], 'nav' => 'orders', 'store' => $store, 'o' => $o, 'payments' => $payments,
             'customer' => $customer, 'flow' => $flow, 'log' => $log, 'canRefund' => $g && !$g->isOffline() && $g->can('refund'), 'wa' => $wa,
+            'history' => O::history((string) $o['phone'], (int) $o['id']), 'asksToConfirm' => self::asksToConfirm(),
             'others' => $customer ? Db::all('SELECT id, number, status, total_minor, created_at FROM orders WHERE customer_id = ? AND id <> ? ORDER BY id DESC LIMIT 5', [$customer['id'], $o['id']]) : []]);
     }
 
@@ -103,6 +111,33 @@ final class Orders
         O::markPaidByHand($o);
         Core::activity('order.paid', 'order:' . $o['id'], ['by' => 'hand']);
         self::back($o, 'ok', 'Marked paid. The buyer gets their receipt' . ($o['email'] !== '' ? ' by email.' : '.'));
+    }
+
+    /** The buyer confirmed a cash-on-delivery order (on the phone, in a chat). */
+    public function confirmed(string $id): void
+    {
+        $o = self::find((int) $id);
+        if (!O::needsConfirming($o)) {
+            self::back($o, 'error', 'Only cash-on-delivery orders that aren\'t sent or confirmed yet can be marked confirmed.');
+        }
+        O::confirm($o, (string) (user()['name'] ?? 'Studio'));
+        Core::activity('order.confirmed', 'order:' . $o['id']);
+        self::back($o, 'ok', 'Marked confirmed. It\'s ready to send.');
+    }
+
+    /** The parcel came back: the buyer didn't take it or pay. Its items go back in stock. */
+    public function returned(string $id): void
+    {
+        $o = self::find((int) $id);
+        if ($o['status'] !== 'awaiting' || (int) $o['paid_minor'] > 0) {
+            self::back($o, 'error', 'Only orders to be paid on delivery, with nothing paid yet, can be marked returned. For a paid order, refund it.');
+        }
+        O::setStatus($o, 'returned');
+        if ($o['customer_id']) {
+            Db::run('UPDATE customers SET total_minor = GREATEST(total_minor - ?, 0), orders_count = GREATEST(orders_count - 1, 0) WHERE id = ?', [(int) $o['total_minor'], $o['customer_id']]);
+        }
+        Core::activity('order.returned', 'order:' . $o['id']);
+        self::back($o, 'ok', 'Marked returned. Its items are back in stock, and new orders from this number will show a warning.');
     }
 
     /** Sent to the buyer, with an optional tracking number. */
@@ -123,12 +158,9 @@ final class Orders
         if (in_array($o['status'], ['cancelled', 'refunded'], true)) {
             self::back($o, 'error', 'This order is already ' . strtolower(O::STATUSES[$o['status']][0]) . '.');
         }
-        O::setStatus($o, 'cancelled');
-        if (in_array($o['status'], O::SOLD, true) && $o['customer_id']) {
-            Db::run('UPDATE customers SET total_minor = GREATEST(total_minor - ?, 0), orders_count = GREATEST(orders_count - 1, 0) WHERE id = ?', [(int) $o['total_minor'], $o['customer_id']]);
-        }
+        O::cancel($o);
         Core::activity('order.cancelled', 'order:' . $o['id']);
-        self::back($o, 'ok', 'Order cancelled. Its items are back in stock.');
+        self::back($o, 'ok', in_array($o['status'], O::SOLD, true) ? 'Order cancelled. Its items are back in stock.' : 'Order cancelled.');
     }
 
     public function refund(string $id): void
@@ -222,5 +254,12 @@ final class Orders
         }
         flash($type, $message);
         redirect(studio_url('orders/' . $o['id']));
+    }
+
+    /** True when Payments › Cash on delivery asks buyers to confirm before their order is sent. */
+    private static function asksToConfirm(): bool
+    {
+        $cod = Packages::on('cod') ? Packages::gateway('cod') : null;
+        return $cod && method_exists($cod, 'asksToConfirm') && $cod->asksToConfirm();
     }
 }

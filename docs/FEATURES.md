@@ -82,6 +82,9 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Reassuring secure note.** The form tells buyers that checkout is secure and their details are encrypted. <!-- src: app/Checkout.php:124 -->
 - **Payment check page.** While a payment is being confirmed, buyers see a page in your colours that checks every 3 seconds and explains a slow bank after about a minute and a half. <!-- src: app/Controllers/Checkout.php:176 -->
 - **Thank-you page with the order.** Buyers see their order, its status, how to pay if they still need to, and their download buttons. <!-- src: app/Checkout.php:192 -->
+- **Finish later, from a link.** A buyer who filled in the form but didn't pay gets a link to their saved order: their items, the ways to pay and one button, nothing to type again. <!-- src: app/Controllers/Checkout.php:209 -->
+- **A code in the link, applied for them.** A discount code sent in a reminder link is already taken off when the buyer opens it, and the link only works for that order and that code. <!-- src: app/Orders.php:400 -->
+- **Cash on delivery not offered to risky numbers.** Numbers on your blocked list, or with too many parcels refused or sent back, are asked to pay another way. <!-- src: packages/cod/gateway.php:59 -->
 - **Works on fussy phones.** The thank-you link carries the order with it, because some phones lose cookies on the way back from a payment page. <!-- src: app/Controllers/Checkout.php:441 -->
 - **Many currencies.** Prices show correctly in 47 currencies, each with its own number of decimals, like none for yen and three for dinar. <!-- src: app/Money.php:12 counted: 47 entries in Money::CURRENCIES -->
 
@@ -143,7 +146,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 ## Orders and fulfilment
 
-- **Order lists that match your work.** Switch between All sales, To be paid, To send, Sent and Unfinished. <!-- src: app/Controllers/Orders.php:18 counted: 5 entries in Orders::VIEWS -->
+- **Order lists that match your work.** Switch between All sales, To confirm, To be paid, To send, Sent, Unfinished and Returned. <!-- src: app/Controllers/Orders.php:18 counted: 7 entries in Orders::VIEWS -->
 - **Find any order.** Search by order number, name, email, phone, tracking number or discount code, and filter by flow. <!-- src: app/Controllers/Orders.php:180 -->
 - **Spreadsheet export.** Download orders as a CSV file that opens cleanly in spreadsheets. <!-- src: app/Controllers/Orders.php:49 -->
 - **Order timeline.** See everything that happened to an order, step by step. <!-- src: views/studio/orders/show.php:34 -->
@@ -151,11 +154,16 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Mark sent with tracking.** Mark an order as sent with its tracking number, and undo it if you clicked too soon. <!-- src: app/Controllers/Orders.php:109 -->
 - **Copy the courier address.** Copy the buyer's name, address and phone in one click for your courier. <!-- src: views/studio/orders/show.php:173 -->
 - **Refunds from Studio.** Refund through the payment service when it supports it, or record a refund you made yourself. <!-- src: app/Orders.php:329 -->
-- **Stock comes back.** Cancelling or refunding an order puts its stock back. <!-- src: app/Orders.php:317 -->
+- **Stock comes back.** Cancelling, refunding or marking an order returned puts its stock back, and only when it was taken. <!-- src: app/Orders.php:322 -->
+- **Confirm before you ship.** Cash-on-delivery buyers confirm or cancel their order from a link in WhatsApp or in their receipt, so fewer parcels go out to people who won't take them. <!-- src: app/Controllers/Checkout.php:316 -->
+- **Unconfirmed orders tidy themselves.** Cash-on-delivery orders nobody confirmed can cancel themselves after 2, 3 or 7 days, stock back. <!-- src: app/Core.php:99 -->
+- **Returned parcels.** Mark a cash-on-delivery order returned when the buyer didn't take it: its stock comes back and the number is remembered. <!-- src: app/Controllers/Orders.php:129 -->
+- **Warning on risky numbers.** An order from a phone number with parcels sent back or refused before shows a warning, with links to those orders, in every store. <!-- src: views/studio/orders/show.php:116 -->
+- **Blocked numbers.** Keep a list of phone numbers that can't order with cash on delivery, written any way you like. <!-- src: packages/cod/gateway.php:33 -->
 - **No accidental cancels.** An order with money paid on it can't be cancelled by mistake: Studio asks you to refund it instead. <!-- src: app/Controllers/Orders.php:117 -->
 - **Private notes.** Keep a note on any order that only your team sees. <!-- src: app/Controllers/Orders.php:149 -->
 - **Resend the receipt.** Send the receipt again, to a corrected email if the buyer made a typo. <!-- src: app/Controllers/Orders.php:161 -->
-- **Message buyers on WhatsApp.** Open a WhatsApp chat with the buyer and a ready message, including a friendly nudge for orders that didn't go through. <!-- src: views/studio/orders/show.php:25 -->
+- **Message buyers on WhatsApp.** Open a WhatsApp chat with the buyer and a ready message: a link to finish paying for an order that didn't go through, or a link to confirm a cash-on-delivery order. <!-- src: views/studio/orders/show.php:29 -->
 - **Ad click on each order.** See whether an order came from a Meta, Google or TikTok ad click. <!-- src: views/studio/orders/show.php:187 -->
 - **Their other orders.** See the buyer's earlier orders from the same page. <!-- src: views/studio/orders/show.php:207 -->
 - **Payments on the order.** See each payment taken for the order, from the checkout and from upsells. <!-- src: views/studio/orders/show.php:132 -->
@@ -200,7 +208,9 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Split tests.** Test up to 4 versions of any page against each other. <!-- src: app/Controllers/Flows.php:243 -->
 - **Control the traffic.** Give each version its own share of visitors, or switch a version off. <!-- src: app/Controllers/Flows.php:257 -->
 - **Fair tests.** Each visitor keeps seeing the same version for 30 days. <!-- src: public/index.php:46 -->
-- **Clear results.** See each version's visitors, conversions and rate, with advice to wait for a few hundred visitors before choosing. <!-- src: views/studio/flows/show.php:214 -->
+- **Clear results.** See each version's visitors, conversions, rate and sales per visitor, so a version that sells bigger bundles shows even when its rate is lower. <!-- src: views/studio/flows/show.php:231 -->
+- **How sure you can be.** Each version shows how sure Studio is that it beats the original, and one sentence says when the winner is clear (95% sure), ahead but not sure yet, or too early to tell. <!-- src: app/Stats.php:132 -->
+- **How long to wait.** Studio says about how many more visitors per version should settle a close test. <!-- src: app/Stats.php:117 -->
 - **Pick a winner.** End a test with one click: the winning version stays and gets every visitor. <!-- src: app/Controllers/Flows.php:280 -->
 - **Flow numbers.** See visitors, sales, conversion, revenue and revenue per visitor for each flow. <!-- src: views/studio/flows/show.php:53 -->
 - **Pick the period.** View a flow's numbers for 1, 7, 30 or 90 days. <!-- src: app/Controllers/Flows.php:45 -->
@@ -231,7 +241,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Language per store.** Each store picks its own language. <!-- src: views/studio/settings/store.php:41 -->
 - **Your own words.** Change any phrase on order forms, upsells, thank-you pages and footers, and your words replace the translation. <!-- src: app/Lang.php:17 -->
 - **Easy wording page.** Search phrases, see how many you changed in each group, and reset to the original at any time. <!-- src: views/studio/settings/wording.php:16 -->
-- **Emails and messages too.** Reword receipt emails, the payment check page and your WhatsApp messages, with fill-ins for the name, order, store and total. <!-- src: app/Words.php:13 counted: 12 entries in Words::KEYS -->
+- **Emails and messages too.** Reword receipt emails, reminder emails, the payment check page and your WhatsApp messages, with fill-ins for the name, order, store, total and link. <!-- src: app/Words.php:13 counted: 21 entries in Words::KEYS -->
 - **Translated chat greeting.** The WhatsApp button's first message is written in the store's language. <!-- src: packages/whatsapp/module.php:20 -->
 
 ## Custom code
@@ -248,12 +258,17 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 ## Modules and packages
 
 - **Extra features when you want them.** Modules stay off until you need them, and a module that's off isn't even loaded, so it never slows a page. <!-- src: views/studio/modules/index.php:13 -->
-- **7 modules built in.** Discount codes, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included. <!-- src: packages/api/venturi.json:3 counted: 7 package folders with "type": "module" in packages/ -->
+- **8 modules built in.** Discount codes, unfinished order reminders, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included. <!-- src: packages/api/venturi.json:3 counted: 8 package folders with "type": "module" in packages/ -->
 - **Discount codes.** Make codes for a percent off, an amount off or free delivery. <!-- src: packages/coupons/module.php:18 -->
 - **Code limits.** Set a minimum order, how many times a code works and the day it ends in your time zone. <!-- src: packages/coupons/module.php:251 -->
 - **Make one up.** Let Venturi invent an easy-to-read code like SAVE20-K7QX. <!-- src: packages/coupons/module.php:408 -->
 - **Switch codes on and off.** Pause a code without deleting it, and buyers are told it isn't valid. <!-- src: packages/coupons/module.php:299 -->
 - **Codes where buyers can use them.** The discount codes page tells you which order forms ask for a code and which don't. <!-- src: packages/coupons/module.php:151 -->
+- **Unfinished order reminders.** Buyers who filled in the order form but didn't pay get one or two friendly emails, when you choose, with a button to their order, ready to pay. <!-- src: packages/recovery/module.php:76 -->
+- **A code to bring them back.** Offer a discount code in the last email or in every one, and the email's link applies it. <!-- src: packages/recovery/module.php:38 -->
+- **Never after they bought.** No reminder goes out once the order is paid, or when the buyer placed another order since. <!-- src: packages/recovery/module.php:91 -->
+- **WhatsApp list for the rest.** Buyers who left a phone number are listed with a WhatsApp button, the message and link typed in. <!-- src: packages/recovery/module.php:200 -->
+- **See what came back.** The reminders page counts what is still unfinished, who was reminded, and the orders and money won back in 30 days. <!-- src: packages/recovery/module.php:189 -->
 - **WhatsApp chat button.** Put a round WhatsApp button in a corner of your pages so buyers with a question can chat with you, with a first message already typed. <!-- src: packages/whatsapp/module.php:2 -->
 - **Button your way.** Choose the number, first message, a short label, the corner and which pages show it. <!-- src: packages/whatsapp/module.php:84 -->
 - **Light button.** The chat button needs no script, so pages stay fast. <!-- src: packages/whatsapp/module.php:6 -->
@@ -278,6 +293,10 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Who did what.** An activity log shows the latest changes made in Studio and who made them. <!-- src: views/studio/settings/system.php:60 -->
 - **Your account.** Change your name, email and password, and see what you did lately. <!-- src: views/studio/settings/account.php:9 -->
 - **Last seen.** The team list shows when each person last signed in. <!-- src: views/studio/settings/team.php:30 -->
+- **Two-step sign-in.** After the password, Studio asks for a code from an authenticator app on the phone: scan a QR code to set it up. <!-- src: app/TwoStep.php:32 -->
+- **Recovery codes.** Ten one-time codes for a lost phone, shown once and kept only as fingerprints. <!-- src: app/TwoStep.php:70 -->
+- **Ask everyone to use it.** The owner can require two-step sign-in, and team members without it set it up before anything else. <!-- src: app/Router.php:84 -->
+- **Lost phone help.** The owner can turn two-step sign-in off for a teammate, and the command line can for anyone. <!-- src: views/studio/settings/team.php:42 -->
 
 ## Stores and Studio
 
@@ -296,6 +315,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Branded receipts.** Buyers get a receipt with your logo, your colour, the items, totals and their address. <!-- src: views/emails/receipt.php:27 -->
 - **How to pay in the receipt.** Cash on delivery and bank transfer buyers get the payment instructions in their receipt. <!-- src: views/emails/receipt.php:27 -->
 - **Downloads in the receipt.** Digital products arrive as download buttons in the receipt. <!-- src: views/emails/receipt.php:27 -->
+- **Confirm button in the receipt.** When you ask cash-on-delivery buyers to confirm, their receipt carries the button. <!-- src: views/emails/receipt.php:45 -->
 - **Replies come to you.** Buyers who reply to a receipt reach your store email. <!-- src: app/Orders.php:561 -->
 - **New order alerts.** Get an email for each new order, at your own address or another one, or switch them off. <!-- src: app/Orders.php:572 -->
 - **Send your way.** Send email through your server, through any SMTP service with STARTTLS or SSL, or write it to a log while testing. <!-- src: app/Mailer.php:30 -->
@@ -324,7 +344,10 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 - **Secrets locked away.** Payment keys, saved cards, webhook secrets and the email password are encrypted, so a copied database is useless without your config file. <!-- src: app/Crypto.php:2 -->
 - **Sign-in protection.** Sign-in tries are limited per address and per email, and the answer takes the same time whether an account exists or not. <!-- src: app/Auth.php:41 -->
-- **Password change signs out others.** Changing your password signs you out on every other device. <!-- src: app/Auth.php:4 -->
+- **Password change signs out others.** Changing your password, or turning on two-step sign-in, signs you out on every other device. <!-- src: app/Auth.php:124 -->
+- **Each code works once.** A two-step code is refused the second time, even when two sign-ins send it at the same moment. <!-- src: app/TwoStep.php:102 -->
+- **Codes in links are signed.** A discount code in a reminder link only works for the order it was sent for. <!-- src: app/Orders.php:413 -->
+- **Link previews change nothing.** Opening a confirm link only shows the order: chat apps that preview links can't confirm or cancel it. <!-- src: app/Controllers/Checkout.php:316 -->
 - **Forms can't be forged.** Every Studio form carries a secret token, so other sites can't act in your name. <!-- src: app/Router.php:80 -->
 - **Safe session cookies.** Studio cookies are hidden from scripts, sent only to your site and only over HTTPS when you use it. <!-- src: app/helpers.php:324 -->
 - **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose. <!-- src: app/Publisher.php:187 -->
@@ -350,18 +373,21 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself. <!-- src: app/Controllers/Install.php:95 -->
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README. <!-- src: README.md:78 -->
 - **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links. <!-- src: app/Core.php:55 -->
-- **Database updates on their own.** After an update, database changes run once when someone opens Studio. <!-- src: app/Core.php:20 -->
-- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, check the status, make a new app key or check a package zip. <!-- src: venturi:122 counted: 8 commands in the help text -->
+- **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive. <!-- src: public/index.php:22 -->
+- **Keep your address.** The site address is set at install and can be kept, so signing in from an IP address or another name never changes your links. <!-- src: app/Core.php:58 -->
+- **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database. <!-- src: app/Core.php:70 -->
+- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key or check a package zip. <!-- src: venturi:137 counted: 9 commands in the help text -->
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:33 -->
-- **Health page.** See if anything needs a look, waiting and failed jobs, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:11 -->
+- **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:46 -->
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button. <!-- src: views/studio/settings/system.php:55 -->
 - **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day. <!-- src: app/Core.php:49 -->
 - **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download. <!-- src: tests/run.php:173 -->
 
 ## Quality (tests)
 
-- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 22 T::section() calls -->
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish. <!-- src: tests/run.php:575 -->
+- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 32 T::section() calls -->
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders and two-step sign-in. <!-- src: tests/run.php:575 -->
+- **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:436 -->
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:449 -->
 - **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background. <!-- src: tests/run.php:356 -->
 - **Translations complete.** Each language is checked for missing, empty or broken phrases. <!-- src: tests/run.php:297 -->

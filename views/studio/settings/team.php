@@ -27,7 +27,7 @@ $tz = new DateTimeZone($store['timezone'] ?: 'UTC');
         <div class="r<?= $off ? ' off' : '' ?>">
           <span class="avatar"><?= e(initials($u['name'])) ?></span>
           <span class="grow"><b><?= e($u['name']) ?><?= $self ? ' <span class="muted">(you)</span>' : '' ?></b>
-            <span class="small muted"><?= e($u['email']) ?> · <?= $off ? 'switched off' : ($u['last_login_at'] ? 'last in ' . time_ago($u['last_login_at']) : 'not signed in yet') ?></span></span>
+            <span class="small muted"><?= e($u['email']) ?> · <?= $off ? 'switched off' : ($u['last_login_at'] ? 'last in ' . time_ago($u['last_login_at']) : 'not signed in yet') ?><?= $u['totp_enabled_at'] ? ' · two-step sign-in on' : '' ?></span></span>
           <?php if ($self): ?>
             <span class="pill plain"><?= e(Auth::ROLES[$u['role']] ?? $u['role']) ?></span>
           <?php else: ?>
@@ -38,6 +38,10 @@ $tz = new DateTimeZone($store['timezone'] ?: 'UTC');
             <div class="menu hide" id="u-more-<?= (int) $u['id'] ?>" style="right:0;top:calc(100% + 6px)">
               <form method="post" action="<?= e(studio_url('settings/team')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><input type="hidden" name="role" value="<?= e($u['role']) ?>">
                 <input type="hidden" name="active" value="<?= $off ? '1' : '0' ?>"><button type="submit" role="menuitem"><?= icon($off ? 'play' : 'pause', 'sm') ?><?= $off ? 'Let them sign in again' : 'Switch off for now' ?></button></form>
+              <?php if ($u['totp_enabled_at']): ?>
+              <form method="post" action="<?= e(studio_url('settings/team/' . $u['id'] . '/two-step-off')) ?>" data-confirm="Turn off two-step sign-in for <?= e($u['name']) ?>? Do this when they lost their phone and their recovery codes." data-confirm-ok="Turn it off"><?= csrf_field() ?>
+                <button type="submit" role="menuitem"><?= icon('shield', 'sm') ?>Turn off two-step sign-in</button></form>
+              <?php endif; ?>
               <form method="post" action="<?= e(studio_url('settings/team/' . $u['id'] . '/remove')) ?>" data-confirm="Remove <?= e($u['name']) ?>? They can no longer sign in. What they did stays in the log." data-confirm-ok="Remove"><?= csrf_field() ?>
                 <button type="submit" role="menuitem" class="danger"><?= icon('trash', 'sm') ?>Remove</button></form>
             </div>
@@ -47,6 +51,17 @@ $tz = new DateTimeZone($store['timezone'] ?: 'UTC');
       <?php endforeach; ?>
     </div>
   </div>
+</section>
+
+<section class="set">
+  <div class="set-t"><h2 class="h3">Two-step sign-in</h2><p>A code from a phone app after the password. Each person turns it on in Your account; here you can ask everyone to.</p></div>
+  <form class="card" method="post" action="<?= e(studio_url('settings/team-two-step')) ?>"><?= csrf_field() ?>
+    <div class="card-body">
+      <label class="check"><input type="checkbox" name="required" value="1"<?= \Venturi\TwoStep::required() ? ' checked' : '' ?>>
+        <span><b>Everyone must use two-step sign-in</b><span class="help">Team members without it are asked to set it up the next time they open Studio, before anything else. <?= count(array_filter($users, fn($u) => $u['totp_enabled_at'] && !$u['disabled_at'])) ?> of <?= count(array_filter($users, fn($u) => !$u['disabled_at'])) ?> have it on.</span></span></label>
+    </div>
+    <div class="card-foot"><button class="btn sm" type="submit">Save</button></div>
+  </form>
 </section>
 
 <section class="set">

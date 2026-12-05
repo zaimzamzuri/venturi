@@ -88,6 +88,94 @@ final class Stats
         return $out;
     }
 
+    // ---- Split tests: how sure we can be ------------------------------------------------------------
+
+    /** Visitors each version needs before Studio puts a number on it. */
+    public const MIN_VISITORS = 30;
+
+    /**
+     * The chance (0 to 1) that version B really converts better than version A, from the visitors and
+     * sales each had: two proportions compared with the normal approximation, each rate counted as
+     * (sales + 1) / (visitors + 2) so small numbers don't swing to 0% or 100%. Null when there's too
+     * little to say: under MIN_VISITORS on either side, or no sale on either.
+     */
+    public static function chanceBetter(int $nA, int $cA, int $nB, int $cB): ?float
+    {
+        if ($nA < self::MIN_VISITORS || $nB < self::MIN_VISITORS || $cA + $cB <= 0) {
+            return null;
+        }
+        $pA = (min($cA, $nA) + 1) / ($nA + 2);
+        $pB = (min($cB, $nB) + 1) / ($nB + 2);
+        $se = sqrt($pA * (1 - $pA) / ($nA + 2) + $pB * (1 - $pB) / ($nB + 2));
+        return $se > 0 ? self::normal(($pB - $pA) / $se) : 0.5;
+    }
+
+    /**
+     * About how many visitors each version needs in all to tell rates this far apart, 95% sure with an
+     * 80% chance of seeing it (the usual sample size for two proportions). Null when they're equal.
+     */
+    public static function visitorsNeeded(float $pA, float $pB): ?int
+    {
+        $d = abs($pA - $pB);
+        if ($d < 1e-9) {
+            return null;
+        }
+        return (int) ceil((1.959964 + 0.841621) ** 2 * ($pA * (1 - $pA) + $pB * (1 - $pB)) / ($d * $d));
+    }
+
+    /**
+     * What to tell the owner about a split test. $rows: [name => ['uniques' => n, 'conversions' => n]]
+     * of the versions that are on. Returns ['leader' => name or null, 'sure' => 0..1 or null (the
+     * smallest chance the leader beats each other version), 'more' => visitors each still needs or
+     * null, 'text' => one sentence, 'tone' => ok | warn | plain].
+     */
+    public static function verdict(array $rows): array
+    {
+        $out = ['leader' => null, 'sure' => null, 'more' => null, 'tone' => 'plain'];
+        if (count($rows) < 2) {
+            return $out + ['text' => ''];
+        }
+        $rate = fn(array $r) => (min((int) $r['conversions'], (int) $r['uniques']) + 1) / ((int) $r['uniques'] + 2);
+        $few = array_filter($rows, fn($r) => (int) $r['uniques'] < self::MIN_VISITORS);
+        if ($few || !array_sum(array_column($rows, 'conversions'))) {
+            $least = min(array_map(fn($r) => (int) $r['uniques'], $rows));
+            return $out + ['text' => 'Too early to tell: each version needs at least ' . self::MIN_VISITORS . ' visitors and a sale or two'
+                . ($least < self::MIN_VISITORS ? ' (the smallest has ' . number_format($least) . ')' : '') . '.'];
+        }
+        uasort($rows, fn($a, $b) => $rate($b) <=> $rate($a));
+        $leader = (string) array_key_first($rows);
+        $best = $rows[$leader];
+        $sure = 1.0;
+        $more = 0;
+        foreach ($rows as $name => $r) {
+            if ((string) $name === $leader) {
+                continue;
+            }
+            $sure = min($sure, (float) self::chanceBetter((int) $r['uniques'], (int) $r['conversions'], (int) $best['uniques'], (int) $best['conversions']));
+            $need = self::visitorsNeeded($rate($r), $rate($best));
+            $more = $need === null ? null : ($more === null ? null : max($more, $need - min((int) $r['uniques'], (int) $best['uniques'])));
+        }
+        $pct = (int) floor($sure * 100);
+        $out = ['leader' => $leader, 'sure' => $sure, 'more' => $more !== null ? max(0, $more) : null];
+        if ($sure >= 0.95) {
+            return $out + ['tone' => 'ok', 'text' => 'Version ' . $leader . ' is very likely the better one: ' . $pct . '% sure it converts more' . (count($rows) > 2 ? ' than each of the others' : '') . '. You can keep it.'];
+        }
+        $wait = $out['more'] ? ' About ' . number_format((int) $out['more']) . ' more visitors per version should settle it.' : '';
+        if ($sure >= 0.8) {
+            return $out + ['tone' => 'warn', 'text' => 'Version ' . $leader . ' is ahead, ' . $pct . '% sure. Wait before you pick: there\'s still about a 1 in ' . max(2, (int) round(1 / max(0.01, 1 - $sure))) . ' chance it isn\'t really better.' . $wait];
+        }
+        return $out + ['tone' => 'plain', 'text' => $more === null ? 'No difference between the versions so far.' : 'No clear winner yet: version ' . $leader . ' is ahead, but only ' . $pct . '% sure.' . $wait];
+    }
+
+    /** The standard normal distribution's cumulative chance at $z (Abramowitz and Stegun 7.1.26, good to 1e-7). */
+    public static function normal(float $z): float
+    {
+        $x = abs($z) / M_SQRT2;
+        $t = 1 / (1 + 0.3275911 * $x);
+        $erf = 1 - (((((1.061405429 * $t - 1.453152027) * $t) + 1.421413741) * $t - 0.284496736) * $t + 0.254829592) * $t * exp(-$x * $x);
+        return 0.5 * (1 + ($z < 0 ? -$erf : $erf));
+    }
+
     /** "+12%" style change, or null when there's nothing to compare with. */
     public static function change(int|float|null $now, int|float|null $before): ?float
     {
