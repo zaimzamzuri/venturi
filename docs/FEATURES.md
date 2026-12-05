@@ -469,6 +469,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 - **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 40 T::section() calls -->
 - **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings and ad spend, with stand-ins for the courier, MyInvois and ad platform services. <!-- src: tests/run.php:575 -->
+- **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8. <!-- src: .github/workflows/tests.yml:1 -->
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:436 -->
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:449 -->
 - **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background. <!-- src: tests/run.php:356 -->
