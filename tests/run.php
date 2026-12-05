@@ -930,7 +930,7 @@ if ($testDb === '') {
             fn($f) => PHP_OS_FAMILY !== 'Windows' && is_executable($f)))[0] ?? null;
         if ($cgi !== null && is_executable(dirname($cgi) . '/php')) {
             $out = (string) shell_exec('cd /tmp && ' . escapeshellarg($cgi) . ' ' . escapeshellarg(ROOT . '/venturi') . ' help 2>&1');
-            T::ok('run by php-cgi, the venturi command hands over to the command-line PHP beside it', str_contains($out, 'php venturi worker'));
+            T::ok('run by php-cgi, the venturi command hands over to the command-line PHP beside it', str_contains($out, 'php venturi worker'), $cgi . ': ' . substr(trim($out), 0, 300));
             $web = (string) shell_exec('cd /tmp && REQUEST_METHOD=GET REDIRECT_STATUS=200 SCRIPT_FILENAME=' . escapeshellarg(ROOT . '/venturi') . ' ' . escapeshellarg($cgi) . ' 2>&1');
             T::ok('... but never for a web request', !str_contains($web, 'php venturi worker'));
         }
