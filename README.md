@@ -189,6 +189,8 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 
 Then pick a template, change the words and press Publish. The full steps, with web server settings, are under [Install](#install).
 
+**Or in one click.** On your own server, [Project OWN (Open Web Node)](https://zaimzamzuri.my/project-own/), a free server panel, installs Venturi as a one-click app with its background jobs running. On a Windows PC, [OWN DevKit](https://zaimzamzuri.my/own-devkit/) makes a new Venturi shop from its template, to try it or build your pages before you go live. Both are free and open source: see [In one click](#in-one-click).
+
 <br>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/band-06-dark.svg"><img src=".github/readme/band-06-light.svg" width="830" alt="Section 6 of 7: Every feature"></picture>
@@ -923,6 +925,11 @@ php venturi install --url=https://shop.example.com --db-name=shop --db-user=shop
 
 `--db-host` (127.0.0.1) and `--db-port` (3306) are optional. To keep passwords off the command line, where other users of the server can see them, add `--stdin` and send any of the values as JSON on standard input, such as `{"db_pass": "...", "password": "..."}`. It checks the server and the values first, says what's wrong for each, and writes `config.php` only when everything is in place. An `https://` address is kept: signing in from another address doesn't change it.
 
+### In one click
+
+- **On your own server, with [Project OWN (Open Web Node)](https://zaimzamzuri.my/project-own/)** 0.31.0 or newer, a free, open-source server panel. Add a site, pick Venturi from its one-click PHP apps and give a store name and an owner email. It checks the release zip against a pinned SHA-256, installs with Venturi's own installer, keeps the code, settings and orders beside the public folder where the web server can't reach them, and runs the background jobs every minute. The owner's password is shown once. A staging copy of the shop gets its own database and address.
+- **On a Windows PC, with [OWN DevKit](https://zaimzamzuri.my/own-devkit/)** 0.21.0 or newer, a free, portable web development kit. Make a new project from the Venturi template: it downloads the newest release, checks it against the release's `SHA256SUMS`, installs it with the kit's MariaDB and keeps the owner's sign-in in the project's notes. The background worker runs whenever the project runs.
+
 ### On cPanel hosting
 
 Venturi runs on ordinary cPanel hosting, with the tools cPanel already has:
@@ -1003,7 +1010,7 @@ On a port other than 80 or 443, also set the address in `config.php`, for exampl
   }
   ```
 
-**HTTPS, HTTP/2 and HTTP/3** need nothing from Venturi. Put your certificate on the server (OpenLiteSpeed: on the listener, and turn on HTTP/3 there if you like) and Venturi sees the https: its cookies are marked Secure and its links say https. We tested sign-in, orders, downloads and 400 visitors 10 at a time over HTTP/2 and over HTTP/3, on OpenLiteSpeed. Two things to do:
+**HTTPS, HTTP/2 and HTTP/3** need nothing from Venturi. Put your certificate on the server (OpenLiteSpeed: on the listener, and turn on HTTP/3 there if you like) and Venturi sees the https: its cookies are marked Secure and its links say https. We tested sign-in, orders, downloads and 400 visitors 10 at a time over HTTP/2 and over HTTP/3, on OpenLiteSpeed, and a buyer in Chrome on Windows over HTTP/3: sales page, order form, upsell, thank-you page and Studio, every file over HTTP/3. Two things to do:
 
 - Send `http://` visitors on to `https://`: turn on *Send http:// visitors to https://* in Studio's *Settings > System*, or use your hosting panel's switch. Once a site is on https, Venturi marks its visitor cookies Secure, and browsers don't keep those over plain http. Venturi's switch moves pages and Studio only: forms and payment notices sent to an http address still arrive.
 - Added the certificate after publishing? Sign in to Studio once at the `https://` address, or set the address in *Settings > System*. Venturi publishes your pages again, so their canonical and share links say https. Turn on *Keep this address* there and signing in from an IP address or another name never changes it.
