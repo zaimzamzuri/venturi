@@ -110,7 +110,7 @@ final class Checkout
             json_out(['discount' => 0, 'message' => Lang::t($q['error'], $store)], 422);
         }
         $d = (int) $q['discount'];
-        json_out(['discount' => $d, 'message' => $d > 0 ? '−' . money($d, $store['currency']) : Lang::t('That code isn\'t valid.', $store)], $d > 0 ? 200 : 422);
+        json_out(['discount' => $d, 'kind' => (string) ($q['coupon']['kind'] ?? ''), 'message' => $d > 0 ? '−' . money($d, $store['currency']) : Lang::t('That code isn\'t valid.', $store)], $d > 0 ? 200 : 422);
     }
 
     // ---- Payments coming back ----------------------------------------------------------------------
@@ -303,8 +303,9 @@ final class Checkout
             $bad = is_string($c);
         }
         $discount = $coupon['discount'] ?? (int) $order['discount_minor'];
-        return ['discount' => $discount, 'total' => max(0, (int) $order['subtotal_minor'] + (int) $order['shipping_minor'] - $discount),
-            'coupon' => $coupon, 'error' => null, 'bad_code' => $bad];
+        $tax = Orders::taxFor($order, $store, $coupon);
+        return ['discount' => $discount, 'total' => max(0, (int) $order['subtotal_minor'] + (int) $order['shipping_minor'] - $discount) + $tax['added'],
+            'tax' => $tax['tax'], 'tax_detail' => $tax['detail'], 'coupon' => $coupon, 'error' => null, 'bad_code' => $bad];
     }
 
     /** The ways to pay the order form offers (its own choice of them, else every one that's on). */
@@ -404,7 +405,7 @@ final class Checkout
         }
         $variant = (int) ($_POST['v'] ?? 0);
         $item = ['product_id' => (int) $p['id'], 'step_id' => (int) $step['id'], 'kind' => $step['kind'], 'name' => $p['name'], 'qty' => 1,
-            'unit_minor' => (int) $p['price_minor'], 'total_minor' => (int) $p['price_minor'],
+            'unit_minor' => (int) $p['price_minor'], 'total_minor' => (int) $p['price_minor'], 'tax_bp' => \Venturi\Tax::rate($store, $p),
             'variant_id' => $variant > 0 && Db::value('SELECT id FROM variants WHERE id = ? AND step_id = ?', [$variant, $step['id']]) ? $variant : 0];
 
         $g = Packages::gateway($order['payment_method']);
@@ -416,7 +417,9 @@ final class Checkout
         if (!in_array($order['status'], ['paid', 'fulfilled'], true) || !$g) {
             self::go(self::after($store, $step, 'decline', $order));
         }
-        $payment = Orders::addPayment($order, $g->id(), (int) $p['price_minor'], 'upsell', ['step' => (int) $step['id'], 'how' => 'accept', 'item' => $item]);
+        // What it costs: the price, plus tax when the order's prices don't include it.
+        $owe = (int) $p['price_minor'] + Orders::itemTax($order, $item)['added'];
+        $payment = Orders::addPayment($order, $g->id(), $owe, 'upsell', ['step' => (int) $step['id'], 'how' => 'accept', 'item' => $item]);
         // One click: charge the card saved with the first payment.
         $saved = Db::value("SELECT saved_method FROM payments WHERE order_id = ? AND status = 'paid' AND saved_method IS NOT NULL ORDER BY id LIMIT 1", [$order['id']]);
         if ($saved && $g->can('one_click')) {
@@ -428,7 +431,7 @@ final class Checkout
                 $r = ['status' => 'failed'];
             }
             if (($r['status'] ?? '') === 'paid') {
-                Orders::markPaid((int) $payment['id'], ['amount_minor' => (int) $p['price_minor'], 'currency' => $order['currency'], 'reference' => (string) ($r['reference'] ?? '')]);
+                Orders::markPaid((int) $payment['id'], ['amount_minor' => $owe, 'currency' => $order['currency'], 'reference' => (string) ($r['reference'] ?? '')]);
                 self::go(self::after($store, $step, 'accept', $order));
             }
             if (($r['status'] ?? '') === 'action' && preg_match('#^https://#', (string) ($r['url'] ?? ''))) {
@@ -684,7 +687,7 @@ final class Checkout
         if ($raw !== '' && strlen($raw) < 2000) {
             $j = json_decode((string) base64_decode(strtr($raw, '-_', '+/')), true);
             if (is_array($j)) {
-                $t = array_map(fn($v) => is_scalar($v) ? mb_substr((string) $v, 0, 200) : '', array_intersect_key($j, array_flip(['src', 'med', 'cmp', 'cnt', 'trm', 'ref', 'lp', 't'])));
+                $t = array_map(fn($v) => is_scalar($v) ? mb_substr((string) $v, 0, 200) : '', array_intersect_key($j, array_flip(['src', 'med', 'cmp', 'cid', 'cnt', 'trm', 'ref', 'lp', 't'])));
             }
         }
         foreach (['_vfb' => 'fbc', '_fbp' => 'fbp', '_vtt' => 'ttclid', '_ttp' => 'ttp', '_vgc' => 'gclid', '_vt' => 'visitor', '_vaf' => 'aff'] as $c => $k) {

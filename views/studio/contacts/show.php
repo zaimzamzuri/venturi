@@ -77,7 +77,7 @@ usort($feed, fn($x, $y) => strcmp($y['t'], $x['t']));
     <section class="card">
       <div class="card-head"><h2 class="h3">First came from</h2></div>
       <div class="card-body">
-        <?php $src = array_filter(['Source' => $t['utm_source'] ?? '', 'Medium' => $t['utm_medium'] ?? '', 'Campaign' => $t['utm_campaign'] ?? '', 'Ad' => $t['utm_content'] ?? ''], fn($v) => $v !== ''); ?>
+        <?php $src = array_filter(['Source' => $t['utm_source'] ?? '', 'Medium' => $t['utm_medium'] ?? '', 'Campaign' => $t['utm_campaign'] ?? '', 'Campaign ID' => $t['utm_id'] ?? '', 'Ad' => $t['utm_content'] ?? ''], fn($v) => $v !== ''); ?>
         <?php if (!$src): ?><p class="muted small">No ad or campaign link on their first visit.</p>
         <?php else: ?><dl class="kv"><?php foreach ($src as $k => $v): ?><dt><?= e($k) ?></dt><dd><?= e($v) ?></dd><?php endforeach; ?></dl><?php endif; ?>
       </div>

@@ -1,0 +1,10 @@
+{
+  "id": "couriers",
+  "type": "module",
+  "name": "Couriers",
+  "version": "1.0.0",
+  "group": "Selling",
+  "scope": "store",
+  "description": "Book delivery with EasyParcel or Delyva from the order itself: every courier's price for the parcel, one click to book, the label to print and the tracking number on the order. Buyers follow their parcel on your own tracking page and get an email once it's on its way; cash-on-delivery orders are marked paid when delivered, or returned when they come back.",
+  "author": "Venturi"
+}

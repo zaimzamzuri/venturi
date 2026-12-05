@@ -233,6 +233,8 @@ mark{background:var(--accent-soft);color:inherit;padding:0 .15em;border-radius:.
 .badge.wait{background:rgba(242,162,12,.15);color:#8a5600}
 .instructions,.downloads{margin-top:18px;padding:20px 22px;border-radius:var(--radius);background:var(--soft);display:flex;flex-direction:column;gap:10px}
 .downloads .btn{min-height:48px;font-size:16px}
+.receipt-links{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.receipt-links .btn{min-height:46px;font-size:15px;background:transparent;color:var(--text);border:1.5px solid var(--line);box-shadow:none}
 
 /* preview-only hints */
 .pv-hint,.pv-empty{font-size:14px;color:var(--muted);background:repeating-linear-gradient(45deg,var(--soft) 0 10px,transparent 10px 20px);border:1.5px dashed var(--line);border-radius:12px;padding:16px;text-align:center}

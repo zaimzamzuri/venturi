@@ -38,6 +38,7 @@ $ask = Orders::needsConfirming($order);
     <?php endforeach; ?>
     <?php if ((int) $order['shipping_minor'] > 0): ?><div class="r"><span><?= $t('Delivery') ?></span><span><?= $m((int) $order['shipping_minor']) ?></span></div><?php endif; ?>
     <?php if ((int) $order['discount_minor'] > 0): ?><div class="r"><span><?= $t('Discount') ?></span><span>−<?= $m((int) $order['discount_minor']) ?></span></div><?php endif; ?>
+    <?php if ((int) ($order['tax_minor'] ?? 0) > 0): ?><div class="r"><span><?= e(\Venturi\Tax::label(json_col($order['tax'] ?? null), $store)) ?></span><span><?= $m((int) $order['tax_minor']) ?></span></div><?php endif; ?>
     <div class="r tot"><span><?= $t('Total') ?></span><span><?= $m((int) $order['total_minor']) ?></span></div>
   </div>
 

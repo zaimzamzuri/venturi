@@ -289,6 +289,35 @@ final class Countries
     }
 
     /**
+     * Malaysia's states and federal territories, by their ISO 3166-2:MY number (MY-01 ... MY-16).
+     * LHDN's MyInvois uses the same numbers, couriers the MY-xx codes or the names.
+     */
+    public const MY_STATES = ['01' => 'Johor', '02' => 'Kedah', '03' => 'Kelantan', '04' => 'Melaka', '05' => 'Negeri Sembilan', '06' => 'Pahang', '07' => 'Pulau Pinang',
+        '08' => 'Perak', '09' => 'Perlis', '10' => 'Selangor', '11' => 'Terengganu', '12' => 'Sabah', '13' => 'Sarawak', '14' => 'Kuala Lumpur', '15' => 'Labuan', '16' => 'Putrajaya'];
+
+    /** The number of a Malaysian state as a buyer wrote it ("W.P. Kuala Lumpur", "Penang", "MY-10", "10"), or ''. */
+    public static function myState(string $name): string
+    {
+        $n = strtolower(trim($name));
+        $n = (string) preg_replace('/^my-/', '', $n);
+        if (isset(self::MY_STATES[$n])) {
+            return (string) $n;
+        }
+        $n = trim((string) preg_replace(['/\b(w\.?\s?p\.?|wilayah persekutuan|federal territory( of)?)\b/', '/[^a-z ]+/', '/\s+/'], ['', ' ', ' '], $n));
+        $alias = ['penang' => '07', 'pulau pinang' => '07', 'pinang' => '07', 'malacca' => '04', 'melaka' => '04', 'negri sembilan' => '05', 'n sembilan' => '05',
+            'kl' => '14', 'kuala lumpur' => '14', 'johore' => '01', 'trengganu' => '11'];
+        if (isset($alias[$n])) {
+            return $alias[$n];
+        }
+        foreach (self::MY_STATES as $code => $label) {
+            if (strtolower($label) === $n) {
+                return (string) $code; // PHP keeps '10'...'16' as numbers
+            }
+        }
+        return '';
+    }
+
+    /**
      * A phone number as international digits without the + ("60123456789"), for wa.me links.
      * "+60 12-345 6789" stays as it is; a local "012-345 6789" gets $country's code (leading 0 dropped,
      * except in Italy where it is part of the number). '' when there's no way to tell.

@@ -64,6 +64,14 @@ final class Products
             'weight_g' => trim((string) input('weight')) === '' ? null : max(0, (int) round((float) input('weight'))),
             'active' => input_bool('active') ? 1 : 0, 'updated_at' => now(),
         ];
+        // Tax: the store's rate (NULL), none (0) or its own. Left as it is when the form has no tax field.
+        if (input('tax') !== null) {
+            $own = \Venturi\Tax::parse((string) input('tax_rate'));
+            if (input('tax') === 'own' && $own === null) {
+                $errors['tax_rate'] = 'Give its tax rate as a percent, like 5.';
+            }
+            $row['tax_bp'] = match ((string) input('tax')) { 'none' => 0, 'own' => $own, default => null };
+        }
         $image = (string) input('image');
         if ($image === '' || preg_match('#^\d+/[a-z0-9._-]+$#', $image)) {
             $row['image'] = $image;

@@ -32,6 +32,9 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 - **Every lead and sale reaches your ads, past ad blockers too.** Switch on Meta or TikTok and each lead and sale is also sent from your server, with the same event id as the browser's, so iPhones and ad blockers don't hide it and it counts once. Google Analytics and Google Ads get them from the page, each order counted once.
 - **Win back the buyers who didn't pay.** Someone who filled in the order form but stopped at the payment page gets a friendly email with a button to their saved order, ready to pay, and a discount code if you want one: the link applies it. Buyers who left only a phone number wait in a list with a WhatsApp button, the message typed in.
 - **Fewer parcels that come back.** Cash-on-delivery buyers confirm or cancel their order from a link before you ship. Numbers with parcels sent back before show a warning, and numbers you block, or with too many refusals, are asked to pay another way.
+- **See which ads pay.** Import what each campaign spent, or have Meta and TikTok send it every night, and each campaign shows the sales its ads brought, its ROAS and cost per order, and Paying or Losing against your break-even ROAS. Orders find their campaign by its ID, so renaming a campaign doesn't break the numbers.
+- **Ship without copying addresses.** Switch on Couriers and book EasyParcel or Delyva from the order, at your own account's prices, or tick many orders at once. The order is marked sent with its tracking number, the buyer follows the parcel on a page in your look, and cash on delivery is marked paid when it's delivered.
+- **Tax and invoices done for you.** Charge SST, VAT or GST, and give every paid order a numbered invoice the buyer opens as a page or a PDF. In Malaysia, send e-invoices to LHDN MyInvois, the monthly consolidated one included.
 - **More from every buyer.** An order bump on the order form, one-click upsells and downsells after it, and discount codes. With Stripe, CHIP, Paystack and Flutterwave, a buyer who paid by card says yes to an upsell without typing the card again.
 - **Sell the way your buyers pay.** Stripe, PayPal, CHIP, Bayarcash, Billplz, ToyyibPay, senangPay, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery and bank transfer. Missing one? Add it as a zip that an AI can write from the built-in guide.
 - **Let others sell for you.** Switch on Affiliates and each affiliate gets their own link and a private page with their clicks, sales and money. A commission waits until the order is paid and your return time is over, so refunds and returned parcels earn nothing.
@@ -50,13 +53,13 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 635 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 844 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
 - In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.01**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
-- Venturi is about **2.2 MB** of code (0.75 MB compressed) and 25 database tables (30 with every module on). It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
+- Venturi is about **2.7 MB** of code (0.90 MB compressed) and 25 database tables (36 with every module on). It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
 <details>
 <summary>How we measured</summary>
@@ -102,7 +105,7 @@ WordPress 7.1.5 with WooCommerce 11.3.1 and the default theme, on the same test 
 | Memory per visit | **0.38 MB** | 13 MB |
 | Checkout on a phone, first visit | **4 files, 107 KB** | 74 files, 980 KB |
 | Checkout's main content on a slow phone | **1.2 s** | 10.4 s |
-| Download | **0.75 MB** | 49.5 MB |
+| Download | **0.90 MB** | 49.5 MB |
 
 > [!NOTE]
 > With a page cache, WordPress's product page answers in 0.25 ms, a little faster than Venturi's. A cache can't serve the checkout, which is different for every cart (still 98 ms), and the buyer's phone still downloads the same files (main content at 5.69 s). Lab numbers on one machine with one product.
@@ -135,13 +138,14 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Studio**, where you run it all: flows, pages, products, orders, contacts, payments, modules and settings, light or dark, on a computer or a phone.
 - **6 flow templates** (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up, or start empty) and a visual editor with **18 blocks**.
 - **17 payment methods**: 14 online payment services, cash on delivery, bank transfer and a test method.
-- **10 modules**: unfinished order reminders, affiliates, backups, Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
+- **13 modules**: couriers, invoices, ad spend and ROAS, unfinished order reminders, affiliates, backups, Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
+- **Tax on orders**: one store rate, a rate per product, prices with tax included or added, for SST, VAT or GST.
 - **7 buyer languages**: English, Malay, Indonesian, Spanish, Portuguese, French and German, with every word yours to reword per store.
 - **Your look**: 7 accent colours or your own, 6 page backgrounds or your own light colour, 4 fonts, 4 corner styles, 4 section styles, and dark pages.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **635** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **844** automated checks.
 
 <table>
 <tr>
@@ -186,7 +190,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**357 features in 24 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**394 features in 27 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -404,7 +408,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 <summary><b>Ads tracking and attribution</b> · 16</summary>
 
 - **Ad clicks remembered.** Meta, TikTok and Google ad click ids are kept for 90 days, so a sale is matched to the ad even if the buyer comes back later.
-- **Campaign tags kept.** The first visit's campaign tags, referrer and landing page are kept for 90 days and sent with each order to your apps.
+- **Campaign tags kept.** The campaign tags of the last ad link a buyer clicked (source, campaign, campaign ID and ad), the referrer and the landing page are kept for 90 days and sent with each order to your apps.
 - **See which ad sold.** Each order and contact shows its source, campaign and ad, also in the new-order email and the spreadsheet exports.
 - **Counted once.** Browser and server events share the same event id, so ad platforms count each lead and sale only once.
 - **Meta Pixel.** Page views, offer views, checkout starts, leads and purchases go to Meta from every published page.
@@ -490,7 +494,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 <summary><b>Modules and packages</b> · 24</summary>
 
 - **Extra features when you want them.** Modules stay off until you need them, and a module that's off isn't even loaded, so it never slows a page.
-- **10 modules built in.** Discount codes, unfinished order reminders, affiliates, backups, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included.
+- **13 modules built in.** Couriers, invoices, ad spend and ROAS, discount codes, unfinished order reminders, affiliates, backups, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included.
 - **Discount codes.** Make codes for a percent off, an amount off or free delivery.
 - **Code limits.** Set a minimum order, how many times a code works and the day it ends in your time zone.
 - **Make one up.** Let Venturi invent an easy-to-read code like SAVE20-K7QX.
@@ -512,7 +516,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Download as zip.** Download any module or payment method as a zip to back it up or move it.
 - **Make a payment method with AI.** Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use.
 - **Three-step guide.** The AI page walks you through downloading the blueprint, copying the instructions and uploading the result.
-- **Build your own modules.** A module can add blocks to the editor, background jobs, its own tables, Studio pages and code on your pages, all documented with every hook it can use.
+- **Build your own modules.** A module can add blocks to the editor, background jobs, its own tables, Studio pages with their own place in the menu, cards on the Today page and code on your pages, all documented with every hook it can use.
 
 </details>
 
@@ -551,6 +555,61 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Pictures restored safely.** Only pictures go back into the media folder, and nothing goes outside the backup's folders.
 - **Owner only.** Admins can back up, but only the owner can download or restore.
 - **No add-ons.** mysqldump when the server has it, else the same in plain PHP, with PHP's own zip and encryption.
+
+</details>
+
+<details>
+<summary><b>Couriers</b> · 12</summary>
+
+- **Book couriers from the order.** Turn on Couriers and book EasyParcel or Delyva in Malaysia, at your own account's prices, without leaving Venturi.
+- **Every price, then one click.** See each courier's price for the parcel's weight and box, cheapest first, and book it; change the weight or box for one order when you need to.
+- **Many at once, or by themselves.** Tick several orders and they're booked in the background with the cheapest courier or the one you prefer, or let each order book itself once it's paid.
+- **Cash on delivery handled.** Only couriers that collect cash are offered, the amount to collect goes with the booking, and the order is marked paid once the parcel is delivered.
+- **Risky orders wait.** Cash-on-delivery orders waiting for the buyer's yes, or from a number that had parcels sent back, are never booked by themselves.
+- **Marked sent for you.** A booked order is marked sent with its tracking number, and its timeline says who booked it.
+- **Labels ready to print.** Print each label in A6 for label printers or A4, and with Delyva get several labels in one PDF.
+- **A tracking page in your look.** Buyers get an email and a page with the steps, the latest scans and the courier's link, in your store's language and colours, with no scripts on it.
+- **Tracking on WhatsApp.** Send the buyer a ready message with their tracking link in one click.
+- **Updates that can't be faked.** Tracking updates are checked against your courier account's secret, and an old update never moves a parcel back.
+- **Returns noticed.** A cash-on-delivery parcel that comes back is marked returned, its stock comes back and the number is remembered.
+- **Cancel from Studio.** Ask the courier to cancel a booking, or mark it cancelled after cancelling on their site, and the order can be booked again.
+
+</details>
+
+<details>
+<summary><b>Invoices and tax</b> · 13</summary>
+
+- **Tax on orders.** Charge sales tax, SST, VAT or GST at your store's rate, with prices that include it or the tax added at checkout.
+- **A rate per product.** Give a product its own rate, or none.
+- **Tax worked out fairly.** Discount codes lower the tax, delivery can be taxed too, and receipts show the tax in each order.
+- **An invoice for every paid order.** Turn on Invoices and each store numbers its own, with no gaps and your own prefix, like INV-2026-00042. Two orders paid at the same moment never share a number.
+- **Upsells included.** An order paid online gets its invoice once the buyer is past the upsells, so it lists everything they bought.
+- **Invoices that never change.** Each invoice keeps the seller, buyer, lines and money as they were when it was issued, and a refund is marked on it.
+- **A link and a PDF for buyers.** The thank-you page and the receipt link to the invoice, in the buyer's language, with an A4 PDF made without any add-on.
+- **For your accountant.** Download every invoice of the year as a spreadsheet file.
+- **LHDN MyInvois e-invoices.** In Malaysia, send e-invoices to LHDN MyInvois, trying the sandbox first.
+- **Buyers ask for their own.** A buyer gives their TIN or MyKad number on their invoice page and gets an e-invoice, with LHDN's QR code once it's validated.
+- **The monthly consolidated e-invoice.** Every other sale goes into one consolidated e-invoice, sent for you from the 1st of the next month.
+- **Refunds sent too.** A full refund within 72 hours cancels the e-invoice; later refunds send a refund note.
+- **Signed when you have a certificate.** With a digital certificate, e-invoices are signed as LHDN's version 1.1; without one they go as version 1.0.
+
+</details>
+
+<details>
+<summary><b>Ad spend and ROAS</b> · 12</summary>
+
+- **See which ads pay.** Turn on Ad spend and ROAS and each campaign's spend sits next to the orders its ads brought: sales, ROAS and cost per order.
+- **Import any export.** Bring in a CSV or Excel export from Meta, TikTok or Google, with its columns in any order, under any title lines, and amounts written like 1,234.56 or 1.234,56.
+- **You choose the columns when needed.** When a file uses other column names, pick the day, campaign and spend columns and the header row, then import.
+- **Straight from Meta and TikTok.** Add your Meta ad account or connect TikTok, and each day's spend comes in by itself every night.
+- **Orders find their campaign.** By the campaign's ID first, so a renamed campaign still matches, then by its name; a tag you match by hand is remembered.
+- **Ad tags ready to copy.** Copy the link tags for Meta, TikTok and Google from the report.
+- **Paying or Losing.** Set your break-even ROAS and every campaign shows whether it pays.
+- **Blended ROAS too.** See every sale ÷ ad spend, counting buyers who came back without an ad link.
+- **Day by day.** See spend, sales from ads and every sale for each day, in your store's time zone.
+- **On the Today page.** A card shows the period's spend, ROAS and best campaign.
+- **Download as CSV.** Download the campaigns and the tags with no campaign as a spreadsheet file.
+- **Undo an import.** Remove one platform's spend for the days you choose. The orders stay.
 
 </details>
 
@@ -678,7 +737,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 <summary><b>Quality (tests)</b> · 9</summary>
 
 - **Built-in checks.** One command runs Venturi's own checks and says which pass.
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, and backups with restores and off-site copies.
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings and ad spend, with stand-ins for the courier, MyInvois and ad platform services.
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values.
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder.
 - **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background.
@@ -905,7 +964,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, and backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, in an empty database of its own: 635 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, and ad spend imports and pulls, against stand-ins for those services, in an empty database of its own: 844 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

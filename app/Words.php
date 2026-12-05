@@ -41,6 +41,11 @@ final class Words
         'email.aff.welcome.button' => ['Open my affiliate page', 'Affiliate emails: the button to their page', '', 'affiliates'],
         'email.aff.sale.subject' => ['You made a sale: {commission}', 'Affiliate email about a sale from their link: subject and title', '{name} {commission} {total} {store}', 'affiliates'],
         'email.aff.sale.text' => ['A sale of {total} came from your link. Your commission of {commission} is approved once the order is paid and its return time is over.', 'Affiliate email about a sale from their link: text', '{name} {commission} {total} {store}', 'affiliates'],
+        'email.shipped.subject' => ['Your order #{order} is on its way', 'Tracking email: subject (sent once the parcel is booked, or picked up)', '{name} {order} {store} {courier} {tracking}', 'couriers'],
+        'email.shipped.title' => ['It\'s on its way, {name}', 'Tracking email: title', '{name} {order} {courier}', 'couriers'],
+        'email.shipped.text' => ['Your order #{order} is with {courier}. Your tracking number is {tracking}.', 'Tracking email: text', '{name} {order} {store} {courier} {tracking}', 'couriers'],
+        'email.shipped.button' => ['Track my parcel', 'Tracking email: button', '', 'couriers'],
+        'whatsapp.shipped' => ['Hi {name}, this is {store}. Your order #{order} is on its way with {courier}. Tracking number: {tracking}. Follow it here: {link}', 'WhatsApp message with the tracking, from the Courier card on an order in Studio', '{name} {order} {store} {courier} {tracking} {link}', 'couriers'],
     ];
 
     /** A keyed text for a store, with {placeholders} filled in. */

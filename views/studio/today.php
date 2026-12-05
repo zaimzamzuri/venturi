@@ -112,6 +112,8 @@ $anySales = array_sum(array_column($days, 'sales')) > 0;
   </section>
 </div>
 
+<?= $cards ?? '' /* modules' cards (studio.today), each a <section class="card"> */ ?>
+
 <section class="card" aria-labelledby="orders-h">
   <div class="card-head"><div><h2 id="orders-h">Latest orders</h2></div><a class="btn ghost sm" href="<?= e(studio_url('orders')) ?>">All orders</a></div>
   <?php if (!$orders): ?>

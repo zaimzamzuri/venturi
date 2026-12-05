@@ -1,0 +1,10 @@
+{
+  "id": "adspend",
+  "type": "module",
+  "name": "Ad spend and ROAS",
+  "version": "1.0.0",
+  "group": "Ads and tracking",
+  "scope": "store",
+  "description": "See which ads pay. Bring in what you spent on Facebook, Instagram, TikTok and Google, from a CSV export or straight from Meta and TikTok every day, and Venturi puts each campaign's spend next to the orders it brought: sales, ROAS and cost per order, by campaign and by day.",
+  "author": "Venturi"
+}

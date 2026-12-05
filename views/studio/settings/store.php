@@ -10,6 +10,8 @@ $s = $store['settings'];
 $cur = $store['currency'];
 $sym = Money::symbol($cur);
 $ship = (array) ($s['shipping'] ?? []);
+$tax = \Venturi\Tax::of($store);
+$taxName = (string) ($s['tax']['name'] ?? '') !== '' ? $tax['name'] : ($store['country'] === 'MY' ? 'SST' : 'Tax');
 $foot = (array) ($s['footer'] ?? []);
 $major = fn($minor) => (int) $minor > 0 ? Money::major((int) $minor, $cur) : '';
 ?>
@@ -79,6 +81,26 @@ $major = fn($minor) => (int) $minor > 0 ? Money::major((int) $minor, $cur) : '';
       <div class="field"><label for="st-flat">Delivery fee</label><div class="affix"><span><?= e($sym) ?></span><input class="input num" id="st-flat" name="ship_flat" inputmode="decimal" value="<?= e($major($ship['flat'] ?? 0)) ?>" placeholder="0 (free)"></div></div>
       <div class="field"><label for="st-free">Free delivery from <span class="muted">(optional)</span></label><div class="affix"><span><?= e($sym) ?></span><input class="input num" id="st-free" name="ship_free" inputmode="decimal" value="<?= e($major($ship['free_over'] ?? 0)) ?>" placeholder="<?= e(Money::major(15000, $cur)) ?>"></div>
         <span class="help">Orders at or above this pay no delivery. It also nudges buyers to add more.</span></div>
+    </div>
+  </section>
+
+  <section class="set">
+    <div class="set-t"><h2 class="h3">Tax</h2><p>Sales tax, SST, VAT or GST on orders. Each product uses this rate unless you give it its own (or none) on the product.</p></div>
+    <div class="card card-body stack">
+      <label class="row between toggle-row" for="st-tax"><span><b>Charge tax on orders</b><span class="help">Leave it off if you aren't registered for a sales tax.</span></span>
+        <span class="switch"><input type="checkbox" id="st-tax" name="tax_on" value="1" data-show-when="tax_on"<?= $tax['on'] ? ' checked' : '' ?>><span class="track"></span></span></label>
+      <div class="form-grid" data-when="tax_on">
+        <div class="field"><label for="st-taxn">Name on receipts</label><input class="input" id="st-taxn" name="tax_name" value="<?= e($taxName) ?>" maxlength="30" placeholder="SST, VAT, GST"></div>
+        <div class="field"><label for="st-taxr">Rate</label><div class="affix right"><input class="input num" id="st-taxr" name="tax_rate" inputmode="decimal" value="<?= $tax['rate'] ? e(rtrim(\Venturi\Tax::pct($tax['rate']), '%')) : '' ?>" placeholder="8"><span>%</span></div></div>
+        <div class="field"><label for="st-taxi">Prices</label><select class="select" id="st-taxi" name="tax_included">
+          <option value="1"<?= $tax['included'] ? ' selected' : '' ?>>Include tax: buyers pay the price shown</option>
+          <option value="0"<?= !$tax['included'] ? ' selected' : '' ?>>Don't include it: tax is added at checkout</option></select>
+          <span class="help">Receipts show the tax either way.</span></div>
+        <div class="field"><label for="st-taxno">Your tax number <span class="muted">(optional)</span></label><input class="input" id="st-taxno" name="tax_number" value="<?= e($tax['number']) ?>" maxlength="40" placeholder="W10-1808-32000123">
+          <span class="help">Shown on receipts and invoices.</span></div>
+        <label class="row between toggle-row full" for="st-taxs"><span><b>Tax delivery too</b></span>
+          <span class="switch"><input type="checkbox" id="st-taxs" name="tax_shipping" value="1"<?= $tax['shipping'] ? ' checked' : '' ?>><span class="track"></span></span></label>
+      </div>
     </div>
   </section>
 

@@ -29,9 +29,19 @@ use Venturi\PaymentGateway;
 use Venturi\Publisher;
 use Venturi\Settings;
 use Venturi\Stats;
+use Venturi\Tax;
 use Venturi\Theme;
 use Venturi\TwoStep;
 use Venturi\Words;
+use Pkg\Couriers\Busy as CourierBusy;
+use Pkg\Couriers\Carrier;
+use Pkg\Couriers\Delyva;
+use Pkg\Couriers\EasyParcel;
+use Pkg\Couriers\EasyParcelKey;
+use Pkg\Couriers\Refused;
+use Pkg\Invoices\Busy;
+use Pkg\Invoices\MyInvois;
+use Pkg\Invoices\Pdf;
 
 if (PHP_SAPI !== 'cli') {
     exit("Run this from the command line: php tests/run.php\n");
@@ -193,6 +203,31 @@ T::section('Money', function () {
     T::same('every currency has a symbol, a name and 0, 2 or 3 decimals', $odd, []);
 });
 
+T::section('Tax arithmetic', function () {
+    T::same('rates typed as the owner writes them', [Tax::parse('8'), Tax::parse('6.5%'), Tax::parse('8,25'), Tax::parse(' 10 % ')], [800, 650, 825, 1000]);
+    T::same('... and what is not a rate', [Tax::parse('abc'), Tax::parse('101'), Tax::parse(''), Tax::parse('-5')], [null, null, null, null]);
+    T::same('rates read back', [Tax::pct(800), Tax::pct(650), Tax::pct(825)], ['8%', '6.5%', '8.25%']);
+    $store = fn(array $t) => ['settings' => ['tax' => $t + ['on' => 1, 'name' => 'SST', 'rate' => 800, 'included' => '0', 'shipping' => 0]], 'locale' => 'en'];
+    $added = $store([]);
+    $r = Tax::work($added, [['total_minor' => 4990, 'tax_bp' => 800]], 0, 800, 0);
+    T::same('added at checkout: 8% of RM 49.90, delivery not taxed', [$r['tax'], $r['added']], [399, 399]);
+    $r = Tax::work($store(['included' => '1']), [['total_minor' => 4990, 'tax_bp' => 800]], 0, 0, 0);
+    T::same('included in the price: the tax part of RM 49.90', [$r['tax'], $r['added']], [370, 0]);
+    $r = Tax::work($added, [['total_minor' => 4990, 'tax_bp' => 800], ['total_minor' => 500, 'tax_bp' => 0]], 499, 0, 0);
+    T::same('a discount is spread over the items by price, the last cent to the biggest', $r['detail']['lines'], [['rate' => 800, 'base' => 4536, 'tax' => 363]]);
+    $r = Tax::work($store(['shipping' => 1]), [['total_minor' => 4990, 'tax_bp' => 800]], 0, 800, 0);
+    T::same('delivery taxed at the store rate when asked', [$r['tax'], $r['detail']['lines'][0]['base']], [463, 5790]);
+    $r = Tax::work($store(['shipping' => 1]), [['total_minor' => 4990, 'tax_bp' => 800]], 0, 800, 800);
+    T::same('... and free delivery takes it off again', $r['tax'], 399);
+    $r = Tax::work($added, [['total_minor' => 4990, 'tax_bp' => 800], ['total_minor' => 2000, 'tax_bp' => 500]], 0, 0, 0);
+    T::same('two rates, one line each', array_map(fn($l) => [$l['rate'], $l['tax']], $r['detail']['lines']), [[500, 100], [800, 399]]);
+    T::same('the label names one rate, or just the tax for several', [Tax::label(Tax::work($added, [['total_minor' => 100, 'tax_bp' => 800]], 0, 0, 0)['detail'], []), Tax::label($r['detail'], [])], ['SST 8%', 'SST']);
+    T::same('... and says "includes" when prices include it, in the store\'s language', Tax::label(['name' => 'SST', 'included' => true, 'lines' => [['rate' => 800, 'base' => 1, 'tax' => 1]]], 'ms'), 'Termasuk SST 8%');
+    T::same('no tax when it is off', Tax::work(['settings' => []], [['total_minor' => 4990, 'tax_bp' => 800]], 0, 0, 0), ['tax' => 0, 'added' => 0, 'detail' => null]);
+    T::same('an upsell joins the order\'s lines', Tax::merge(['name' => 'SST', 'lines' => [['rate' => 800, 'base' => 4990, 'tax' => 399]]], ['lines' => [['rate' => 800, 'base' => 2500, 'tax' => 200]]])['lines'],
+        [['rate' => 800, 'base' => 7490, 'tax' => 599]]);
+});
+
 T::section('Phone numbers (WhatsApp, ad matching)', function () {
     T::same('a local Malaysian number', Countries::intl('012-345 6789', 'MY'), '60123456789');
     T::same('a local Indonesian number', Countries::intl('0812-3456-7890', 'ID'), '6281234567890');
@@ -211,6 +246,7 @@ T::section('Campaign tags', function () {
     T::same('short tags also read under their usual names', [$t['utm_source'] ?? '', $t['utm_campaign'] ?? '', $t['utm_medium'] ?? null], ['facebook', 'raya', null]);
     T::same('ad click ids stay', $t['fbc'] ?? '', 'fb.1.2.abc');
     T::same('a usual name already there wins', \Venturi\Orders::sourceNames(['src' => 'a', 'utm_source' => 'b'])['utm_source'], 'b');
+    T::same('the campaign ID (utm_id) too', \Venturi\Orders::sourceNames(['cid' => '120200000001'])['utm_id'] ?? '', '120200000001');
 });
 
 T::section('Markdown (package READMEs)', function () {
@@ -747,6 +783,56 @@ if ($testDb === '') {
         T::same('... or back', [Orders::markSent($reload($o, 'orders'), false), $reload($o, 'orders')['status']], [null, 'paid']);
     });
 
+    T::section('Tax on orders', function () use (&$W, $reload) {
+        $store = $W['store'];
+        $settings = $store['settings'];
+        $taxed = function (array $t) use (&$W, $settings) {
+            Db::update('stores', ['settings' => json_encode(['tax' => $t + ['on' => 1, 'name' => 'SST', 'rate' => 800, 'included' => '0', 'shipping' => 0]] + $settings)], 'id = ?', [$W['store']['id']]);
+            return Publisher::loadStore((int) $W['store']['id']);
+        };
+        $store = $taxed([]);
+        Db::run('UPDATE products SET tax_bp = 0 WHERE id = ?', [$W['wrap']]);
+        Db::update('steps', ['settings' => json_encode(['bump' => $W['wrap']] + Checkout::settings($W['co']))], 'id = ?', [$W['co']['id']]);
+        $co = Db::one('SELECT * FROM steps WHERE id = ?', [$W['co']['id']]);
+        $q = Checkout::quote($co, $store, ['product' => $W['serum'], 'bump' => '1', 'coupon' => 'SAVE10']);
+        // RM 49.90 serum (8%) + RM 5.00 wrap (no tax), 10% off (RM 5.49) spread by price, RM 8 delivery.
+        T::same('the order form adds 8% on the serum, after its share of the discount', [$q['subtotal'], $q['discount'], $q['tax'], $q['total']], [5490, 549, 359, 5490 + 800 - 549 + 359]);
+        T::same('... each item keeps its rate', array_column($q['items'], 'tax_bp'), [800, 0]);
+        $buyer = ['name' => 'Tan Tax', 'email' => 'tan@example.com', 'phone' => '019-111 2222', 'address' => ['line1' => '2 Jalan Cukai', 'city' => 'Ipoh', 'postcode' => '30000', 'country' => 'MY']];
+        $o = Orders::create($store, $co, $q, $buyer, 'cod', true, [])['order'];
+        T::same('the order keeps its tax and how it was worked out', [(int) $o['tax_minor'], json_col($o['tax'])['lines'] ?? null, (int) $o['total_minor']],
+            [359, [['rate' => 800, 'base' => 4491, 'tax' => 359]], 6100]);
+        T::same('... and the rate of each line', array_map('intval', array_column(Db::all('SELECT tax_bp FROM order_items WHERE order_id = ? ORDER BY id', [$o['id']]), 'tax_bp')), [800, 0]);
+        Orders::addItem($o, ['product_id' => $W['set'], 'kind' => 'upsell', 'name' => 'Glow Set', 'qty' => 1, 'unit_minor' => 2500, 'total_minor' => 2500, 'tax_bp' => 800]);
+        $o = $reload($o, 'orders');
+        T::same('an upsell on a cash-on-delivery order adds its tax to what is owed', [(int) $o['tax_minor'], (int) $o['total_minor'], json_col($o['tax'])['lines'][0]['base'] ?? 0], [559, 8800, 6991]);
+        $html = Checkout::receipt(['order' => Orders::view($o), 'store' => $store]);
+        T::ok('the thank-you page shows the tax row', str_contains($html, 'SST 8%') && str_contains($html, 'RM 5.59'));
+        T::same('the API gives the tax', [Orders::export($o)['tax'] ?? null, Orders::export($o)['items'][0]['tax_rate'] ?? null], [559, 800]);
+
+        // A one-click upsell on a card order: the charge is the price plus its tax.
+        $r = Orders::create($store, $co, Checkout::quote($co, $store, ['product' => $W['serum']]), $buyer + ['email' => 'tan2@example.com'], 'test-pay', false, []);
+        T::same('an unpaid order\'s tax follows a new code when it is finished', Orders::taxFor($r['order'], $store, Checkout::coupon($store, 'SAVE10', 4990))['tax'], 359);
+        T::same('... the item tax for an upsell', Orders::itemTax($r['order'], ['total_minor' => 2500, 'tax_bp' => 800])['added'], 200);
+
+        $store = $taxed(['included' => '1']);
+        $q = Checkout::quote($co, $store, ['product' => $W['serum']]);
+        T::same('prices that include tax: the total stays the price, the tax is part of it', [$q['total'], $q['tax']], [4990 + 800, 370]);
+        $o = Orders::create($store, $co, $q, $buyer + ['email' => 'tan3@example.com'], 'cod', true, [])['order'];
+        T::ok('... and the receipt says so in the store\'s language', str_contains(Checkout::receipt(['order' => Orders::view($o), 'store' => $store]), 'Termasuk SST 8%'));
+        Orders::addItem($o, ['product_id' => $W['set'], 'kind' => 'upsell', 'name' => 'Glow Set', 'qty' => 1, 'unit_minor' => 2500, 'total_minor' => 2500, 'tax_bp' => 800]);
+        T::same('... an upsell then costs its price, its tax inside it', [(int) $reload($o, 'orders')['total_minor'], (int) $reload($o, 'orders')['tax_minor']], [5790 + 2500, 370 + 185]);
+
+        $form = Checkout::form([], ['step' => $co, 'store' => $store, 'products' => [$W['serum'] => Db::one('SELECT * FROM products WHERE id = ?', [$W['serum']]), $W['wrap'] => Db::one('SELECT * FROM products WHERE id = ?', [$W['wrap']])], 'gateways' => []]);
+        T::ok('the order form carries the rates for its live total', str_contains($form, 'data-tax-rate="800"') && str_contains($form, 'data-tax="800"') && str_contains($form, 'data-tax="0"') && str_contains($form, 'data-row="tax"'));
+
+        Db::update('stores', ['settings' => json_encode($settings)], 'id = ?', [$W['store']['id']]);
+        Db::update('steps', ['settings' => json_encode(['bump' => null] + Checkout::settings($co))], 'id = ?', [$co['id']]);
+        $W['co'] = Db::one('SELECT * FROM steps WHERE id = ?', [$co['id']]);
+        Db::run('UPDATE products SET tax_bp = NULL WHERE id = ?', [$W['wrap']]);
+        $W['store'] = Publisher::loadStore((int) $W['store']['id']);
+    });
+
     T::section('Background jobs', function () {
         Db::run('DELETE FROM jobs');
         $ran = [];
@@ -1134,6 +1220,756 @@ PHP);
         T::ok('turned off, the page server stops counting links', !is_file(STORAGE . '/cache/affiliates.php'));
         Packages::setEnabled('affiliates', false);
         Packages::forget();
+    });
+
+    T::section('Invoices', function () use (&$W, $reload) {
+        $store = $W['store'];
+        $sid = (int) $store['id'];
+        $base = ['seller' => 'Kedai Ujian Sdn. Bhd.', 'reg' => '202401012345', 'address' => "12 Jalan Contoh\n50450 Kuala Lumpur", 'prefix' => 'INV-{YYYY}-', 'digits' => '4',
+            'notes' => 'Terima kasih.', 'link' => '1'];
+        $use = function (array $settings) use ($sid) {
+            Packages::saveSettings('invoices', ['_stores' => [$sid => $settings]]);
+            Packages::forget();
+            $m = Packages::module('invoices');
+            return [$m, fn(string $fn, ...$a) => (fn() => $this->$fn(...$a))->call($m)];
+        };
+        Packages::setEnabled('invoices', true);
+        Venturi\Migrator::up();
+        [$m, $call] = $use($base);
+        // The receipt asks the module for its link (boot() would tie the hooks to this first instance).
+        Hooks::on('receipt.links', function (array $links, ...$a) use (&$call) {
+            return $call('receiptLink', $links, ...$a);
+        });
+        $buyer = ['name' => 'Siti Pembeli', 'email' => 'siti@example.com', 'phone' => '012-555 0101',
+            'address' => ['line1' => '7 Jalan Pembeli', 'line2' => '', 'city' => 'Shah Alam', 'state' => 'Selangor', 'postcode' => '40000', 'country' => 'MY']];
+        $n = 0;
+        $order = function (array $input = [], ?array $s = null) use (&$W, &$store, $buyer, &$n) {
+            $n++;
+            return Orders::create($s ?? $store, $W['co'], Checkout::quote($W['co'], $s ?? $store, $input), ['email' => "inv$n@example.com"] + $buyer, 'cod', true, [])['order'];
+        };
+        $paid = function (array $o) use ($reload) {
+            Orders::markPaidByHand($reload($o, 'orders'));
+            return $reload($o, 'orders');
+        };
+        $year = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur')))->format('Y');
+
+        $o1 = $order();
+        T::same('no invoice while a cash-on-delivery order waits for its money', $m->issueFor((int) $o1['id']), null);
+        $o1 = $paid($o1);
+        $i1 = $m->issueFor((int) $o1['id']);
+        T::same('paid: its invoice, numbered from the prefix in the store\'s year', $i1['number'] ?? null, "INV-$year-0001");
+        T::same('... once, however often it is asked for', [$m->issueFor((int) $o1['id'])['id'], (int) Db::value('SELECT COUNT(*) FROM invoices WHERE order_id = ?', [$o1['id']])], [$i1['id'], 1]);
+        $i2 = $m->issueFor((int) $paid($order())['id']);
+        T::same('the next one has the next number, no gaps', $i2['number'], "INV-$year-0002");
+        [$m, $call] = $use(['next' => '40'] + $base);
+        T::same('a higher "next number" carries on from invoices made elsewhere', [$m->issueFor((int) $paid($order())['id'])['number'], $m->issueFor((int) $paid($order())['id'])['number']],
+            ["INV-$year-0040", "INV-$year-0041"]);
+        T::same('free orders (no code) get none', $m->number(7, $store), "INV-$year-0007");
+        $d = json_col($i1['data']);
+        T::same('the invoice keeps the seller, the buyer and the money as they were', [$d['seller']['name'], $d['seller']['address'], $d['buyer']['name'], $d['buyer']['state'], $d['money']['total']],
+            ['Kedai Ujian Sdn. Bhd.', ['12 Jalan Contoh', '50450 Kuala Lumpur'], 'Siti Pembeli', 'Selangor', (int) $o1['total_minor']]);
+        Db::update('stores', ['name' => 'Renamed'], 'id = ?', [$sid]);
+        T::same('... so changing the store later changes no invoice', $m->document($reload($i1, 'invoices'), Publisher::loadStore($sid))['seller_name'], 'Kedai Ujian Sdn. Bhd.');
+        Db::update('stores', ['name' => $store['name']], 'id = ?', [$sid]);
+        $doc = $m->document($i1, $store);
+        T::same('in the store\'s language', [$doc['words']['Invoice'], $doc['words']['Bill to'], $doc['status']], ['Invois', 'Dibilkan kepada', Lang::t('Paid', 'ms')]);
+        T::ok('the PDF is a PDF', str_starts_with(Pdf::render($m->document($i1, $store, true)), '%PDF-'));
+        $links = Checkout::links(Orders::view($o1), $store);
+        T::ok('the receipt links to it (thank-you page and email)', ($links[0]['label'] ?? '') === 'Invois' && str_contains($links[0]['url'] ?? '', '/_v/invoice/' . $o1['token']));
+        T::same('... not before the order is paid', Checkout::links(Orders::view($order()), $store), []);
+        T::ok('... and the email carries it', str_contains(render('emails/receipt', ['o' => Orders::view($o1), 'store' => $store]), '/_v/invoice/' . $o1['token']));
+        $call('refunded', (int) $o1['id'], 'refunded', 1000);
+        T::same('a part refund marks it, keeping its number', [$reload($i1, 'invoices')['status'], (int) $reload($i1, 'invoices')['refunded_minor']], ['paid', 1000]);
+        $call('refunded', (int) $i2['order_id'], 'cancelled', 0);
+        T::same('a cancelled order after payment marks it cancelled', [$reload($i2, 'invoices')['status'], $reload($i2, 'invoices')['number']], ['cancelled', $i2['number']]);
+
+        // LHDN MyInvois, against a stand-in that checks every document as LHDN describes.
+        $port = 18100 + random_int(0, 800);
+        $proc = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, ROOT . '/tests/fake-myinvois.php'], [0 => ['pipe', 'r'], 1 => ['file', STORAGE . '/fake-mi.log', 'a'], 2 => ['file', STORAGE . '/fake-mi.log', 'a']],
+            $pipes, null, ['FAKE_MI_DIR' => STORAGE . '/fake-mi'] + getenv());
+        for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port, $en, $es, 0.2); $i++) {
+            usleep(100000);
+        }
+        $fake = function (string $path, ?array $body = null) use ($port) {
+            $ctx = stream_context_create(['http' => ['method' => $body === null ? 'GET' : 'POST', 'header' => 'Content-Type: application/json', 'content' => $body === null ? '' : json_encode($body), 'ignore_errors' => true]]);
+            return json_decode((string) @file_get_contents('http://127.0.0.1:' . $port . $path, false, $ctx), true);
+        };
+        try {
+            MyInvois::$hosts = ['api' => 'http://127.0.0.1:' . $port];
+            $fake('/_control', ['client_id' => 'cid-test', 'client_secret' => 'sec/ret+1', 'tin' => 'C1234567890', 'id_type' => 'BRN', 'id_value' => '202401012345']);
+            $mi = $base + ['einvoice' => 'sandbox', 'einvoice_client_id' => 'cid-test', 'einvoice_client_secret' => 'sec/ret+1', 'einvoice_tin' => 'C1234567890', 'einvoice_id_type' => 'BRN',
+                'einvoice_id_no' => '202401012345', 'einvoice_line1' => '12 Jalan Contoh', 'einvoice_postcode' => '50450', 'einvoice_city' => 'Kuala Lumpur', 'einvoice_state' => '14',
+                'einvoice_phone' => '03-2222 3333', 'einvoice_batch' => '1'];
+            [$m, $call] = $use($mi);
+            T::same('MyInvois: Test the connection signs in and finds the store\'s TIN', $m->einvoice($store)->test(), null);
+            T::ok('... a wrong secret is told plainly', str_contains((string) $use(['einvoice_client_secret' => 'nope'] + $mi)[0]->einvoice($store)->test(), "didn't accept the client ID and secret"));
+            T::ok('... and a TIN that isn\'t yours', str_contains((string) $use(['einvoice_id_no' => '199901000001'] + $mi)[0]->einvoice($store)->test(), "doesn't know TIN C1234567890"));
+            T::same('... what is missing is said before anything is sent', $use(['einvoice_postcode' => ''] + $mi)[0]->einvoice($store)->problem(), 'Add your business address: the street, the 5-digit postcode and the city.');
+            [$m, $call] = $use($mi);
+            $logins = (int) $fake('/_control')['logins'];
+
+            // Tax added on top, delivery taxed, a discount code, an order bump without tax.
+            Db::update('stores', ['settings' => json_encode(['tax' => ['on' => 1, 'name' => 'SST', 'rate' => 800, 'included' => '0', 'shipping' => 1, 'number' => 'W10-1808-32000001']] + $store['settings'])], 'id = ?', [$sid]);
+            $store = Publisher::loadStore($sid);
+            Db::run('UPDATE products SET tax_bp = 0 WHERE id = ?', [$W['wrap']]);
+            Db::update('steps', ['settings' => json_encode(['bump' => $W['wrap']] + Checkout::settings($W['co']))], 'id = ?', [$W['co']['id']]);
+            $W['co'] = Db::one('SELECT * FROM steps WHERE id = ?', [$W['co']['id']]);
+            $oa = $paid($order(['product' => $W['serum'], 'bump' => '1', 'coupon' => 'SAVE10']));
+            $ia = $m->issueFor((int) $oa['id']);
+            T::same('with MyInvois on, a new invoice waits for the month\'s consolidated e-invoice', $ia['einvoice'], 'waiting');
+            $ask = function (array $inv, array $who) {
+                $d = json_col($inv['data']);
+                $d['buyer'] = $who + $d['buyer'];
+                Db::update('invoices', ['data' => $d, 'einvoice' => 'queued'], 'id = ?', [$inv['id']]);
+            };
+            $ask($ia, ['name' => 'Syarikat Pembeli Sdn. Bhd.', 'tin' => 'C9876543210', 'id_type' => 'BRN', 'id_no' => '201901234567', 'line1' => '9 Jalan Niaga', 'city' => 'Shah Alam', 'postcode' => '40000', 'state' => '10']);
+            $m->sendOne((int) $ia['id']);
+            $ia = $reload($ia, 'invoices');
+            $got = $fake('/_control');
+            T::same('a buyer who gives their tax details gets their own e-invoice: every sum checks out', [$ia['einvoice'], $got['problems'][$ia['number']] ?? 'not sent'], ['submitted', []]);
+            $sent = array_values(array_filter($got['docs'], fn($x) => $x['code'] === $ia['number']))[0]['doc']['Invoice'][0] ?? [];
+            T::same('... the money matches the order: delivery a line of its own, tax by rate, the total paid', [
+                array_column(array_column(array_column($sent['InvoiceLine'] ?? [], 'Item'), 0), 'Description'),
+                $sent['TaxTotal'][0]['TaxAmount'][0]['_'] ?? null, $sent['LegalMonetaryTotal'][0]['PayableAmount'][0]['_'] ?? null,
+                $sent['AccountingSupplierParty'][0]['Party'][0]['PartyIdentification'][2]['ID'][0]['_'] ?? null, $sent['InvoiceTypeCode'][0]['listVersionID'] ?? null,
+            ], [[[['_' => 'Glow Serum']], [['_' => 'Gift wrap']], [['_' => 'Delivery']]], (int) $oa['tax_minor'] / 100, (int) $oa['total_minor'] / 100, 'W10-1808-32000001', '1.0']);
+            $m->checkOne((int) $ia['id']);
+            $ia = $reload($ia, 'invoices');
+            $doc = $m->document($ia, $store);
+            T::ok('validated: its QR code and e-invoice code go on the invoice', $ia['einvoice'] === 'valid' && $ia['einvoice_long'] !== '' && $doc['qr'] !== null
+                && str_starts_with($doc['qr_link'], 'https://preprod.myinvois.hasil.gov.my/' . $ia['einvoice_uuid'] . '/share/') && str_contains(implode(' ', $doc['qr_lines']), $ia['einvoice_uuid']));
+            T::same('the sign-in is kept for its hour (no new one for each call)', (int) $fake('/_control')['logins'], $logins);
+
+            // Prices that include the tax, and a quantity whose price can't be split evenly once the tax is out.
+            Db::update('stores', ['settings' => json_encode(['tax' => ['on' => 1, 'name' => 'SST', 'rate' => 800, 'included' => '1', 'shipping' => 0]] + json_col(Db::value('SELECT settings FROM stores WHERE id = ?', [$sid])))], 'id = ?', [$sid]);
+            $store = Publisher::loadStore($sid);
+            $ob = $order(['product' => $W['serum']]);
+            Orders::addItem($ob, ['product_id' => $W['set'], 'kind' => 'upsell', 'name' => 'Glow Set', 'qty' => 3, 'unit_minor' => 1999, 'total_minor' => 5997, 'tax_bp' => 800]);
+            $ib = $m->issueFor((int) $paid($ob)['id']);
+            $ask($ib, ['name' => 'Ahmad bin Ali', 'tin' => '', 'id_type' => 'NRIC', 'id_no' => '900101145678', 'line1' => '3 Jalan Kampung', 'city' => 'Ipoh', 'postcode' => '30000', 'state' => 'Perak']);
+            $m->sendOne((int) $ib['id']);
+            $got = $fake('/_control');
+            $sent = array_values(array_filter($got['docs'], fn($x) => $x['code'] === $ib['number']))[0]['doc']['Invoice'][0] ?? [];
+            T::same('prices that include tax: the amounts go without it, and still add up to what was paid', [$got['problems'][$ib['number']] ?? 'not sent',
+                $sent['LegalMonetaryTotal'][0]['PayableAmount'][0]['_'] ?? null], [[], (int) $reload($ob, 'orders')['total_minor'] / 100]);
+            T::same('... a buyer with only a MyKad: LHDN\'s general TIN with their MyKad number', array_map(fn($x) => $x['ID'][0]['_'], $sent['AccountingCustomerParty'][0]['Party'][0]['PartyIdentification'] ?? []),
+                ['EI00000000010', '900101145678', 'NA', 'NA']);
+
+            // Refused, found invalid, busy.
+            $ic = $m->issueFor((int) $paid($order())['id']);
+            $ask($ic, ['tin' => 'IG12345678901', 'id_type' => 'NRIC', 'id_no' => '850505105555']);
+            $fake('/_control/set', ['reject' => [$ic['number']]]);
+            $m->sendOne((int) $ic['id']);
+            T::ok('refused at once: marked not accepted, with LHDN\'s reason', $reload($ic, 'invoices')['einvoice'] === 'invalid' && str_contains((string) $reload($ic, 'invoices')['einvoice_error'], 'refused on purpose'),
+                (string) json_encode([$ic['number'] ?? null, $reload($ic, 'invoices')['einvoice'] ?? null, $reload($ic, 'invoices')['einvoice_error'] ?? null]));
+            $fake('/_control/set', ['reject' => [], 'invalid' => [$ic['number']]]);
+            $m->sendOne((int) $ic['id']);
+            $m->checkOne((int) $ic['id']);
+            T::ok('found invalid afterwards: the reason from its validation steps', $reload($ic, 'invoices')['einvoice'] === 'invalid' && str_contains((string) $reload($ic, 'invoices')['einvoice_error'], 'ERR209'));
+            Db::update('invoices', ['einvoice' => 'queued'], 'id = ?', [$ic['id']]);
+            $fake('/_control/set', ['invalid' => [], 'busy' => 1]);
+            try {
+                $m->sendOne((int) $ic['id']);
+                $busy = false;
+            } catch (Busy) {
+                $busy = true;
+            }
+            T::ok('MyInvois busy: the job tries again later, nothing marked', $busy && $reload($ic, 'invoices')['einvoice'] === 'queued');
+
+            // Refunds: cancelled within 72 hours, a refund note after.
+            Db::update('invoices', ['refunded_minor' => (int) $ia['total_minor'], 'status' => 'refunded'], 'id = ?', [$ia['id']]);
+            $m->refundOne((int) $ia['id']);
+            T::same('refunded in full within 72 hours: cancelled at MyInvois', $reload($ia, 'invoices')['einvoice'], 'cancelled');
+            $m->checkOne((int) $ib['id']);
+            Db::update('invoices', ['refunded_minor' => 1000], 'id = ?', [$ib['id']]);
+            $m->refundOne((int) $ib['id']);
+            $got = $fake('/_control');
+            $note = array_values(array_filter($got['docs'], fn($x) => $x['code'] === $ib['number'] . '-R'))[0] ?? [];
+            T::same('a part refund: a refund note pointing at the e-invoice, its sums right', [$note['type'] ?? null, $got['problems'][$ib['number'] . '-R'] ?? 'not sent',
+                $note['doc']['Invoice'][0]['LegalMonetaryTotal'][0]['PayableAmount'][0]['_'] ?? null, $note['doc']['Invoice'][0]['BillingReference'][0]['InvoiceDocumentReference'][0]['UUID'][0]['_'] ?? null,
+                (bool) $reload($ib, 'invoices')['refund_uuid']], ['04', [], 10, $ib['einvoice_uuid'] ?: $reload($ib, 'invoices')['einvoice_uuid'], true]);
+
+            // The month's consolidated e-invoice.
+            $id1 = $m->issueFor((int) $paid($order(['product' => $W['serum']]))['id']);
+            $id2 = $m->issueFor((int) $paid($order(['product' => $W['guide']]))['id']);
+            $month = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur')))->format('Y-m');
+            $m->sendBatch($sid, $month);
+            $b = Db::one('SELECT * FROM invoice_batches WHERE store_id = ? ORDER BY id DESC', [$sid]);
+            $got = $fake('/_control');
+            $code = 'CON-' . str_replace('-', '', $month) . '-1';
+            $con = array_values(array_filter($got['docs'], fn($x) => $x['code'] === $code))[0]['doc']['Invoice'][0] ?? [];
+            T::same('the consolidated e-invoice: every sale without one of its own, one line each, to General Public', [$b['status'] ?? null, $got['problems'][$code] ?? 'not sent',
+                (int) $b['invoices'], $con['AccountingCustomerParty'][0]['Party'][0]['PartyLegalEntity'][0]['RegistrationName'][0]['_'] ?? null,
+                array_unique(array_map(fn($l) => $l['Item'][0]['CommodityClassification'][0]['ItemClassificationCode'][0]['_'], $con['InvoiceLine'] ?? []))],
+                ['submitted', [], 2, 'General Public', ['004']]);
+            T::same('... its invoices are in it, and no longer offered on their own', [$reload($id1, 'invoices')['einvoice'], (int) $reload($id2, 'invoices')['batch_id']], ['batch', (int) $b['id']]);
+            $call('checkBatches', $sid);
+            T::ok('... once validated, each of its invoices shows its QR code', Db::value('SELECT status FROM invoice_batches WHERE id = ?', [$b['id']]) === 'valid'
+                && $m->document($reload($id1, 'invoices'), $store)['qr'] !== null);
+            $m->sendBatch($sid, $month);
+            T::same('... sent once (nothing left the second time)', (int) Db::value('SELECT COUNT(*) FROM invoice_batches WHERE store_id = ?', [$sid]), 1);
+
+            // Signed (version 1.1), with a certificate as PEM, and as a .p12 with its password.
+            $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+            $csr = openssl_csr_new(['countryName' => 'MY', 'organizationName' => 'Kedai Ujian Sdn. Bhd.', 'commonName' => 'Kedai Ujian Sdn. Bhd.', 'serialNumber' => '202401012345'], $key, ['digest_alg' => 'sha256']);
+            $x509 = openssl_csr_sign($csr, null, $key, 30, ['digest_alg' => 'sha256'], random_int(1 << 40, PHP_INT_MAX));
+            openssl_x509_export($x509, $certPem);
+            openssl_pkey_export($key, $keyPem);
+            openssl_pkcs12_export($x509, $p12, $key, 'p12-pass');
+            T::same('a certificate and its key, pasted as PEM, are ready to sign', $use(['einvoice_cert' => $certPem . "\n" . $keyPem] + $mi)[0]->einvoice($store)->problem(), null);
+            T::same('... or a .p12 in base64 with its password', $use(['einvoice_cert' => chunk_split(base64_encode($p12)), 'einvoice_pass' => 'p12-pass'] + $mi)[0]->einvoice($store)->problem(), null);
+            T::ok('... a wrong password is told plainly', str_contains((string) $use(['einvoice_cert' => base64_encode($p12), 'einvoice_pass' => 'wrong'] + $mi)[0]->einvoice($store)->problem(), "couldn't be opened"));
+            $other = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+            openssl_pkey_export($other, $otherPem);
+            T::same('... and a key that isn\'t the certificate\'s', $use(['einvoice_cert' => $certPem . $otherPem] + $mi)[0]->einvoice($store)->problem(), 'That private key doesn\'t belong to that certificate.');
+            [$m, $call] = $use(['einvoice_cert' => $certPem . "\n" . $keyPem] + $mi);
+            $is = $m->issueFor((int) $paid($order(['product' => $W['serum']]))['id']);
+            $ask($is, ['tin' => 'C5555555550', 'id_type' => 'BRN', 'id_no' => '202001000001', 'line1' => '1 Jalan Sain', 'city' => 'Kuala Lumpur', 'postcode' => '50000', 'state' => '14']);
+            $m->sendOne((int) $is['id']);
+            $got = $fake('/_control');
+            $signed = array_values(array_filter($got['docs'], fn($x) => $x['code'] === $is['number']))[0] ?? [];
+            T::same('signed e-invoices (version 1.1): the stand-in verifies the signature and every digest', [$signed['version'] ?? null, $got['problems'][$is['number']] ?? 'not sent'], ['1.1', []]);
+        } finally {
+            MyInvois::$hosts = [];
+            proc_terminate($proc);
+            Db::update('stores', ['settings' => json_encode($W['store']['settings'])], 'id = ?', [$sid]);
+            Db::update('steps', ['settings' => json_encode(['bump' => null] + Checkout::settings($W['co']))], 'id = ?', [$W['co']['id']]);
+            $W['co'] = Db::one('SELECT * FROM steps WHERE id = ?', [$W['co']['id']]);
+            Db::run('UPDATE products SET tax_bp = NULL WHERE id = ?', [$W['wrap']]);
+            $W['store'] = Publisher::loadStore($sid);
+            Packages::setEnabled('invoices', false);
+            Packages::forget();
+        }
+    });
+
+    T::section('Couriers', function () use (&$W, $reload) {
+        $store = $W['store'];
+        $sid = (int) $store['id'];
+        $was = Db::one('SELECT stock, weight_g FROM products WHERE id = ?', [$W['serum']]);
+        Db::update('products', ['stock' => null, 'weight_g' => 1200], 'id = ?', [$W['serum']]);
+        Packages::setEnabled('couriers', true);
+        Venturi\Migrator::up();
+        $call = null;
+        $use = function (array $settings) use ($sid, &$call) {
+            Packages::saveSettings('couriers', ['_stores' => [$sid => $settings]]);
+            Packages::forget();
+            $m = Packages::module('couriers');
+            $call = fn(string $fn, ...$a) => (fn() => $this->$fn(...$a))->call($m);
+            return $m;
+        };
+        Hooks::on('receipt.links', function (array $links, ...$a) use (&$call) {
+            return $call ? $call('receiptLink', $links, ...$a) : $links;
+        });
+        $sent = [];
+        Hooks::on('order.sent', function (array $o, string $tracking = '') use (&$sent) {
+            $sent[] = [(int) $o['number'], $tracking];
+        });
+        $buyer = ['name' => 'Aminah Pembeli', 'phone' => '012-345 6789',
+            'address' => ['line1' => '8 Jalan Mawar', 'line2' => 'Taman Bunga', 'city' => 'Petaling Jaya', 'state' => 'Selangor', 'postcode' => '47301', 'country' => 'MY']];
+        $n = 0;
+        $order = function (bool $paid = false, array $b = []) use (&$W, $store, $buyer, &$n, $reload) {
+            $n++;
+            $o = Orders::create($store, $W['co'], Checkout::quote($W['co'], $store, []), ['email' => "cr$n@example.com"] + $b + $buyer, 'cod', true, [])['order'];
+            if ($paid) {
+                Orders::markPaidByHand($reload($o, 'orders'));
+            }
+            return Orders::find((int) $o['id']);
+        };
+        $from = ['from_name' => 'Kedai Ujian', 'from_phone' => '03-5555 1234', 'from_line1' => '1 Jalan Kilang', 'from_postcode' => '40150', 'from_city' => 'Shah Alam', 'from_state' => '10'];
+        $port = 19000 + random_int(0, 800);
+        $proc = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, ROOT . '/tests/fake-couriers.php'], [0 => ['pipe', 'r'], 1 => ['file', STORAGE . '/fake-cr.log', 'a'], 2 => ['file', STORAGE . '/fake-cr.log', 'a']],
+            $pipes, null, ['FAKE_CR_DIR' => STORAGE . '/fake-cr'] + getenv());
+        for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port, $en, $es, 0.2); $i++) {
+            usleep(100000);
+        }
+        $fake = function (string $path, ?array $body = null) use ($port) {
+            $ctx = stream_context_create(['http' => ['method' => $body === null ? 'GET' : 'POST', 'header' => 'Content-Type: application/json', 'content' => $body === null ? '' : json_encode($body), 'ignore_errors' => true]]);
+            return json_decode((string) @file_get_contents('http://127.0.0.1:' . $port . $path, false, $ctx), true);
+        };
+        $ship = fn(array $o) => Db::one('SELECT * FROM shipments WHERE order_id = ? ORDER BY id DESC LIMIT 1', [$o['id']]);
+        // Malaysian time, hours from now, as EasyParcel writes it; Delyva's with its offset.
+        $myt = fn(int $h) => gmdate('Y-m-d H:i:s', time() + $h * 3600 + 8 * 3600);
+        $dvAt = (new DateTimeImmutable('@' . (time() + 3 * 3600)))->setTimezone(new DateTimeZone('+08:00'))->format('Y-m-d\TH:i:sO');
+        try {
+            $use([]); // loads the module's classes
+            $f = 'http://127.0.0.1:' . $port;
+            Carrier::$hosts = [EasyParcel::API => $f . '/ep', EasyParcelKey::LIVE => $f . '/epk', EasyParcelKey::DEMO => $f . '/epk', Delyva::API => $f . '/dv'];
+            $fake('/_control', []);
+
+            // EasyParcel's Open API: connect, quote, book, follow.
+            $ep = ['service' => 'easyparcel', 'ep_client_id' => 'ep-client', 'ep_client_secret' => 'ep-secret', 'packing' => '100'] + $from;
+            $m = $use($ep);
+            T::same('a Malaysian state however it is written', array_map([Countries::class, 'myState'], ['W.P. Kuala Lumpur', 'Penang', 'MY-10', 'johore', 'Sabah', 'Atlantis']),
+                ['14', '07', '10', '01', '12', '']);
+            T::same('a box size however it is written', [Pkg\Couriers\Module::size('30x20x15'), Pkg\Couriers\Module::size('12,5 x 8 x 3 cm'), Pkg\Couriers\Module::size('big')],
+                [[30, 20, 15], [13, 8, 3], [20, 15, 10]]);
+            T::same('a phone without its country code, for EasyParcel', [Carrier::national('012-345 6789', 'MY'), Carrier::national('+60 12-345 6789', 'MY'), Carrier::national('60123456789', 'MY')],
+                ['123456789', '123456789', '123456789']);
+
+            T::same('EasyParcel: until it is connected, the module says so', $m->problem($store), 'Connect your EasyParcel account: the button is under the settings.');
+            $c = $m->carrier($store);
+            $auth = $c->authorizeUrl('https://shop.example/studio/modules/couriers/callback', 'st4te');
+            parse_str((string) parse_url($auth, PHP_URL_QUERY), $aq);
+            T::same('... Connect sends the owner to sign in, with the app and the way back', [$aq['client_id'] ?? '', $aq['redirect_uri'] ?? '', $aq['state'] ?? ''],
+                ['ep-client', 'https://shop.example/studio/modules/couriers/callback', 'st4te']);
+            $code = $fake('/_control/code', ['redirect_uri' => 'https://shop.example/studio/modules/couriers/callback'])['code'];
+            try {
+                $use(['ep_client_secret' => 'wrong'] + $ep)->carrier($store)->exchange($code, 'https://shop.example/studio/modules/couriers/callback');
+                T::ok('... a wrong client secret is refused', false);
+            } catch (Refused $e) {
+                T::ok('... a wrong client secret is refused, plainly', str_contains($e->getMessage(), 'didn\'t allow the connection'));
+            }
+            $m = $use($ep);
+            $m->carrier($store)->exchange($code, 'https://shop.example/studio/modules/couriers/callback');
+            T::same('... the code from the sign-in becomes tokens, kept sealed', [$m->problem($store), Crypto::isSealed((string) Db::value('SELECT v FROM settings WHERE k = ?', ["couriers_ep_$sid"]))], [null, true]);
+            T::same('... and the connection works', $m->carrier($store)->test(), null);
+
+            Pkg\Couriers\Module::$clock = '2026-12-07 10:30'; // a Monday morning
+            $o1 = $order();
+            $p = $m->parcel($o1, $store);
+            T::same('the parcel: its products\' weight plus packing, the address\'s state, the cash to collect', [$p['weight_g'], $p['to']['state'], $p['cod_minor'], $p['date']],
+                [1300, '10', (int) $o1['total_minor'], '2026-12-07']);
+            $days = [];
+            foreach (['2026-12-07 13:00', '2026-12-11 15:00', '2026-12-12 09:00'] as $t) {
+                Pkg\Couriers\Module::$clock = $t;
+                $days[] = $m->parcel($o1, $store)['date'];
+            }
+            Pkg\Couriers\Module::$clock = '2026-12-07 10:30';
+            T::same('... collected today before noon, else the next working day (Friday afternoon and Saturday: Monday)', $days, ['2026-12-08', '2026-12-14', '2026-12-14']);
+            $list = $m->usable($m->carrier($store)->quote($p), $p, $store, $m->carrier($store));
+            T::same('cash on delivery: only couriers that collect cash, cheapest first (no drop-off point, no locker)', array_column($list, 'courier'), ['J&T Express', 'Ninja Van']);
+            $paidOrder = $order(true);
+            $pp = $m->parcel($paidOrder, $store);
+            T::same('... a paid order has nothing to collect', $pp['cod_minor'], 0);
+            T::same('... a drop-off service is offered once there is a drop-off point', array_column($use(['ep_point' => 'PT-77'] + $ep)->usable($m->carrier($store)->quote($pp), $pp, $store, $m->carrier($store)), 'courier'),
+                ['Pos Laju', 'J&T Express', 'Ninja Van']);
+            T::same('... and only drop-offs when the settings say so', array_column($use(['ep_point' => 'PT-77', 'method' => 'dropoff'] + $ep)->usable($m->carrier($store)->quote($pp), $pp, $store, $m->carrier($store)), 'courier'),
+                ['Pos Laju', 'Ninja Van']);
+            $m = $use($ep);
+
+            $s1 = $m->book($o1, $store, '', [], 'Siti');
+            $o1 = Orders::find((int) $o1['id']);
+            T::same('booked: the cheapest courier that fits, its tracking number, the cash it collects', [$s1['courier'], $s1['awb'], (int) $s1['cod_minor'], (int) $s1['price_minor'], $s1['status']],
+                ['J&T Express', 'EPAWB' . substr($s1['ref'], -5), (int) $o1['total_minor'], (int) $list[0]['price_minor'], 'booked']);
+            T::ok('... the label in the size the settings ask for (A6)', str_ends_with($s1['label_url'], 'format=A6'));
+            T::same('... the order is marked sent with the tracking number (and modules hear it)', [$o1['fulfillment'], $o1['tracking'], end($sent)], ['fulfilled', $s1['awb'], [(int) $o1['number'], $s1['awb']]]);
+            T::same('... a cash-on-delivery order stays unpaid until the money comes', $o1['status'], 'awaiting');
+            T::ok('... the buyer is emailed their tracking', !empty($ship($o1)['emailed_at']) && (int) Db::value("SELECT COUNT(*) FROM jobs WHERE type = 'mail' AND payload LIKE ?", ['%' . $o1['email'] . '%Jejak%']) >= 1);
+            T::same('... the stand-in found nothing wrong in what was sent (fields, state codes, phones, COD)', $fake('/_control')['problems'], []);
+            try {
+                $m->book($o1, $store);
+                T::ok('booking it twice is refused', false);
+            } catch (Refused $e) {
+                T::ok('booking it twice is refused', str_contains($e->getMessage(), 'booked already'));
+            }
+            $links = Checkout::links($o1, $store);
+            T::ok('the thank-you page links to the store\'s own tracking page, in its words', in_array(['label' => Lang::t('Track your parcel', $store), 'url' => $m->trackUrl($o1, $store)], $links, true));
+
+            $raw = json_encode(['topic' => 'shipment.status.update', 'shipment_number' => $s1['ref'], 'awb_number' => $s1['awb'], 'shipment_status_code' => 3, 'shipment_status' => 'Collected', 'event_date' => $myt(2)]);
+            $t = (string) time();
+            $sig = 't=' . $t . ',v1=' . hash_hmac('sha256', $t . '.' . $raw, 'ep-secret');
+            T::same('EasyParcel\'s updates: signed with the client secret, within 5 minutes', [EasyParcel::verify($raw, $sig, 'ep-secret'), EasyParcel::verify($raw, $sig, 'other'),
+                EasyParcel::verify($raw . ' ', $sig, 'ep-secret'), EasyParcel::verify($raw, $sig, 'ep-secret', time() + 400)], [true, false, false, false]);
+            $c = $m->carrier($store);
+            $s1 = $m->apply($ship($o1), $c->parse(json_decode($raw, true)));
+            T::same('... picked up: the parcel moves along, in Malaysian time turned to UTC', [$s1['status'], $s1['status_text'], $s1['status_at']], ['collected', 'Collected', Carrier::utc($myt(2))]);
+            $s1 = $m->apply($s1, $c->parse(['topic' => 'shipment.status.update', 'shipment_number' => $s1['ref'], 'shipment_status_code' => 2, 'event_date' => $myt(-1)]));
+            T::same('... an older update arriving late doesn\'t move it back', $s1['status'], 'collected');
+            $s1 = $m->apply($s1, $c->parse(['topic' => 'shipment.tracking.update', 'shipment_number' => $s1['ref'], 'latest_shipment_status_code' => 4, 'latest_tracking_status' => 'In transit',
+                'event_date' => $myt(20), 'status_log' => ['0' => ['event_date' => $myt(20), 'tracking_status' => 'Arrived at KL hub', 'location' => 'Kuala Lumpur'],
+                    '1' => ['event_date' => $myt(2), 'tracking_status' => 'Parcel picked up', 'location' => 'Shah Alam']]]));
+            T::same('... its scans are kept for the tracking page, newest first', [$s1['status'], array_column(json_col($s1['events']), 'text')], ['transit', ['Arrived at KL hub', 'Parcel picked up']]);
+            $s1 = $m->apply($s1, $c->parse(['topic' => 'shipment.status.update', 'shipment_number' => $s1['ref'], 'shipment_status_code' => 5, 'shipment_status' => 'Delivered', 'event_date' => $myt(40)]));
+            $o1 = Orders::find((int) $o1['id']);
+            T::same('delivered: the cash-on-delivery order is marked paid (the courier collected it)', [$s1['status'], (int) $o1['paid_minor'] === (int) $o1['total_minor'], in_array($o1['status'], ['paid', 'fulfilled'], true)], ['delivered', true, true]);
+            $s1b = $m->apply($s1, $c->parse(['topic' => 'shipment.status.update', 'shipment_number' => $s1['ref'], 'shipment_status_code' => 4, 'event_date' => $myt(60)]));
+            T::same('... and a delivered parcel stays delivered', $s1b['status'], 'delivered');
+
+            $o2 = $order();
+            $s2 = $m->book($o2, $store);
+            $m->apply($s2, ['status' => 'returned', 'text' => 'Returned to sender']);
+            T::same('returned: the cash-on-delivery order is marked returned, its stock back', Orders::find((int) $o2['id'])['status'], 'returned');
+
+            $o3 = $order(true);
+            $s3 = $m->book($o3, $store);
+            T::ok('a paid order books without cash to collect', (int) $s3['cod_minor'] === 0 && $fake('/_control')['ships'][$s3['ref']]['cod'] === null);
+            T::same('cancelling a booking the courier hasn\'t picked up (EasyParcel can be asked)', [$m->carrier($store)->cancels(), $m->carrier($store)->cancel($s3)], [true, true]);
+            $s3 = $m->apply($s3, ['status' => 'cancelled', 'text' => 'Cancelled by Siti']);
+            $o3 = Orders::find((int) $o3['id']);
+            T::same('... the order is marked not sent again, ready to book anew', [$s3['status'], $o3['fulfillment'], $o3['tracking'], $m->active((int) $o3['id'])], ['cancelled', 'unfulfilled', '', null]);
+            $s3b = $m->book($o3, $store);
+            T::ok('... and books again with a new booking (a new idempotency key)', $s3b['ref'] !== $s3['ref']);
+
+            $fake('/_control/set', ['awb_later' => true]);
+            $o4 = $order(true);
+            $s4 = $m->book($o4, $store);
+            T::same('when the courier gives the tracking number later, the order waits for it', [$s4['awb'], Orders::find((int) $o4['id'])['fulfillment']], ['', 'unfulfilled']);
+            $fake('/_control/set', ['awb_later' => false]);
+            Db::update('shipments', ['next_check' => null], 'id = ?', [$s4['id']]);
+            $m->trackJob((int) $s4['id']);
+            T::same('... the next look at EasyParcel gets it, and the order is marked sent', [Orders::find((int) $o4['id'])['tracking'], $ship($o4)['awb'] !== ''], [$ship($o4)['awb'], true]);
+            T::ok('... and the next look is planned', (int) Db::value("SELECT COUNT(*) FROM jobs WHERE type = 'couriers.track' AND payload = ? AND done_at IS NULL", [json_encode(['id' => (int) $s4['id']])]) >= 1);
+
+            $tok = json_decode((string) Settings::get("couriers_ep_$sid"), true);
+            Settings::set("couriers_ep_$sid", json_encode(['expires_at' => 0] + $tok), true);
+            $before = (int) $fake('/_control')['refreshed'];
+            T::same('an expired token refreshes itself', [$use($ep)->carrier($store)->test(), (int) $fake('/_control')['refreshed'] - $before], [null, 1]);
+            T::ok('... and the new one is kept', json_decode((string) Settings::get("couriers_ep_$sid"), true)['access_token'] !== $tok['access_token']);
+            $m = $use($ep);
+            $fake('/_control/set', ['busy' => 1]);
+            try {
+                $m->carrier($store)->quote($pp);
+                T::ok('a busy service means "try again later"', false);
+            } catch (CourierBusy) {
+                T::ok('a busy service means "try again later"', true);
+            }
+            $fake('/_control/set', ['low_credit' => true]);
+            try {
+                $m->book($order(true), $store);
+                T::ok('not enough credit is told plainly', false);
+            } catch (Refused $e) {
+                T::ok('not enough credit is told plainly', str_contains($e->getMessage(), 'Insufficient credit'));
+            }
+            $fake('/_control/set', ['low_credit' => false]);
+            $bad = $order(true, ['address' => ['line1' => '1 Jalan', 'city' => 'Ipoh', 'state' => 'Perak', 'postcode' => '3000', 'country' => 'MY']]);
+            try {
+                $m->book($bad, $store);
+                T::ok('a wrong postcode is caught before booking', false);
+            } catch (Refused $e) {
+                T::ok('a wrong postcode is caught before booking', str_contains($e->getMessage(), 'isn\'t a Malaysian postcode'));
+            }
+            $digital = $order(true);
+            Db::run('UPDATE order_items SET product_id = ? WHERE order_id = ?', [$W['guide'], $digital['id']]);
+            T::same('an order of downloads only has nothing to deliver', $m->physical((int) $digital['id']), false);
+
+            // Booking automatically, once an order is ready.
+            $m = $use(['auto' => '1'] + $ep);
+            $jobs = fn() => (int) Db::value("SELECT COUNT(*) FROM jobs WHERE type = 'couriers.book' AND done_at IS NULL");
+            $j0 = $jobs();
+            $call('whenReady', (int) $order()['id']);
+            T::same('automatic: a cash-on-delivery order from a number with a parcel sent back waits for the buyer\'s yes', $jobs(), $j0);
+            $auto = $order(true);
+            $call('whenReady', (int) $auto['id']);
+            T::same('... a paid one is booked in the background', $jobs(), $j0 + 1);
+            $m->bookJob((int) $auto['id'], 'automatically');
+            T::same('... with the settings\' rule, noted as automatic', [$ship($auto)['courier'], $ship($auto)['booked_by']], ['J&T Express', 'automatically']);
+            $m = $use(['auto' => '1', 'choose' => 'service', 'prefer' => 'ninja'] + $ep);
+            $pref = $order(true);
+            $m->bookJob((int) $pref['id'], 'Siti');
+            T::same('... or the preferred courier, when it offers the parcel', $ship($pref)['courier'], 'Ninja Van');
+
+            // EasyParcel with an API key (older accounts).
+            $epk = ['service' => 'easyparcel_key', 'ep_key' => 'EP-KEY-1'] + $from;
+            $m = $use($epk);
+            T::same('EasyParcel with an API key: the key works', $m->carrier($store)->test(), null);
+            T::ok('... a wrong one is told plainly', str_contains((string) $use(['ep_key' => 'nope'] + $epk)->carrier($store)->test(), 'Invalid api key'));
+            $m = $use($epk);
+            $k1 = $order(true);
+            $sk = $m->book($k1, $store);
+            T::same('... booked and paid from the credit: tracking number, label, order sent', [$sk['awb'], $sk['ref2'] !== '', str_contains($sk['label_url'], 'AWBLabel'), Orders::find((int) $k1['id'])['tracking']],
+                ['KAWB' . substr($sk['ref'], -5), true, true, $sk['awb']]);
+            T::same('... its words for where a parcel is', array_map([EasyParcelKey::class, 'status'], ['Pending For Collection', 'Collected', 'Delivering(in transit)', 'Successfully Delivered', 'Return in progress', 'Returned']),
+                ['booked', 'collected', 'transit', 'delivered', 'returning', 'returned']);
+            T::same('... it can\'t be asked to cancel: the owner cancels on its site and marks it here', [$m->carrier($store)->cancels(), $m->carrier($store)->cancel($sk)], [false, false]);
+            try {
+                $m->book($order(true, ['address' => ['line1' => '1 Jalan', 'city' => 'Ipoh', 'state' => 'Atlantis', 'postcode' => '30000', 'country' => 'MY']]), $store);
+                T::ok('... it needs a state it knows', false);
+            } catch (Refused $e) {
+                T::ok('... it needs a state it knows, and says so', str_contains($e->getMessage(), 'isn\'t one it knows'));
+            }
+            $fake('/_control/set', ['low_credit' => true]);
+            try {
+                $m->book($order(true), $store);
+                T::ok('... credit too low to pay: told, with the unpaid order to delete', false);
+            } catch (Refused $e) {
+                T::ok('... credit too low to pay: told, with the unpaid order to delete', str_contains($e->getMessage(), 'couldn\'t pay for it') && str_contains($e->getMessage(), 'EI-'));
+            }
+            $fake('/_control/set', ['low_credit' => false]);
+            T::same('... the stand-in found nothing wrong (state codes, local phones)', $fake('/_control')['problems'], []);
+
+            // Delyva.
+            $dv = ['service' => 'delyva', 'dv_key' => 'dv-key', 'dv_customer' => '4321', 'dv_company' => 'comp-1'] + $from;
+            $m = $use($dv);
+            $c = $m->carrier($store);
+            T::same('Delyva: the key works, the API secret is read, tracking updates are asked for once', [$c->test(), $c->secret(), $c->subscribe($m->hookUrl('delyva', $store)), $c->subscribe($m->hookUrl('delyva', $store))],
+                [null, 'dv-api-secret', 3, 0]);
+            T::ok('... a wrong key is told plainly', str_contains((string) $use(['dv_key' => 'nope'] + $dv)->carrier($store)->test(), 'refused the API key'));
+            $m = $use($dv);
+            $d1 = $order();
+            $dp = $m->parcel($d1, $store);
+            T::same('... cash on delivery: only services that collect cash', array_column($m->usable($m->carrier($store)->quote($dp), $dp, $store, $m->carrier($store)), 'id'), ['JNT-STD', 'NDD']);
+            $sd = $m->book($d1, $store);
+            T::same('... booked: its consignment number on the order, sent', [$sd['courier'], Orders::find((int) $d1['id'])['tracking'], $sd['awb'] !== ''], ['J&T Express', $sd['awb'], true]);
+            $d2 = $order(true);
+            $sd2 = $m->book($d2, $store);
+            $label = $m->carrier($store)->labels([$sd['ref'], $sd2['ref']]);
+            T::ok('... labels of several bookings come as one PDF', str_starts_with($label['pdf'] ?? '', '%PDF') && str_contains($label['pdf'], $sd['ref'] . ',' . $sd2['ref']));
+            $body = json_encode(['event' => 'order_tracking.update', 'orderId' => $sd['ref'], 'consignmentNo' => $sd['awb'], 'statusCode' => 700, 'status' => 'Delivered', 'timestamp' => $dvAt]);
+            $spaced = json_encode(json_decode($body), JSON_PRETTY_PRINT);
+            $hmac = fn(string $b) => base64_encode(hash_hmac('sha256', $b, 'dv-api-secret', true));
+            T::same('... its updates: signed with the API secret, over the body or its compact JSON', [Delyva::verify($body, $hmac($body), 'dv-api-secret'),
+                Delyva::verify($spaced, $hmac((string) json_encode(json_decode($spaced), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)), 'dv-api-secret'), Delyva::verify($body, $hmac($body), 'other')], [true, true, false]);
+            $sd = $m->apply($ship($d1), $m->carrier($store)->parse(json_decode($body, true)));
+            T::same('... delivered: the cash-on-delivery order is marked paid', [$sd['status'], (int) Orders::find((int) $d1['id'])['paid_minor'] > 0, $sd['status_at']], ['delivered', true, Carrier::utc($dvAt)]);
+            $chk = $m->carrier($store)->check($ship($d2));
+            T::same('... a look at Delyva: where it is, with its scans', [$chk['status'] ?? null, count($chk['events'] ?? [])], ['booked', 1]);
+            T::same('... cancelled before pick-up (Delyva can be asked)', [$m->carrier($store)->cancels(), $m->carrier($store)->cancel($ship($d2))], [true, true]);
+            T::same('... the stand-in found nothing wrong (full state names, 60 phones, JSON)', $fake('/_control')['problems'], []);
+
+            T::same('the tracking email in the store\'s language', Words::get($store, 'email.shipped.subject', ['order' => 1042]), Words::fill(Lang::t('Your order #{order} is on its way', 'ms'), ['order' => 1042]));
+        } finally {
+            if (class_exists(Carrier::class, false)) {
+                Carrier::$hosts = [];
+                Pkg\Couriers\Module::$clock = null;
+            }
+            proc_terminate($proc);
+            Db::update('products', ['stock' => $was['stock'], 'weight_g' => $was['weight_g']], 'id = ?', [$W['serum']]);
+            Settings::set("couriers_ep_$sid", null);
+            Settings::set("couriers_dv_$sid", null);
+            Db::run("DELETE FROM jobs WHERE type LIKE 'couriers.%'");
+            Packages::setEnabled('couriers', false);
+            Packages::forget();
+        }
+    });
+
+    T::section('Ad spend', function () use (&$W) {
+        $store = $W['store'];
+        $sid = (int) $store['id'];
+        $cur = (string) $store['currency'];
+        Packages::setEnabled('adspend', true);
+        Venturi\Migrator::up();
+        $call = null;
+        $use = function (array $settings) use ($sid, &$call) {
+            Packages::saveSettings('adspend', ['_stores' => [$sid => $settings]]);
+            Packages::forget();
+            $m = Packages::module('adspend');
+            $call = fn(string $fn, ...$a) => (fn() => $this->$fn(...$a))->call($m);
+            return $m;
+        };
+        $m = $use([]);
+        $S = Pkg\Adspend\Sheet::class;
+        $R = Pkg\Adspend\Report::class;
+        $port = 19900 + random_int(0, 80);
+        $proc = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, ROOT . '/tests/fake-ads.php'], [0 => ['pipe', 'r'], 1 => ['file', STORAGE . '/fake-ad.log', 'a'], 2 => ['file', STORAGE . '/fake-ad.log', 'a']],
+            $pipes, null, ['FAKE_AD_DIR' => STORAGE . '/fake-ad'] + getenv());
+        try {
+            // Numbers and days as exports write them.
+            T::same('amounts: thousands and decimal marks of any kind, currency signs, dashes', array_map([$S, 'number'], ['1,234.56', '1.234,56', '1 234,56', 'RM 12.30', '--', '12,5', '1,234', '1.234.567', '(5.00)', 'n/a']),
+                [1234.56, 1234.56, 1234.56, 12.3, 0.0, 12.5, 1234.0, 1234567.0, -5.0, null]);
+            T::same('days: ISO, day first, month first, Excel numbers, written out', [$S::day('2026-11-01'), $S::day('2026-11-01 00:00:00'), $S::day('01/11/2026'), $S::day('01/11/2026', 'mdy'),
+                $S::day('01.11.2026'), $S::day('46327'), $S::day('Dec 1, 2026'), $S::day('December 1, 2026'), $S::day('1 Dec 2026'), $S::day('Total'), $S::day('31/02/2026')],
+                ['2026-11-01', '2026-11-01', '2026-11-01', '2026-01-11', '2026-11-01', '2026-11-01', '2026-12-01', '2026-12-01', '2026-12-01', null, null]);
+            T::same('... day or month first decided by the whole column', [$S::dayOrder(['01/02/2026', '13/02/2026']), $S::dayOrder(['02/13/2026']), $S::dayOrder(['01/02/2026'])], ['dmy', 'mdy', 'dmy']);
+            T::same('text in UTF-8 from UTF-16 (with or without a BOM), a UTF-8 BOM, Windows-1252', [$S::utf8("\xFF\xFE" . mb_convert_encoding('Day,Cost', 'UTF-16LE', 'UTF-8')),
+                $S::utf8(mb_convert_encoding('Day,Cost', 'UTF-16LE', 'UTF-8')), $S::utf8("\xEF\xBB\xBFDay"), $S::utf8("Caf\xE9")], ['Day,Cost', 'Day,Cost', 'Day', 'Café']);
+            T::same('the delimiter found: comma, semicolon, tab; quoted commas kept', [$S::csv("a;b;c\n1;2,5;3")[1], $S::csv("a\tb\n1\t2")[1], $S::csv("a,b\n\"1,5\",2")[1]], [['1', '2,5', '3'], ['1', '2'], ['1,5', '2']]);
+
+            // Meta's export: found by its names, currency from "Amount spent (MYR)".
+            $meta = "Reporting starts,Reporting ends,Day,Campaign name,Amount spent (MYR),Impressions,Link clicks\n2026-11-01,2026-11-01,2026-11-01,Raya Promo,\"1,152.37\",18234,412\n"
+                . "2026-11-02,2026-11-02,2026-11-02,Raya Promo,98.10,9000,200\n2026-11-02,2026-11-02,2026-11-02,Raya Promo,1.90,100,2\n,,,,,,\n";
+            $rows = $S::csv($meta);
+            $d = $S::detect($rows);
+            T::same('Meta\'s export: header, columns, currency, platform', [$d['header'], $d['platform'], $d['currency'], array_keys($d['cols'])], [0, 'meta', 'MYR', ['day', 'campaign', 'spend', 'impressions', 'clicks']]);
+            $p = $S::rows($rows, $d['header'], $d['cols'], $d['currency']);
+            T::same('... one row per campaign and day (an export by ad set adds up), blank lines left out', [count($p['rows']), round(array_values($p['rows'])[1]['spend'], 2), array_values($p['rows'])[1]['clicks'], $p['skipped'], $p['from'], $p['to']],
+                [2, 100.0, 202, 1, '2026-11-01', '2026-11-02']);
+            try {
+                $r2 = $S::csv("Reporting starts,Reporting ends,Campaign name,Amount spent (MYR)\n2026-11-01,2026-11-30,Raya Promo,500\n");
+                $S::rows($r2, 0, $S::detect($r2)['cols'], 'MYR');
+                T::ok('a Meta export without the day breakdown is refused', false);
+            } catch (RuntimeException $e) {
+                T::ok('a Meta export without the day breakdown is refused, saying how to add it', str_contains($e->getMessage(), 'By time › Day'));
+            }
+            $tt = $S::csv("By Day,Campaign name,Campaign ID,Currency,Cost,Impressions,Clicks (destination)\n2026-11-01,BFCM MY,1790000000000001,MYR,14.68,1079,23\nTotal of 1 campaign,,,,14.68,1079,23\n");
+            $d = $S::detect($tt);
+            $p = $S::rows($tt, $d['header'], $d['cols'], 'XXX');
+            T::same('TikTok\'s export: platform, the campaign ID kept, the total row left out', [$d['platform'], array_values($p['rows'])[0]['campaign_id'], array_values($p['rows'])[0]['currency'], $p['skipped']], ['tiktok', '1790000000000001', 'MYR', 1]);
+            $g = "Campaign report\nDecember 1, 2026 - December 5, 2026\nDay,Campaign,Campaign ID,Currency code,Cost,Impr.,Clicks\n2026-12-01,Search MY,21000000001,MYR,\"1,123.45\",3456,210\n2026-12-02,Search MY,21000000001,MYR,--,0,0\nTotal: Account,,,,\"1,123.45\",3456,210\n";
+            $gr = $S::csv($S::utf8("\xFF\xFE" . mb_convert_encoding(str_replace(',', "\t", str_replace(['"1,123.45"', 'December 1, 2026 - December 5, 2026'], ['1123.45', 'December 1 2026 - December 5 2026'], $g)), 'UTF-16LE', 'UTF-8')));
+            $d = $S::detect($gr);
+            $p = $S::rows($gr, $d['header'], $d['cols'], 'XXX');
+            T::same('Google\'s export (UTF-16 and tabs, title lines above): header found, "--" is 0, the total left out', [$d['header'], $d['platform'], count($p['rows']), round(array_values($p['rows'])[0]['spend'], 2), array_values($p['rows'])[1]['spend'], $p['skipped']],
+                [2, 'google', 2, 1123.45, 0.0, 1]);
+            $eu = $S::csv("Day;Campaign name;Amount spent (EUR)\n01.11.2026;Promo;1.234,50\n");
+            $p = $S::rows($eu, 0, $S::detect($eu)['cols'], $S::detect($eu)['currency']);
+            T::same('semicolons and decimal commas (a European export)', [array_values($p['rows'])[0]['day'], array_values($p['rows'])[0]['spend'], array_values($p['rows'])[0]['currency']], ['2026-11-01', 1234.5, 'EUR']);
+            if (class_exists(ZipArchive::class)) {
+                $x = STORAGE . '/ad-test.xlsx';
+                $z = new ZipArchive();
+                $z->open($x, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+                $z->addFromString('xl/sharedStrings.xml', '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Day</t></si><si><t>Campaign name</t></si><si><t>Amount spent (MYR)</t></si><si><r><t>Raya </t></r><r><t>Promo</t></r></si></sst>');
+                $z->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+                    . '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row>'
+                    . '<row r="2"><c r="A2"><v>46327</v></c><c r="B2" t="s"><v>3</v></c><c r="D2"><v>9</v></c><c r="C2"><v>45.5</v></c></row></sheetData></worksheet>');
+                $z->close();
+                $xr = $S::read($x);
+                $p = $S::rows($xr, 0, $S::detect($xr)['cols'], 'XXX');
+                T::same('an Excel file (.xlsx): shared and rich texts, a date number, cells out of order', [array_values($p['rows'])[0]['day'], array_values($p['rows'])[0]['campaign'], array_values($p['rows'])[0]['spend']], ['2026-11-01', 'Raya Promo', 45.5]);
+                @unlink($x);
+            }
+            try {
+                $f = STORAGE . '/ad-test.xls';
+                file_put_contents($f, "\xD0\xCF\x11\xE0rest");
+                $S::read($f);
+                T::ok('an old .xls is refused', false);
+            } catch (RuntimeException $e) {
+                T::ok('an old .xls is refused, asking for CSV or .xlsx', str_contains($e->getMessage(), '.xlsx'));
+            }
+            @unlink(STORAGE . '/ad-test.xls');
+
+            // Where an order came from, and names as compared.
+            T::same('the platform from utm_source, or an ad click id without one', array_map([$R, 'platformOf'], [['src' => 'fb'], ['src' => 'ig'], ['src' => 'Facebook'], ['src' => 'tiktok'], ['src' => 'google'],
+                ['src' => 'newsletter'], ['ttclid' => 'x'], ['gclid' => 'x'], ['fbc' => 'x'], []]), ['meta', 'meta', 'meta', 'tiktok', 'google', 'other', 'tiktok', 'google', 'meta', '']);
+            T::same('names compared: decoded, "+" a space, spaces tidied, any case', [$R::norm('Prospecting%202026'), $R::norm('Retargeting + Lookalike') === $R::norm('retargeting   lookalike'), $R::norm(' Raya  PROMO ')],
+                ['prospecting 2026', true, 'raya promo']);
+
+            // Saving: the same day again replaces it; a name and an ID meet on one campaign.
+            $today = (new DateTimeImmutable('today', new DateTimeZone($store['timezone'] ?: 'UTC')))->format('Y-m-d');
+            $yday = (new DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d');
+            $row = fn(string $day, string $name, float $spend, string $id = '', string $c = '') => ['day' => $day, 'campaign' => $name, 'campaign_id' => $id, 'account' => '', 'spend' => $spend, 'currency' => $c ?: $cur, 'impressions' => 100, 'clicks' => 10];
+            Db::run('DELETE FROM ad_spend WHERE store_id = ?', [$sid]);
+            $s = $m->save($store, 'meta', [$row($today, 'AdTest Raya Promo', 100.0), $row($yday, 'AdTest Raya Promo', 50.0)]);
+            T::same('saved: campaigns, days, spend in minor units', [$s['campaigns'], $s['days'], $s['spend'][$cur]], [1, 2, 15000]);
+            $m->save($store, 'meta', [$row($today, 'AdTest Raya Promo', 120.0)]);
+            T::same('... importing the same day again replaces it (platforms correct spend later)', [(int) Db::value('SELECT COUNT(*) FROM ad_spend WHERE store_id = ?', [$sid]), (int) Db::value('SELECT SUM(spend_minor) FROM ad_spend WHERE store_id = ?', [$sid])], [2, 17000]);
+            $m->save($store, 'meta', [$row($today, 'AdTest Raya Promo', 120.0, '120299000001')]);
+            T::same('... the campaign\'s ID arrives (the API): that day goes by the ID, not twice', [(int) Db::value('SELECT COUNT(*) FROM ad_spend WHERE store_id = ? AND day = ?', [$sid, $today]), Db::value('SELECT campaign_key FROM ad_spend WHERE store_id = ? AND day = ?', [$sid, $today])],
+                [1, '120299000001']);
+            T::same('... and its other days, known by the name only, move to the ID (one campaign, not two)', array_column(Db::all('SELECT DISTINCT campaign_key FROM ad_spend WHERE store_id = ?', [$sid]), 'campaign_key'), ['120299000001']);
+            $m->save($store, 'meta', [$row($yday, 'AdTest Raya Promo', 55.0)]);
+            T::same('... a later export without IDs finds the campaign by its name, and replaces that day', [Db::value('SELECT campaign_key FROM ad_spend WHERE store_id = ? AND day = ?', [$sid, $yday]),
+                (int) Db::value('SELECT COUNT(*) FROM ad_spend WHERE store_id = ?', [$sid]), (int) Db::value('SELECT SUM(spend_minor) FROM ad_spend WHERE store_id = ?', [$sid])], ['120299000001', 2, 17500]);
+            $m->save($store, 'meta', [['account' => '1234567890'] + $row($today, 'AdTest Raya Promo', 120.0, '120299000001')]);
+            $m->save($store, 'meta', [$row($today, 'AdTest Raya Promo', 120.0)]);
+            T::same('... the API (with its ad account) and a CSV (without) for the same day: one day, not two', [(int) Db::value('SELECT COUNT(*) FROM ad_spend WHERE store_id = ? AND day = ?', [$sid, $today]),
+                Db::value('SELECT account FROM ad_spend WHERE store_id = ? AND day = ?', [$sid, $today])], [1, '1234567890']);
+            $s = $m->save($store, 'meta', [['account' => '111'] + $row($yday, 'AdTest Two Accounts', 10.0), ['account' => '222'] + $row($yday, 'AdTest Two Accounts', 5.0)]);
+            T::same('... one campaign name in two ad accounts on one day adds up', [$s['campaigns'], (int) Db::value("SELECT spend_minor FROM ad_spend WHERE store_id = ? AND campaign_key = 'adtest two accounts'", [$sid])], [1, 1500]);
+            Db::run("DELETE FROM ad_spend WHERE store_id = ? AND campaign_key = 'adtest two accounts'", [$sid]);
+            $m->save($store, 'meta', [$row($today, 'AdTest Retarget', 30.0, '120299000002')]);
+            $m->save($store, 'tiktok', [$row($today, 'AdTest BFCM', 40.0, '1799000000000001')]);
+            $m->save($store, 'google', [$row($today, 'AdTest Search US', 25.0, '2199', 'USD')]);
+
+            // The report: each order to its campaign.
+            $buyer = ['name' => 'Ad Pembeli', 'phone' => '012-111 2222', 'address' => ['line1' => '1 Jalan', 'city' => 'Ipoh', 'state' => 'Perak', 'postcode' => '30000', 'country' => 'MY']];
+            $n = 0;
+            $order = function (array $touch) use (&$W, $store, $buyer, &$n) {
+                $n++;
+                $o = Orders::create($store, $W['co'], Checkout::quote($W['co'], $store, []), ['email' => "ad$n@example.com"] + $buyer, 'cod', true, $touch)['order'];
+                return (int) Db::value('SELECT total_minor FROM orders WHERE id = ?', [$o['id']]);
+            };
+            [$a0, $b0] = $R::bounds($store, $today, $today);
+            $allBefore = (int) Db::value('SELECT COALESCE(SUM(total_minor), 0) FROM orders WHERE store_id = ? AND status IN ' . Stats::SOLD . ' AND created_at >= ? AND created_at < ?', [$sid, $a0, $b0]);
+            $tA = $order(['src' => 'fb', 'cmp' => 'AdTest+Raya+Promo']);
+            $tB = $order(['src' => 'ig', 'cmp' => 'An old name', 'cid' => '120299000002']);
+            $tC = $order(['src' => 'tiktok', 'cmp' => 'adtest bfcm']);
+            $tD = $order(['src' => 'fb', 'cmp' => 'AdTest Unknown']);
+            $tE = $order([]);
+            $Rid = Orders::create($store, $W['co'], Checkout::quote($W['co'], $store, []), ['email' => 'ad-cancelled@example.com'] + $buyer, 'cod', true, ['src' => 'fb', 'cmp' => 'AdTest Raya Promo'])['order']['id'];
+            Db::update('orders', ['status' => 'cancelled'], 'id = ?', [$Rid]);
+            $r = $R::build($store, $today, $today);
+            $c = $r['campaigns'];
+            T::same('the campaign by its name (as the link sent it), by its ID despite another name, on TikTok; a cancelled order doesn\'t count',
+                [$c['meta|120299000001']['orders'], $c['meta|120299000001']['sales'], $c['meta|120299000002']['orders'], $c['meta|120299000002']['sales'], $c['tiktok|1799000000000001']['orders']], [1, $tA, 1, $tB, 1]);
+            T::same('... ROAS and cost per order', [round($c['meta|120299000001']['roas'], 4), $c['meta|120299000001']['cpo']], [round($tA / 12000, 4), 12000]);
+            $um = array_values(array_filter($r['unmatched'], fn($u) => $u['norm'] === 'adtest unknown'));
+            T::same('an ad tag that matches no campaign is listed, with its sales', [count($um), $um[0]['platform'] ?? '', $um[0]['sales'] ?? 0], [1, 'meta', $tD]);
+            T::same('spend in another currency is left out of the totals, its campaign without ROAS', [$r['other'], $c['google|2199']['roas'], $r['totals']['spend']], [['USD' => 2500], null, 12000 + 3000 + 4000]);
+            T::same('the totals: sales from ads, every sale, ROAS, blended ROAS', [$r['totals']['sales'] >= $tA + $tB + $tC, $r['totals']['all'], round($r['totals']['blended'], 4)],
+                [true, $allBefore + $tA + $tB + $tC + $tD + $tE, round(($allBefore + $tA + $tB + $tC + $tD + $tE) / 19000, 4)]);
+            T::same('... by day', [$r['days'][$today]['spend'], $r['days'][$today]['all']], [19000, $allBefore + $tA + $tB + $tC + $tD + $tE]);
+            T::ok('... every campaign ever imported, to match a tag by hand', isset($r['list']['meta|120299000001'], $r['list']['tiktok|1799000000000001']));
+            Db::run('INSERT INTO ad_aliases (store_id, platform, tag, campaign_key, created_at) VALUES (?, ?, ?, ?, ?)', [$sid, 'meta', 'adtest unknown', 'meta|120299000002', now()]);
+            $r = $R::build($store, $today, $today);
+            T::same('a tag matched by hand counts for that campaign, earlier orders too', [$r['campaigns']['meta|120299000002']['orders'], count(array_filter($r['unmatched'], fn($u) => $u['norm'] === 'adtest unknown'))], [2, 0]);
+            $m = $use(['target' => '2.5']);
+            $card = $call('todayCard', $store, 7);
+            T::ok('the Today page\'s card: spend, ROAS, the best campaign', str_contains($card, 'Ad spend') && str_contains($card, 'ROAS') && str_contains($card, 'Best campaign') && str_contains($card, e(money(19000 + 5500, $cur))));
+            T::ok('... and a verdict against the break-even ROAS', str_contains($card, 'Paying') || str_contains($card, 'Losing'));
+            $m->boot();
+            T::same('Ads in Studio\'s side menu, on the report\'s address', array_values(array_filter(studio_menu(), fn($i) => $i[0] === 'ads')), [['ads', 'Ads', 'studio/ads', 'chart']]);
+            T::same('periods written as people do',[Pkg\Adspend\Module::span('2026-11-01', '2026-11-30'), Pkg\Adspend\Module::span('2026-10-28', '2026-11-03'), Pkg\Adspend\Module::span('2026-12-30', '2027-01-02'), Pkg\Adspend\Module::span('2026-11-03', '2026-11-03')],
+                ['1 to 30 Nov 2026', '28 Oct to 3 Nov 2026', '30 Dec 2026 to 2 Jan 2027', '3 Nov 2026']);
+
+            // Straight from Meta and TikTok, against the stand-in.
+            for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port, $en, $es, 0.2); $i++) {
+                usleep(100000);
+            }
+            $base = 'http://127.0.0.1:' . $port;
+            $fake = function (string $path, ?array $body = null) use ($base) {
+                $ctx = stream_context_create(['http' => ['method' => $body === null ? 'GET' : 'POST', 'header' => 'Content-Type: application/json', 'content' => $body === null ? '' : json_encode($body), 'ignore_errors' => true]]);
+                return json_decode((string) @file_get_contents($base . $path, false, $ctx), true);
+            };
+            $fake('/_control', []);
+            Pkg\Adspend\Source::$hosts = [Pkg\Adspend\Meta::API => $base . '/meta', Pkg\Adspend\TikTok::API => $base . '/tiktok/open_api/v1.3'];
+            $mt = new Pkg\Adspend\Meta('act_1234567890', 'meta-token');
+            T::same('Meta: the ad account', $mt->account(), ['name' => 'Kedai Ujian Ads', 'currency' => 'MYR', 'timezone' => 'Asia/Kuala_Lumpur', 'active' => true]);
+            $rows = $mt->spend('2026-09-01', '2026-10-15');
+            T::same('... 45 days of spend asked 30 at a time, every page followed (an empty one too)', [count($rows), $rows[0]['day'], end($rows)['day'], $rows[0]['spend'], $rows[0]['campaign_id']], [90, '2026-09-01', '2026-10-15', 45.5, '120200000001']);
+            T::same('... nothing sent wrong', $fake('/_control')['problems'], []);
+            $fake('/_control/set', ['busy' => 1]);
+            try {
+                $mt->spend('2026-10-01', '2026-10-01');
+                T::ok('... rate limited: tried again later', false);
+            } catch (Pkg\Adspend\Busy $e) {
+                T::ok('... rate limited: tried again later', true);
+            }
+            try {
+                (new Pkg\Adspend\Meta('1234567890', 'old'))->account();
+                T::ok('... an expired token is told plainly', false);
+            } catch (Pkg\Adspend\Refused $e) {
+                T::ok('... an expired token is told plainly', str_contains($e->getMessage(), 'access token'));
+            }
+            $tk = Pkg\Adspend\TikTok::exchange('tt-app', 'tt-secret', 'tt-code');
+            T::same('TikTok: the sign-in\'s code traded for a token and its ad accounts', $tk, ['token' => 'tt-token', 'advertisers' => ['7001']]);
+            try {
+                Pkg\Adspend\TikTok::exchange('tt-app', 'tt-secret', 'used-code');
+                T::ok('... a used code is refused', false);
+            } catch (Pkg\Adspend\Refused $e) {
+                T::ok('... a used code is refused, saying to connect again', str_contains($e->getMessage(), 'connect again'));
+            }
+            $rows = (new Pkg\Adspend\TikTok('tt-token', '7001'))->spend('2026-10-01', '2026-10-10');
+            T::same('... 10 days of spend, page after page', [count($rows), $rows[0]['day'], $rows[0]['spend'], $rows[0]['currency']], [10, '2026-10-01', 14.68, 'MYR']);
+            try {
+                (new Pkg\Adspend\TikTok('nope', '7001'))->spend('2026-10-01', '2026-10-01');
+                T::ok('... a refused token is told plainly', false);
+            } catch (Pkg\Adspend\Refused $e) {
+                T::ok('... a refused token is told plainly', str_contains($e->getMessage(), 'connect TikTok again'));
+            }
+            T::same('... nothing sent wrong', $fake('/_control')['problems'], []);
+
+            $m = $use(['meta_account' => '1234567890', 'meta_token' => 'meta-token', 'tt_app_id' => 'tt-app', 'tt_secret' => 'tt-secret']);
+            Settings::set("adspend_tt_$sid", (string) json_encode(['token' => 'tt-token', 'advertisers' => ['7001'], 'app' => 'tt-app', 'since' => now()]), true);
+            T::same('set up: Meta from its settings, TikTok from its connection', [get_class($m->source($store, 'meta')), get_class($m->source($store, 'tiktok'))], [Pkg\Adspend\Meta::class, Pkg\Adspend\TikTok::class]);
+            $call('pullJob', ['store' => $sid, 'platform' => 'meta', 'from' => '2026-10-01', 'to' => '2026-10-03']);
+            $call('pullJob', ['store' => $sid, 'platform' => 'tiktok', 'from' => '2026-10-01', 'to' => '2026-10-03']);
+            T::same('the background pull saves each day of each campaign', [(int) Db::value("SELECT COUNT(*) FROM ad_spend WHERE store_id = ? AND source = 'api' AND platform = 'meta' AND day BETWEEN '2026-10-01' AND '2026-10-03'", [$sid]),
+                (int) Db::value("SELECT COUNT(*) FROM ad_spend WHERE store_id = ? AND source = 'api' AND platform = 'tiktok' AND day BETWEEN '2026-10-01' AND '2026-10-03'", [$sid]),
+                (int) Db::value("SELECT spend_minor FROM ad_spend WHERE store_id = ? AND campaign_key = '120200000001' AND day = '2026-10-02'", [$sid])], [6, 3, 4550]);
+            $m = $use(['meta_account' => '1234567890', 'meta_token' => 'wrong']);
+            $call('pullJob', ['store' => $sid, 'platform' => 'meta', 'from' => '2026-10-01', 'to' => '2026-10-01']);
+            $last = Db::one("SELECT status, detail FROM module_log WHERE module = 'adspend' AND kind = 'pull-meta' ORDER BY id DESC LIMIT 1");
+            T::same('... a refused token is noted for the owner (not tried again and again)', [$last['status'] ?? '', str_contains((string) ($last['detail'] ?? ''), 'access token')], ['failed', true]);
+            Db::run("DELETE FROM jobs WHERE type = 'adspend.pull'");
+            $m = $use(['meta_account' => '1234567890', 'meta_token' => 'meta-token', 'tt_app_id' => 'tt-app', 'tt_secret' => 'tt-secret']);
+            $call('daily');
+            T::same('each night the last 3 days are asked again from each platform set up', array_map(fn($j) => json_decode($j['payload'], true)['platform'] ?? '',
+                Db::all("SELECT payload FROM jobs WHERE type = 'adspend.pull' AND payload LIKE ? ORDER BY id", ['%"store":' . $sid . ',%'])), ['meta', 'tiktok']);
+        } finally {
+            if (class_exists(Pkg\Adspend\Source::class, false)) {
+                Pkg\Adspend\Source::$hosts = [];
+            }
+            Hooks::forget('module:adspend');
+            Venturi\Jobs::forget('adspend.');
+            proc_terminate($proc);
+            Db::run('DELETE FROM ad_spend WHERE store_id = ?', [$sid]);
+            Db::run('DELETE FROM ad_aliases WHERE store_id = ?', [$sid]);
+            Settings::set("adspend_tt_$sid", null);
+            Db::run("DELETE FROM jobs WHERE type LIKE 'adspend.%'");
+            Db::run("DELETE FROM module_log WHERE module = 'adspend'");
+            Packages::setEnabled('adspend', false);
+            Packages::forget();
+        }
     });
 
     T::section('Backups', function () use (&$W) {

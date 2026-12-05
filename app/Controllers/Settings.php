@@ -121,6 +121,12 @@ final class Settings
         $flat = trim((string) input('ship_flat'));
         $free = trim((string) input('ship_free'));
         $settings['shipping'] = ['flat' => $flat === '' ? 0 : max(0, (int) Money::parse($flat, $currency)), 'free_over' => $free === '' ? 0 : max(0, (int) Money::parse($free, $currency))];
+        $rate = \Venturi\Tax::parse((string) input('tax_rate'));
+        if (input_bool('tax_on') && ($rate === null || $rate === 0)) {
+            $err[] = 'Give the tax rate as a percent, like 8 or 6.5.';
+        }
+        $settings['tax'] = ['on' => input_bool('tax_on') && $rate ? 1 : 0, 'name' => mb_substr(trim((string) input('tax_name')), 0, 30), 'rate' => $rate ?? (int) ($store['settings']['tax']['rate'] ?? 0),
+            'included' => (string) input('tax_included') === '0' ? '0' : '1', 'shipping' => input_bool('tax_shipping') ? 1 : 0, 'number' => mb_substr(trim((string) input('tax_number')), 0, 40)];
         $footer = ['text' => mb_substr(trim((string) input('footer_text')), 0, 200)];
         foreach (['terms', 'privacy', 'refunds', 'contact'] as $k) {
             $v = trim((string) input('footer_' . $k));

@@ -8,6 +8,9 @@ $v = fn(string $k, $d = '') => old($k, $d);
 $price = $p['id'] ? Money::major((int) $p['price_minor'], $cur) : '';
 $compare = $p['compare_minor'] ? Money::major((int) $p['compare_minor'], $cur) : '';
 $kind = $v('kind', $p['kind']);
+$tax = \Venturi\Tax::of($store);
+$own = $p['tax_bp'] ?? null;
+$taxPick = $v('tax', $own === null ? 'store' : ((int) $own === 0 ? 'none' : 'own'));
 ?>
 <div class="page-head">
   <div class="t">
@@ -34,6 +37,16 @@ $kind = $v('kind', $p['kind']);
           <div class="affix"><span><?= e(Money::symbol($cur)) ?></span><input class="input num" id="compare" name="compare" inputmode="decimal" value="<?= e($v('compare', $compare)) ?>" placeholder="<?= e(Money::major(6990, $cur)) ?>"></div>
           <span class="help">Shown crossed out next to the price.</span></div>
       </div>
+      <?php if ($tax['on'] || $own !== null): ?>
+      <div class="form-grid">
+        <div class="field"><label for="tax"><?= e($tax['name']) ?></label><select class="select" id="tax" name="tax" data-show-when="tax">
+          <option value="store"<?= $taxPick === 'store' ? ' selected' : '' ?>>The store's rate (<?= e(\Venturi\Tax::pct($tax['rate'])) ?>)</option>
+          <option value="none"<?= $taxPick === 'none' ? ' selected' : '' ?>>No tax on this product</option>
+          <option value="own"<?= $taxPick === 'own' ? ' selected' : '' ?>>Its own rate</option></select>
+          <span class="help"><?= $tax['included'] ? 'The price includes it.' : 'Added to the price at checkout.' ?> Change it in Settings › Store.</span></div>
+        <div class="field" data-when="tax=own"><label for="tax_rate">Its rate</label><div class="affix"><input class="input num" id="tax_rate" name="tax_rate" inputmode="decimal" value="<?= e($v('tax_rate', $own ? rtrim(\Venturi\Tax::pct((int) $own), '%') : '')) ?>" placeholder="5"><span>%</span></div></div>
+      </div>
+      <?php endif; ?>
       <div class="field"><label for="description">Description <span class="faint">(optional)</span></label>
         <textarea class="textarea" id="description" name="description" rows="4" maxlength="5000" placeholder="One or two lines: what it is and why it helps. Shown at checkout and in emails."><?= e($v('description', (string) $p['description'])) ?></textarea></div>
     </section>

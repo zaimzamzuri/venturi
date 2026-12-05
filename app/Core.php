@@ -118,7 +118,7 @@ final class Core
         'flow.published' => 'Published the flow %s', 'page.published' => 'Published the page %s',
         'product.created' => 'Added the product %s', 'product.updated' => 'Changed the product %s', 'product.deleted' => 'Deleted the product %s',
         'order.paid' => 'Marked %s as paid', 'order.cancelled' => 'Cancelled %s', 'order.refunded' => 'Refunded %s',
-        'order.receipt' => 'Sent the receipt for %s again', 'order.confirmed' => 'Marked %s confirmed', 'order.returned' => 'Marked %s returned', 'order.sent' => 'Marked %s as sent', 'order.unsent' => 'Marked %s as not sent',
+        'order.receipt' => 'Sent the receipt for %s again', 'order.confirmed' => 'Marked %s confirmed', 'order.returned' => 'Marked %s returned', 'order.sent' => 'Marked %s as sent', 'order.booked' => 'Booked a courier for %s', 'order.unsent' => 'Marked %s as not sent',
         'package.installed' => 'Added %s', 'package.updated' => 'Updated %s', 'package.removed' => 'Removed %s',
         'package.on' => 'Turned on %s', 'package.off' => 'Turned off %s',
         'payment.settings' => 'Changed the settings of %s', 'module.settings' => 'Changed the settings of %s',

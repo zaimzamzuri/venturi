@@ -1,0 +1,10 @@
+{
+  "id": "invoices",
+  "type": "module",
+  "name": "Invoices",
+  "version": "1.0.0",
+  "group": "Selling",
+  "scope": "store",
+  "description": "A numbered invoice for every paid order, with no gaps, in the buyer's language: they open, print or download it as a PDF from the thank-you page and the receipt email. A refund marks it, the year exports for your accountant, and in Malaysia it can go to LHDN MyInvois as an e-invoice, with the monthly consolidated one sent for you.",
+  "author": "Venturi"
+}

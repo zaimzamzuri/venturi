@@ -293,6 +293,18 @@ function studio_page(string $template, array $data = []): never
     exit;
 }
 
+/** Pages that modules add to Studio's side menu (the studio.menu filter): [[key, label, path, icon], ...]. */
+function studio_menu(): array
+{
+    $out = [];
+    foreach ((array) \Venturi\Hooks::filter('studio.menu', []) as $i) {
+        if (is_array($i) && count($i) >= 3 && preg_match('/^[a-z0-9-]{1,30}$/', (string) $i[0]) && preg_match('#^studio/[a-z0-9/_-]+$#', (string) $i[2])) {
+            $out[] = [(string) $i[0], mb_substr((string) $i[1], 0, 24), (string) $i[2], preg_match('/^[a-z0-9-]{1,30}$/', (string) ($i[3] ?? '')) ? (string) $i[3] : 'chart'];
+        }
+    }
+    return $out;
+}
+
 function error_page(int $status, string $title, string $text = '', string $detail = ''): string
 {
     return render('layout/error', compact('status', 'title', 'text', 'detail'));

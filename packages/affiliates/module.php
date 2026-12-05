@@ -45,7 +45,7 @@ final class Module extends \Venturi\Module
             ['key' => 'rate', 'label' => 'Commission', 'type' => 'text', 'required' => true, 'default' => '10', 'placeholder' => '10',
                 'help' => 'A percent of each sale, like 10 or 7.5. Any affiliate can have their own percent, or a fixed amount per order, set on them below.'],
             ['key' => 'base', 'label' => 'Commission on', 'type' => 'select', 'default' => 'items',
-                'options' => ['items' => 'The products, after discounts (not delivery)', 'total' => 'The whole order, delivery included']],
+                'options' => ['items' => 'The products, after discounts (not delivery or tax)', 'total' => 'The whole order, delivery included']],
             ['key' => 'days', 'label' => 'A link counts for', 'type' => 'select', 'default' => '30',
                 'options' => ['1' => '1 day', '7' => '7 days', '30' => '30 days', '60' => '60 days', '90' => '90 days'],
                 'help' => 'How long after opening an affiliate\'s link a buyer\'s order still earns them a commission.'],
@@ -200,7 +200,8 @@ final class Module extends \Venturi\Module
     /** [what the commission is counted on, the commission], in minor units. */
     private function amount(array $a, array $o, array $store): array
     {
-        $base = $this->setting('base', 'items', $store) === 'total' ? (int) $o['total_minor'] : max(0, (int) $o['total_minor'] - (int) $o['shipping_minor']);
+        // The products after discounts, without delivery or tax; or the whole order as the buyer paid it.
+        $base = $this->setting('base', 'items', $store) === 'total' ? (int) $o['total_minor'] : max(0, (int) $o['total_minor'] - (int) $o['shipping_minor'] - (int) ($o['tax_minor'] ?? 0));
         if ($a['rate_kind'] === 'fixed') {
             return [$base, min((int) $a['rate'], $base)];
         }

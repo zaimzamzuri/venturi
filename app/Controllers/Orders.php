@@ -8,6 +8,7 @@ namespace Venturi\Controllers;
 use Venturi\Core;
 use Venturi\Countries;
 use Venturi\Db;
+use Venturi\Hooks;
 use Venturi\Orders as O;
 use Venturi\Packages;
 use Venturi\Publisher;
@@ -63,7 +64,7 @@ final class Orders
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF"); // so spreadsheet apps read the accents right
         fputcsv($out, ['Order', 'Date', 'Status', 'Sent', 'Tracking', 'Name', 'Email', 'Phone', 'Address', 'Postcode', 'City', 'State', 'Country',
-            'Items', 'Subtotal', 'Delivery', 'Discount', 'Code', 'Total', 'Paid', 'Currency', 'Payment', 'Source', 'Campaign', 'Notes'], ',', '"', '');
+            'Items', 'Subtotal', 'Delivery', 'Discount', 'Code', 'Tax', 'Tax included', 'Total', 'Paid', 'Currency', 'Payment', 'Source', 'Campaign', 'Notes'], ',', '"', '');
         $tz = new \DateTimeZone($store['timezone'] ?: 'UTC');
         $cur = $store['currency'];
         $m = fn($v) => \Venturi\Money::major((int) $v, $cur);
@@ -77,7 +78,7 @@ final class Orders
                 O::STATUSES[$o['status']][0] ?? $o['status'], $o['fulfillment'] === 'fulfilled' ? 'Yes' : 'No', $o['tracking'],
                 $o['name'], $o['email'], $o['phone'], trim(($a['line1'] ?? '') . ' ' . ($a['line2'] ?? '')), $a['postcode'] ?? '', $a['city'] ?? '', $a['state'] ?? '',
                 $a['country'] ?? '', $o['items'], $m($o['subtotal_minor']), $m($o['shipping_minor']), $m($o['discount_minor']), $o['coupon'],
-                $m($o['total_minor']), $m($o['paid_minor']), $o['currency'], $o['payment_method'], $t['utm_source'] ?? '', $t['utm_campaign'] ?? '', (string) $o['notes']];
+                $m($o['tax_minor']), (int) $o['tax_minor'] > 0 ? (!empty(json_col($o['tax'])['included']) ? 'Yes' : 'No') : '', $m($o['total_minor']), $m($o['paid_minor']), $o['currency'], $o['payment_method'], $t['utm_source'] ?? '', $t['utm_campaign'] ?? '', (string) $o['notes']];
             // A cell starting with = + - @ would run as a formula in a spreadsheet: keep it text.
             fputcsv($out, array_map(fn($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v, $line), ',', '"', '');
         }
@@ -98,6 +99,7 @@ final class Orders
         studio_page('studio/orders/show', ['title' => 'Order #' . $o['number'], 'nav' => 'orders', 'store' => $store, 'o' => $o, 'payments' => $payments,
             'customer' => $customer, 'flow' => $flow, 'log' => $log, 'canRefund' => $g && !$g->isOffline() && $g->can('refund'), 'wa' => $wa,
             'history' => O::history((string) $o['phone'], (int) $o['id']), 'asksToConfirm' => self::asksToConfirm(),
+            'cards' => (string) Hooks::filter('studio.order', '', $o, $store),
             'others' => $customer ? Db::all('SELECT id, number, status, total_minor, created_at FROM orders WHERE customer_id = ? AND id <> ? ORDER BY id DESC LIMIT 5', [$customer['id'], $o['id']]) : []]);
     }
 
@@ -129,15 +131,8 @@ final class Orders
     public function returned(string $id): void
     {
         $o = self::find((int) $id);
-        if ($o['status'] !== 'awaiting' || (int) $o['paid_minor'] > 0) {
-            self::back($o, 'error', 'Only orders to be paid on delivery, with nothing paid yet, can be marked returned. For a paid order, refund it.');
-        }
-        O::setStatus($o, 'returned');
-        if ($o['customer_id']) {
-            Db::run('UPDATE customers SET total_minor = GREATEST(total_minor - ?, 0), orders_count = GREATEST(orders_count - 1, 0) WHERE id = ?', [(int) $o['total_minor'], $o['customer_id']]);
-        }
-        Core::activity('order.returned', 'order:' . $o['id']);
-        self::back($o, 'ok', 'Marked returned. Its items are back in stock, and new orders from this number will show a warning.');
+        $error = O::markReturned($o);
+        self::back($o, $error ? 'error' : 'ok', $error ?? 'Marked returned. Its items are back in stock, and new orders from this number will show a warning.');
     }
 
     /** Sent to the buyer, with an optional tracking number. */

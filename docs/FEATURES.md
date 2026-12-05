@@ -190,7 +190,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 ## Ads tracking and attribution
 
 - **Ad clicks remembered.** Meta, TikTok and Google ad click ids are kept for 90 days, so a sale is matched to the ad even if the buyer comes back later. <!-- src: public/index.php:90 -->
-- **Campaign tags kept.** The first visit's campaign tags, referrer and landing page are kept for 90 days and sent with each order to your apps. <!-- src: public/index.php:80 -->
+- **Campaign tags kept.** The campaign tags of the last ad link a buyer clicked (source, campaign, campaign ID and ad), the referrer and the landing page are kept for 90 days and sent with each order to your apps. <!-- src: public/index.php:94 -->
 - **See which ad sold.** Each order and contact shows its source, campaign and ad, also in the new-order email and the spreadsheet exports. <!-- src: views/studio/orders/show.php:186 -->
 - **Counted once.** Browser and server events share the same event id, so ad platforms count each lead and sale only once. <!-- src: public/assets/page.js:11 -->
 - **Meta Pixel.** Page views, offer views, checkout starts, leads and purchases go to Meta from every published page. <!-- src: packages/meta/module.php:6 -->
@@ -261,7 +261,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 ## Modules and packages
 
 - **Extra features when you want them.** Modules stay off until you need them, and a module that's off isn't even loaded, so it never slows a page. <!-- src: views/studio/modules/index.php:13 -->
-- **10 modules built in.** Discount codes, unfinished order reminders, affiliates, backups, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included. <!-- src: packages/api/venturi.json:3 counted: 10 package folders with "type": "module" in packages/ -->
+- **13 modules built in.** Couriers, invoices, ad spend and ROAS, discount codes, unfinished order reminders, affiliates, backups, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included. <!-- src: packages/adspend/venturi.json:3 counted: 13 packages of type module -->
 - **Discount codes.** Make codes for a percent off, an amount off or free delivery. <!-- src: packages/coupons/module.php:18 -->
 - **Code limits.** Set a minimum order, how many times a code works and the day it ends in your time zone. <!-- src: packages/coupons/module.php:251 -->
 - **Make one up.** Let Venturi invent an easy-to-read code like SAVE20-K7QX. <!-- src: packages/coupons/module.php:408 -->
@@ -283,7 +283,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Download as zip.** Download any module or payment method as a zip to back it up or move it. <!-- src: views/studio/modules/show.php:53 -->
 - **Make a payment method with AI.** Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use. <!-- src: app/Controllers/Payments.php:87 -->
 - **Three-step guide.** The AI page walks you through downloading the blueprint, copying the instructions and uploading the result. <!-- src: views/studio/payments/ai.php:13 -->
-- **Build your own modules.** A module can add blocks to the editor, background jobs, its own tables, Studio pages and code on your pages, all documented with every hook it can use. <!-- src: docs/MODULES.md:111 -->
+- **Build your own modules.** A module can add blocks to the editor, background jobs, its own tables, Studio pages with their own place in the menu, cards on the Today page and code on your pages, all documented with every hook it can use. <!-- src: docs/MODULES.md:111 -->
 
 ## Affiliates
 
@@ -316,6 +316,52 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Pictures restored safely.** Only pictures go back into the media folder, and nothing goes outside the backup's folders. <!-- src: packages/backups/Archive.php:259 -->
 - **Owner only.** Admins can back up, but only the owner can download or restore. <!-- src: packages/backups/module.php:339 -->
 - **No add-ons.** mysqldump when the server has it, else the same in plain PHP, with PHP's own zip and encryption. <!-- src: app/DbDump.php:1 -->
+
+## Couriers
+
+- **Book couriers from the order.** Turn on Couriers and book EasyParcel or Delyva in Malaysia, at your own account's prices, without leaving Venturi. <!-- src: packages/couriers/venturi.json:8 -->
+- **Every price, then one click.** See each courier's price for the parcel's weight and box, cheapest first, and book it; change the weight or box for one order when you need to. <!-- src: packages/couriers/module.php:763 -->
+- **Many at once, or by themselves.** Tick several orders and they're booked in the background with the cheapest courier or the one you prefer, or let each order book itself once it's paid. <!-- src: packages/couriers/module.php:908 -->
+- **Cash on delivery handled.** Only couriers that collect cash are offered, the amount to collect goes with the booking, and the order is marked paid once the parcel is delivered. <!-- src: packages/couriers/module.php:526 -->
+- **Risky orders wait.** Cash-on-delivery orders waiting for the buyer's yes, or from a number that had parcels sent back, are never booked by themselves. <!-- src: packages/couriers/module.php:230 -->
+- **Marked sent for you.** A booked order is marked sent with its tracking number, and its timeline says who booked it. <!-- src: packages/couriers/module.php:499 -->
+- **Labels ready to print.** Print each label in A6 for label printers or A4, and with Delyva get several labels in one PDF. <!-- src: packages/couriers/module.php:858 -->
+- **A tracking page in your look.** Buyers get an email and a page with the steps, the latest scans and the courier's link, in your store's language and colours, with no scripts on it. <!-- src: packages/couriers/module.php:574 -->
+- **Tracking on WhatsApp.** Send the buyer a ready message with their tracking link in one click. <!-- src: packages/couriers/module.php:661 -->
+- **Updates that can't be faked.** Tracking updates are checked against your courier account's secret, and an old update never moves a parcel back. <!-- src: packages/couriers/module.php:975 -->
+- **Returns noticed.** A cash-on-delivery parcel that comes back is marked returned, its stock comes back and the number is remembered. <!-- src: packages/couriers/module.php:99 -->
+- **Cancel from Studio.** Ask the courier to cancel a booking, or mark it cancelled after cancelling on their site, and the order can be booked again. <!-- src: packages/couriers/module.php:825 -->
+
+## Invoices and tax
+
+- **Tax on orders.** Charge sales tax, SST, VAT or GST at your store's rate, with prices that include it or the tax added at checkout. <!-- src: views/studio/settings/store.php:88 -->
+- **A rate per product.** Give a product its own rate, or none. <!-- src: app/Tax.php:53 -->
+- **Tax worked out fairly.** Discount codes lower the tax, delivery can be taxed too, and receipts show the tax in each order. <!-- src: app/Tax.php:69 -->
+- **An invoice for every paid order.** Turn on Invoices and each store numbers its own, with no gaps and your own prefix, like INV-2026-00042. Two orders paid at the same moment never share a number. <!-- src: packages/invoices/module.php:95 -->
+- **Upsells included.** An order paid online gets its invoice once the buyer is past the upsells, so it lists everything they bought. <!-- src: packages/invoices/module.php:73 -->
+- **Invoices that never change.** Each invoice keeps the seller, buyer, lines and money as they were when it was issued, and a refund is marked on it. <!-- src: packages/invoices/module.php:148 -->
+- **A link and a PDF for buyers.** The thank-you page and the receipt link to the invoice, in the buyer's language, with an A4 PDF made without any add-on. <!-- src: packages/invoices/Pdf.php:2 -->
+- **For your accountant.** Download every invoice of the year as a spreadsheet file. <!-- src: packages/invoices/module.php:803 -->
+- **LHDN MyInvois e-invoices.** In Malaysia, send e-invoices to LHDN MyInvois, trying the sandbox first. <!-- src: packages/invoices/MyInvois.php:2 -->
+- **Buyers ask for their own.** A buyer gives their TIN or MyKad number on their invoice page and gets an e-invoice, with LHDN's QR code once it's validated. <!-- src: packages/invoices/module.php:487 -->
+- **The monthly consolidated e-invoice.** Every other sale goes into one consolidated e-invoice, sent for you from the 1st of the next month. <!-- src: packages/invoices/module.php:600 -->
+- **Refunds sent too.** A full refund within 72 hours cancels the e-invoice; later refunds send a refund note. <!-- src: packages/invoices/module.php:571 -->
+- **Signed when you have a certificate.** With a digital certificate, e-invoices are signed as LHDN's version 1.1; without one they go as version 1.0. <!-- src: packages/invoices/MyInvois.php:6 -->
+
+## Ad spend and ROAS
+
+- **See which ads pay.** Turn on Ad spend and ROAS and each campaign's spend sits next to the orders its ads brought: sales, ROAS and cost per order. <!-- src: packages/adspend/venturi.json:8 -->
+- **Import any export.** Bring in a CSV or Excel export from Meta, TikTok or Google, with its columns in any order, under any title lines, and amounts written like 1,234.56 or 1.234,56. <!-- src: packages/adspend/Sheet.php:204 -->
+- **You choose the columns when needed.** When a file uses other column names, pick the day, campaign and spend columns and the header row, then import. <!-- src: packages/adspend/module.php:236 -->
+- **Straight from Meta and TikTok.** Add your Meta ad account or connect TikTok, and each day's spend comes in by itself every night. <!-- src: packages/adspend/module.php:518 -->
+- **Orders find their campaign.** By the campaign's ID first, so a renamed campaign still matches, then by its name; a tag you match by hand is remembered. <!-- src: packages/adspend/Report.php:149 -->
+- **Ad tags ready to copy.** Copy the link tags for Meta, TikTok and Google from the report. <!-- src: packages/adspend/module.php:687 -->
+- **Paying or Losing.** Set your break-even ROAS and every campaign shows whether it pays. <!-- src: packages/adspend/module.php:566 -->
+- **Blended ROAS too.** See every sale ÷ ad spend, counting buyers who came back without an ad link. <!-- src: packages/adspend/module.php:608 -->
+- **Day by day.** See spend, sales from ads and every sale for each day, in your store's time zone. <!-- src: packages/adspend/module.php:655 -->
+- **On the Today page.** A card shows the period's spend, ROAS and best campaign. <!-- src: packages/adspend/module.php:784 -->
+- **Download as CSV.** Download the campaigns and the tags with no campaign as a spreadsheet file. <!-- src: packages/adspend/module.php:707 -->
+- **Undo an import.** Remove one platform's spend for the days you choose. The orders stay. <!-- src: packages/adspend/module.php:316 -->
 
 ## Team and access
 
@@ -421,8 +467,8 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 ## Quality (tests)
 
-- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 35 T::section() calls -->
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, and backups with restores and off-site copies. <!-- src: tests/run.php:575 -->
+- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 40 T::section() calls -->
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings and ad spend, with stand-ins for the courier, MyInvois and ad platform services. <!-- src: tests/run.php:575 -->
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:436 -->
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:449 -->
 - **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background. <!-- src: tests/run.php:356 -->

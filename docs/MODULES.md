@@ -125,8 +125,13 @@ A listener that throws is logged and doesn't stop the others.
 | `order.status` | event | The order moved to another status (paid on delivery, sent, cancelled, refunded...). | `$order`, `$from`, `$to` |
 | `order.refunded` | event | A refund went through. | `$order`, `$amountMinor`, `$store` |
 | `order.confirmed` | event | A cash-on-delivery order was confirmed before shipping: by the buyer on their confirm page, or by the team in Studio. | `$order`, `string $by` (`buyer` or the team member's name) |
+| `order.sent` | event | The order was marked sent: in Studio, by the Developer API, or by a module (the Couriers module once a parcel is booked). | `$order`, `string $tracking` (may be empty), `$store` |
 | `contact.created` | event | A new contact: the first lead form or order with this email or phone. | `$contact`, `$store` |
 | `optin` | event | A lead form was sent (also for contacts already known). | `$contact`, `$step`, `$store` |
+| `receipt.links` | filter | The buyer's receipt (thank-you page and receipt email); links to add under it, like the Invoices module's "Invoice". Check the order's status yourself and use the store's words (`Lang::t`). | `array $links` (each `['label' => ..., 'url' => ...]`, an absolute address), `$order`, `$store` |
+| `studio.today` | filter | Studio's Today page; HTML to add under the sales chart, such as a card with this period's ad spend. Return cards like `<section class="card">...</section>`, escaped with `e()`. `$range` is the days shown: 1, 7 or 30. | `string $html`, `$store`, `int $range` |
+| `studio.menu` | filter | Studio's side menu, for owners and admins; add your module's own page to it. Return the list with your item added: `[key, label, path, icon]`, such as `['ads', 'Ads', 'studio/ads', 'chart']`. The key is what your page passes as `nav` to `studio_page()`, so the item shows as the current page; the path starts with `studio/`; the icon is one of Studio's (chart, truck, store…). | `array $items` |
+| `studio.order` | filter | Studio's page for one order; HTML to add in its side column, such as a card to book a courier. Return cards like `<section class="card">...</section>`, escape what you print with `e()`, and post forms to your own routes with `csrf_field()`. | `string $html`, `$order`, `$store` |
 | `page.head` | filter | A page is published; HTML to add in `<head>`. | `string $html`, `$page` |
 | `page.body_end` | filter | Same, before `</body>`. | `string $html`, `$page` |
 | `page.csp` | filter | Same: outside addresses the page may load (section 8). | `array $csp`, `$page` |
@@ -138,7 +143,7 @@ A listener that throws is logged and doesn't stop the others.
 What the arguments hold:
 
 - **`$order`**: the `orders` row plus `items` (rows of `order_items`: `product_id`, `kind` main/bump/upsell/downsell, `name`, `qty`, `unit_minor`, `total_minor`), `address` (array: `line1`, `line2`, `city`, `state`, `postcode`, `country`) and `attribution` (array, below). Money is in minor units (`total_minor` 8690 = 86.90). Useful columns: `id`, `number` (what the buyer sees), `status` (`pending`, `awaiting`, `paid`, `fulfilled`, `cancelled`, `refunded`, `returned`, `abandoned`, `failed`), `currency`, `subtotal_minor`, `discount_minor`, `shipping_minor`, `total_minor`, `email`, `name`, `phone`, `payment_method`, `coupon`, `customer_id`, `ip`, `user_agent`, `created_at`, `paid_at`, `confirmed_at` (UTC; a cash-on-delivery order the buyer or team confirmed) and `confirmed_by`.
-- **`$order['attribution']`**: where the buyer came from: `src`, `med`, `cmp`, `cnt`, `trm` (the utm_ values), `ref` (referrer), `lp` (first page), the ad click ids `fbc` (from fbclid), `fbp`, `ttclid`, `ttp`, `gclid`, and `variant` (the split-test version that sold).
+- **`$order['attribution']`**: where the buyer came from (the last campaign link they clicked, else their first visit): `src`, `med`, `cmp`, `cid`, `cnt`, `trm` (utm_source, utm_medium, utm_campaign, utm_id, utm_content, utm_term), `ref` (referrer), `lp` (the page they landed on), the ad click ids `fbc` (from fbclid), `fbp`, `ttclid`, `ttp`, `gclid`, and `variant` (the split-test version that sold).
 - **`$contact`**: the `customers` row: `id`, `email`, `name`, `phone`, `country`, `tags`, `first_touch` (JSON, same keys as attribution), `total_minor`, `orders_count`.
 - **`$store`**: `id`, `name`, `currency`, `country`, `locale`, `settings` (array) and more.
 - **`$step`**: the page: `id`, `flow_id`, `store_id`, `name`, `slug`, `kind` (`landing`, `sales`, `optin`, `checkout`, `upsell`, `downsell`, `thankyou`, `page`).

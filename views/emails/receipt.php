@@ -60,7 +60,7 @@ $askConfirm = $cod && method_exists($cod, 'asksInEmail') && $cod->asksInEmail() 
     <td align="right" style="<?= $cell ?>white-space:nowrap;"><?= $m($i['total_minor']) ?></td>
   </tr>
   <?php endforeach; ?>
-  <?php if ((int) $o['shipping_minor'] > 0 || (int) $o['discount_minor'] > 0): ?>
+  <?php if ((int) $o['shipping_minor'] > 0 || (int) $o['discount_minor'] > 0 || (int) ($o['tax_minor'] ?? 0) > 0): ?>
   <tr><td style="padding:12px 0 2px;font:14px/1.4 <?= $font ?>;color:#6b6e76;"><?= $t('Subtotal') ?></td><td align="right" style="padding:12px 0 2px;font:14px/1.4 <?= $font ?>;color:#6b6e76;"><?= $m($o['subtotal_minor']) ?></td></tr>
   <?php endif; ?>
   <?php if ((int) $o['shipping_minor'] > 0): ?>
@@ -68,6 +68,9 @@ $askConfirm = $cod && method_exists($cod, 'asksInEmail') && $cod->asksInEmail() 
   <?php endif; ?>
   <?php if ((int) $o['discount_minor'] > 0): ?>
   <tr><td style="padding:2px 0;font:14px/1.4 <?= $font ?>;color:#6b6e76;"><?= $t('Discount') ?><?= $o['coupon'] !== '' ? ' (' . e($o['coupon']) . ')' : '' ?></td><td align="right" style="padding:2px 0;font:14px/1.4 <?= $font ?>;color:#6b6e76;">−<?= $m($o['discount_minor']) ?></td></tr>
+  <?php endif; ?>
+  <?php if ((int) ($o['tax_minor'] ?? 0) > 0): ?>
+  <tr><td style="padding:2px 0;font:14px/1.4 <?= $font ?>;color:#6b6e76;"><?= e(\Venturi\Tax::label(json_col($o['tax'] ?? null), $store)) ?></td><td align="right" style="padding:2px 0;font:14px/1.4 <?= $font ?>;color:#6b6e76;"><?= $m($o['tax_minor']) ?></td></tr>
   <?php endif; ?>
   <tr>
     <td style="padding:12px 0 0;font:800 18px/1.3 <?= $font ?>;color:#15161a;"><?= $t('Total') ?></td>
@@ -88,6 +91,10 @@ $askConfirm = $cod && method_exists($cod, 'asksInEmail') && $cod->asksInEmail() 
 </tr></table>
 <?php endforeach; ?>
 <?php endif; ?>
+
+<?php foreach (\Venturi\Checkout::links($o, $store) as $l): ?>
+<p style="margin:18px 0 0;font:15px/1.5 <?= $font ?>;"><a href="<?= e(str_starts_with($l['url'], '/') ? \Venturi\Publisher::origin($store) . $l['url'] : $l['url']) ?>" style="color:#15161a;font-weight:700;text-decoration:underline;"><?= e($l['label']) ?> →</a></p>
+<?php endforeach; ?>
 
 <?php if ($addr): ?>
 <p style="margin:26px 0 6px;font:700 12px/1.4 <?= $font ?>;letter-spacing:.08em;text-transform:uppercase;color:#6b6e76;"><?= $t('Delivery address') ?></p>

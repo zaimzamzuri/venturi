@@ -36,6 +36,11 @@ final class Checkout
         $shipping = $store['settings']['shipping'] ?? [];
         $dec = Money::decimals($cur);
         $num = fn(int $minor) => '<span class="num">' . e(money($minor, $cur)) . '</span>';
+        // Tax: each product's rate for the live total, and the row's name ("SST 8%", or "SST" when the rates differ).
+        $tax = Tax::of($store);
+        $taxOf = fn(array $p) => $tax['on'] ? ' data-tax="' . Tax::rate($store, $p) . '"' : '';
+        $rates = array_unique(array_map(fn($p) => Tax::rate($store, $p), array_merge($products, $bump ? [$bump] : [])));
+        $taxName = $tax['name'] . (count($rates) === 1 && (!$tax['shipping'] || reset($rates) === $tax['rate']) ? ' ' . Tax::pct((int) reset($rates)) : '');
 
         $h = '<div class="w co-wrap">' . (($d['heading'] ?? '') !== '' ? '<h2>' . Blocks::inline($d['heading']) . '</h2>' : '')
             . '<form class="co" method="post" action="' . e(site_path('_v/checkout/' . (int) $step['id'])) . '" data-checkout data-busy'
@@ -45,14 +50,14 @@ final class Checkout
             . ' data-msg-name="' . $t('Enter your name.') . '" data-msg-email="' . $t('Enter a valid email.') . '" data-msg-phone="' . $t('Enter your phone number.') . '" data-msg-addr="' . $t('Enter your delivery address.') . '"'
             . ' data-msg-code="' . $t('That code isn\'t valid.') . '" data-msg-method="' . $t('Pick a way to pay.') . '"'
             . ' data-msg-cod="' . $t('Cash on delivery isn\'t available for this order. Please pick another way to pay.') . '"'
-            . ' data-ship="' . (int) ($shipping['flat'] ?? 0) . '" data-free="' . (int) ($shipping['free_over'] ?? 0) . '" data-address="' . e($s['address']) . '">'
+            . ' data-ship="' . (int) ($shipping['flat'] ?? 0) . '" data-free="' . (int) ($shipping['free_over'] ?? 0) . '" data-address="' . e($s['address']) . '"' . Tax::formData($store) . '>'
             . '<input type="hidden" name="v" value="' . (int) ($ctx['variant_id'] ?? 0) . '">';
 
         // What they're buying.
         if (count($products) > 1) {
             $h .= '<fieldset class="co-pick"><legend>' . $t('Choose your option') . '</legend>';
             foreach ($products as $i => $p) {
-                $h .= '<label class="pick"><input type="radio" name="product" value="' . (int) $p['id'] . '" data-price="' . (int) $p['price_minor'] . '" data-kind="' . e($p['kind']) . '"' . ($i === 0 ? ' checked' : '') . '>'
+                $h .= '<label class="pick"><input type="radio" name="product" value="' . (int) $p['id'] . '" data-price="' . (int) $p['price_minor'] . '" data-kind="' . e($p['kind']) . '"' . $taxOf($p) . ($i === 0 ? ' checked' : '') . '>'
                     . ($p['image'] ? '<img src="' . e(Media::url($p['image'], 480)) . '" alt="" loading="lazy">' : '<span class="dot"></span>')
                     . '<span class="nm"><b>' . e($p['name']) . '</b>' . ($p['compare_minor'] ? '<small>' . e(Blocks::save($p)) . '</small>' : '') . '</span>'
                     . '<span class="pr">' . $num((int) $p['price_minor']) . ($p['compare_minor'] ? '<s>' . e(money($p['compare_minor'], $cur)) . '</s>' : '') . '</span></label>';
@@ -60,7 +65,7 @@ final class Checkout
             $h .= '</fieldset>';
         } else {
             $p = $products[0];
-            $h .= '<input type="hidden" name="product" value="' . (int) $p['id'] . '" data-price="' . (int) $p['price_minor'] . '" data-kind="' . e($p['kind']) . '">'
+            $h .= '<input type="hidden" name="product" value="' . (int) $p['id'] . '" data-price="' . (int) $p['price_minor'] . '" data-kind="' . e($p['kind']) . '"' . $taxOf($p) . '>'
                 . '<div class="co-item">' . ($p['image'] ? '<img src="' . e(Media::url($p['image'], 480)) . '" alt="" loading="lazy">' : '')
                 . '<span class="nm"><b>' . e($p['name']) . '</b>' . ($p['description'] ? '<small>' . e(str_limit((string) $p['description'], 110)) . '</small>' : '') . '</span>'
                 . '<span class="pr">' . $num((int) $p['price_minor']) . ($p['compare_minor'] ? '<s>' . e(money($p['compare_minor'], $cur)) . '</s>' : '') . '</span></div>';
@@ -92,7 +97,7 @@ final class Checkout
 
         // The extra offer (order bump).
         if ($bump && $bump['active']) {
-            $h .= '<label class="co-bump"><input type="checkbox" name="bump" value="1" data-price="' . (int) $bump['price_minor'] . '" data-kind="' . e($bump['kind']) . '">'
+            $h .= '<label class="co-bump"><input type="checkbox" name="bump" value="1" data-price="' . (int) $bump['price_minor'] . '" data-kind="' . e($bump['kind']) . '"' . $taxOf($bump) . '>'
                 . '<span class="box" aria-hidden="true"></span><span class="txt"><b>' . e(sprintf(Lang::t('Yes, add %s for %s', $ctx), $bump['name'], money($bump['price_minor'], $cur))) . '</b>'
                 . (($s['bump_text'] ?? '') !== '' ? '<small>' . Blocks::inline((string) $s['bump_text']) . '</small>' : '') . '</span>'
                 . ($bump['image'] ? '<img src="' . e(Media::url($bump['image'], 480)) . '" alt="" loading="lazy">' : '') . '</label>';
@@ -119,6 +124,7 @@ final class Checkout
             . '<div class="r"><span>' . $t('Subtotal') . '</span><span data-sum="sub"></span></div>'
             . '<div class="r" data-row="ship" hidden><span>' . $t('Delivery') . '</span><span data-sum="ship"></span></div>'
             . '<div class="r" data-row="disc" hidden><span>' . $t('Discount') . '</span><span data-sum="disc"></span></div>'
+            . ($tax['on'] ? '<div class="r" data-row="tax" hidden><span>' . e($tax['included'] ? sprintf(Lang::t('Includes %s', $ctx), $taxName) : $taxName) . '</span><span data-sum="tax"></span></div>' : '')
             . '<div class="r tot"><span>' . $t('Total') . '</span><span data-sum="total">' . e(money((int) $products[0]['price_minor'], $cur)) . '</span></div></div>'
             . '<div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>'
             . '<button class="btn lg block" type="submit"' . (!$methods ? ' disabled' : '') . '><span>' . e(($d['button'] ?? '') ?: Lang::t('Complete my order', $ctx)) . '</span>'
@@ -148,11 +154,13 @@ final class Checkout
         if ($p['stock'] !== null && (int) $p['stock'] <= 0) {
             return ['error' => 'Sorry, this is sold out.'];
         }
-        $items = [['product_id' => (int) $p['id'], 'kind' => 'main', 'name' => $p['name'], 'qty' => 1, 'unit_minor' => (int) $p['price_minor'], 'total_minor' => (int) $p['price_minor'], 'ptype' => $p['kind']]];
+        $items = [['product_id' => (int) $p['id'], 'kind' => 'main', 'name' => $p['name'], 'qty' => 1, 'unit_minor' => (int) $p['price_minor'], 'total_minor' => (int) $p['price_minor'],
+            'tax_bp' => Tax::rate($store, $p), 'ptype' => $p['kind']]];
         if (!empty($in['bump']) && $s['bump']) {
             $b = Db::one('SELECT * FROM products WHERE id = ? AND store_id = ? AND deleted_at IS NULL AND active = 1', [(int) $s['bump'], $store['id']]);
             if ($b && ($b['stock'] === null || (int) $b['stock'] > 0)) {
-                $items[] = ['product_id' => (int) $b['id'], 'kind' => 'bump', 'name' => $b['name'], 'qty' => 1, 'unit_minor' => (int) $b['price_minor'], 'total_minor' => (int) $b['price_minor'], 'ptype' => $b['kind']];
+                $items[] = ['product_id' => (int) $b['id'], 'kind' => 'bump', 'name' => $b['name'], 'qty' => 1, 'unit_minor' => (int) $b['price_minor'], 'total_minor' => (int) $b['price_minor'],
+                    'tax_bp' => Tax::rate($store, $b), 'ptype' => $b['kind']];
             }
         }
         $subtotal = array_sum(array_column($items, 'total_minor'));
@@ -168,8 +176,10 @@ final class Checkout
             }
             $discount = $coupon['discount'];
         }
-        return ['items' => $items, 'subtotal' => $subtotal, 'shipping' => $shipping, 'discount' => $discount,
-            'total' => max(0, $subtotal + $shipping - $discount), 'physical' => $physical, 'coupon' => $coupon, 'error' => null];
+        $onShip = ($coupon['kind'] ?? '') === 'shipping';
+        $tax = Tax::work($store, $items, $onShip ? 0 : $discount, $shipping, $onShip ? $discount : 0);
+        return ['items' => $items, 'subtotal' => $subtotal, 'shipping' => $shipping, 'discount' => $discount, 'tax' => $tax['tax'], 'tax_detail' => $tax['detail'],
+            'total' => max(0, $subtotal + $shipping - $discount) + $tax['added'], 'physical' => $physical, 'coupon' => $coupon, 'error' => null];
     }
 
     /** A discount code: ['code', 'discount' (minor)] or the reason it doesn't apply. */
@@ -187,7 +197,7 @@ final class Checkout
             'shipping' => $shipping,
             default => min($subtotal, (int) $c['value']),
         };
-        return ['id' => (int) $c['id'], 'code' => $c['code'], 'discount' => $off];
+        return ['id' => (int) $c['id'], 'code' => $c['code'], 'discount' => $off, 'kind' => (string) $c['kind']];
     }
 
     /** Order details on the thank-you page. */
@@ -211,6 +221,9 @@ final class Checkout
         if ((int) $o['discount_minor'] > 0) {
             $rows .= '<div class="r"><span>' . $t('Discount') . '</span><span class="num">−' . e(money($o['discount_minor'], $cur)) . '</span></div>';
         }
+        if ((int) ($o['tax_minor'] ?? 0) > 0) {
+            $rows .= '<div class="r"><span>' . e(Tax::label(json_col($o['tax'] ?? null), $ctx)) . '</span><span class="num">' . e(money((int) $o['tax_minor'], $cur)) . '</span></div>';
+        }
         $status = match ($o['status']) {
             'paid', 'fulfilled' => '<span class="badge ok">' . $t('Paid') . '</span>',
             'awaiting' => '<span class="badge wait">' . $t('Awaiting payment') . '</span>',
@@ -228,6 +241,29 @@ final class Checkout
             }
             $h .= '</div>';
         }
+        // Links modules add for the buyer (the Invoices module: "Invoice"), once the order allows it.
+        $links = empty($ctx['preview']) && !empty($ctx['store']) ? self::links($o, $ctx['store']) : [];
+        if ($links) {
+            $h .= '<div class="receipt-links">';
+            foreach ($links as $l) {
+                $h .= '<a class="btn block" href="' . e($l['url']) . '" target="_blank" rel="noopener">' . e($l['label']) . '</a>';
+            }
+            $h .= '</div>';
+        }
         return $h;
+    }
+
+    /** What the receipt.links filter gives for an order: [['label', 'url' (absolute https)]], cleaned. */
+    public static function links(array $o, array $store): array
+    {
+        $out = [];
+        foreach ((array) Hooks::filter('receipt.links', [], $o, $store) as $l) {
+            $url = (string) ($l['url'] ?? '');
+            $label = trim((string) ($l['label'] ?? ''));
+            if ($label !== '' && preg_match('#^(https?://|/)#', $url)) {
+                $out[] = ['label' => mb_substr($label, 0, 80), 'url' => $url];
+            }
+        }
+        return $out;
     }
 }

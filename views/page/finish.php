@@ -43,6 +43,7 @@ $soldOut = empty($closed) && ($q['error'] ?? null) === 'gone';
     <?php if ((int) $q['discount'] > 0): ?>
       <div class="r"><span><?= $t('Discount') ?><?php $c = $q['coupon']['code'] ?? $order['coupon']; if ($c !== ''): ?><span class="tag"><?= e($c) ?></span><?php endif; ?></span><span>−<?= $m((int) $q['discount']) ?></span></div>
     <?php endif; ?>
+    <?php if ((int) ($q['tax'] ?? 0) > 0): ?><div class="r"><span><?= e(\Venturi\Tax::label($q['tax_detail'] ?? null, $store)) ?></span><span><?= $m((int) $q['tax']) ?></span></div><?php endif; ?>
     <div class="r tot"><span><?= $t('Total') ?></span><span><?= $m((int) $q['total']) ?></span></div>
   </div>
 

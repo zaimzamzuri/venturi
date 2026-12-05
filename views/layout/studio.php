@@ -25,6 +25,8 @@ $more = [
 if (!Auth::can('admin')) {
     $items = array_values(array_filter($items, fn($i) => in_array($i[0], ['orders', 'contacts'], true)));
     $more = [];
+} else {
+    $items = array_merge($items, studio_menu()); // modules' own pages, such as Ads
 }
 $initials = initials((string) ($u['name'] ?? 'V'));
 ?><!doctype html>

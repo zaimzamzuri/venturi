@@ -87,13 +87,14 @@ if (($method === 'GET' || $method === 'HEAD') && is_file($root . '/storage/cache
                 $vid = bin2hex(random_bytes(8));
                 $cookie('_vt', $vid, 395);
             }
-            // Where they came from: kept on the first visit, and an ad click id kept whenever one arrives.
+            // Where they came from: kept from the first visit, and replaced when they come back through another
+            // campaign link, so the last ad they clicked gets the sale. An ad click id is kept whenever one arrives.
             $q = $_GET;
-            if ($new || !isset($_COOKIE['_vta'])) {
+            $tag = fn(string $k, int $n) => is_string($q[$k] ?? null) ? substr($q[$k], 0, $n) : '';
+            if ($new || !isset($_COOKIE['_vta']) || $tag('utm_source', 80) !== '' || $tag('utm_campaign', 120) !== '' || $tag('utm_id', 80) !== '') {
                 $touch = array_filter([
-                    'src' => substr((string) ($q['utm_source'] ?? ''), 0, 80), 'med' => substr((string) ($q['utm_medium'] ?? ''), 0, 80),
-                    'cmp' => substr((string) ($q['utm_campaign'] ?? ''), 0, 120), 'cnt' => substr((string) ($q['utm_content'] ?? ''), 0, 120),
-                    'trm' => substr((string) ($q['utm_term'] ?? ''), 0, 80), 'ref' => substr((string) ($_SERVER['HTTP_REFERER'] ?? ''), 0, 200),
+                    'src' => $tag('utm_source', 80), 'med' => $tag('utm_medium', 80), 'cmp' => $tag('utm_campaign', 120), 'cid' => $tag('utm_id', 80),
+                    'cnt' => $tag('utm_content', 120), 'trm' => $tag('utm_term', 80), 'ref' => substr((string) ($_SERVER['HTTP_REFERER'] ?? ''), 0, 200),
                     'lp' => $slug, 't' => time(),
                 ], fn($v) => $v !== '');
                 $cookie('_vta', rtrim(strtr(base64_encode((string) json_encode($touch)), '+/', '-_'), '='), 90);

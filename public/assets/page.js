@@ -85,7 +85,30 @@
       const sep = /^[A-Za-z]/.test(d.sym) && d.sym.length > 1 && !d.sym.includes('$') ? ' ' : '';
       return (minor < 0 ? '−' : '') + d.sym + sep + num;
     };
-    let discount = 0;
+    let discount = 0, discKind = '';
+    // Tax worked out the way the server does (app/Tax.php): per rate, the discount spread over the items by price.
+    const taxOf = (items, sub, ship) => {
+      if (d.taxRate === undefined) return 0;
+      const incl = d.taxIncl === '1', onShip = discKind === 'shipping';
+      const itemsOff = onShip ? 0 : Math.min(discount, sub), shipOff = onShip ? Math.min(discount, ship) : 0;
+      let given = 0, big = 0;
+      const shares = items.map((i, k) => {
+        const s = sub > 0 ? Math.floor((+i.dataset.price || 0) * itemsOff / sub) : 0;
+        given += s;
+        if ((+i.dataset.price || 0) > (+items[big].dataset.price || 0)) big = k;
+        return s;
+      });
+      if (given < itemsOff && items.length) shares[big] += itemsOff - given;
+      const bases = {};
+      items.forEach((i, k) => { const r = +i.dataset.tax || 0; bases[r] = (bases[r] || 0) + (+i.dataset.price || 0) - shares[k]; });
+      if (d.taxShip === '1' && ship > 0) bases[+d.taxRate] = (bases[+d.taxRate] || 0) + ship - shipOff;
+      let t = 0;
+      for (const r in bases) {
+        const b = bases[r], n = +r;
+        if (n > 0 && b > 0) t += incl ? b - Math.round(b * 10000 / (10000 + n)) : Math.round(b * n / 10000);
+      }
+      return t;
+    };
     const chosen = () => $('input[name=product]:checked', form) || $('input[type=hidden][name=product]', form);
     const update = () => {
       const p = chosen(), bump = $('input[name=bump]', form);
@@ -93,7 +116,10 @@
       const sub = items.reduce((s, i) => s + (+i.dataset.price || 0), 0);
       const physical = items.some(i => i.dataset.kind === 'physical');
       const ship = physical && +d.ship > 0 && !(+d.free > 0 && sub >= +d.free) ? +d.ship : 0;
-      const total = Math.max(0, sub + ship - discount);
+      const tax = taxOf(items, sub, ship);
+      const total = Math.max(0, sub + ship - discount) + (d.taxIncl === '1' ? 0 : tax);
+      const trow = $('[data-row=tax]', form);
+      if (trow) { trow.hidden = !tax; $('[data-sum=tax]', form).textContent = fmt(tax); }
       $('[data-sum=sub]', form).textContent = fmt(sub);
       $('[data-sum=ship]', form).textContent = ship ? fmt(ship) : '';
       $('[data-row=ship]', form).hidden = !ship;
@@ -121,6 +147,7 @@
         const r = await fetch(cbtn.dataset.coupon, { method: 'POST', body: fd, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
         const j = await r.json();
         discount = r.ok ? +j.discount || 0 : 0;
+        discKind = r.ok ? j.kind || '' : '';
         msg.textContent = j.message || '';
         msg.style.color = r.ok ? '' : '#d1343a';
       } catch (e) { msg.textContent = 'Could not check the code. Try again.'; }

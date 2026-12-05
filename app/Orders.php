@@ -48,7 +48,7 @@ final class Orders
                 'store_id' => $store['id'], 'flow_id' => $step['flow_id'], 'number' => $number, 'token' => self::token(),
                 'status' => $offline ? 'awaiting' : 'pending', 'currency' => $store['currency'],
                 'subtotal_minor' => $quote['subtotal'], 'discount_minor' => $quote['discount'], 'shipping_minor' => $quote['shipping'],
-                'total_minor' => $quote['total'], 'paid_minor' => 0, 'customer_id' => $customerId,
+                'tax_minor' => (int) ($quote['tax'] ?? 0), 'tax' => $quote['tax_detail'] ?? null, 'total_minor' => $quote['total'], 'paid_minor' => 0, 'customer_id' => $customerId,
                 'email' => (string) ($buyer['email'] ?? ''), 'name' => (string) $buyer['name'], 'phone' => (string) ($buyer['phone'] ?? ''),
                 'phone_key' => self::phoneKey((string) ($buyer['phone'] ?? '')),
                 'address' => !empty($buyer['address']) ? $buyer['address'] : null, 'payment_method' => $method,
@@ -58,7 +58,7 @@ final class Orders
             ]);
             foreach ($quote['items'] as $i) {
                 Db::insert('order_items', ['order_id' => $orderId, 'product_id' => $i['product_id'], 'step_id' => $step['id'], 'kind' => $i['kind'],
-                    'name' => $i['name'], 'qty' => $i['qty'], 'unit_minor' => $i['unit_minor'], 'total_minor' => $i['total_minor'], 'created_at' => $now]);
+                    'name' => $i['name'], 'qty' => $i['qty'], 'unit_minor' => $i['unit_minor'], 'total_minor' => $i['total_minor'], 'tax_bp' => (int) ($i['tax_bp'] ?? 0), 'created_at' => $now]);
             }
             $paymentId = Db::insert('payments', ['order_id' => $orderId, 'gateway' => $method, 'kind' => 'initial', 'amount_minor' => $quote['total'],
                 'currency' => $store['currency'], 'status' => 'pending', 'detail' => ['step' => (int) $step['id'], 'how' => 'next'], 'created_at' => $now, 'updated_at' => $now]);
@@ -209,10 +209,13 @@ final class Orders
             $o = Db::one('SELECT * FROM orders WHERE id = ? FOR UPDATE', [$order['id']]);
             Db::insert('order_items', ['order_id' => $o['id'], 'product_id' => $item['product_id'] ?? null, 'step_id' => $item['step_id'] ?? null,
                 'kind' => $item['kind'] ?? 'upsell', 'name' => (string) $item['name'], 'qty' => (int) ($item['qty'] ?? 1),
-                'unit_minor' => (int) $item['unit_minor'], 'total_minor' => (int) $item['total_minor'], 'payment_id' => $paymentId, 'created_at' => now()]);
-            $paid = $paymentId ? (int) $item['total_minor'] : 0;
-            Db::run('UPDATE orders SET subtotal_minor = subtotal_minor + ?, total_minor = total_minor + ?, paid_minor = paid_minor + ?, updated_at = ? WHERE id = ?',
-                [(int) $item['total_minor'], (int) $item['total_minor'], $paid, now(), $o['id']]);
+                'unit_minor' => (int) $item['unit_minor'], 'total_minor' => (int) $item['total_minor'], 'tax_bp' => (int) ($item['tax_bp'] ?? 0), 'payment_id' => $paymentId, 'created_at' => now()]);
+            // Its tax joins the order's: added to what's owed when prices don't include it.
+            $tax = self::itemTax($o, $item);
+            $owed = (int) $item['total_minor'] + $tax['added'];
+            $paid = $paymentId ? $owed : 0;
+            Db::run('UPDATE orders SET subtotal_minor = subtotal_minor + ?, tax_minor = tax_minor + ?, tax = ?, total_minor = total_minor + ?, paid_minor = paid_minor + ?, updated_at = ? WHERE id = ?',
+                [(int) $item['total_minor'], $tax['tax'], ($d = Tax::merge(json_col($o['tax']) ?: null, $tax['detail'])) ? json_encode($d) : null, $owed, $paid, now(), $o['id']]);
             if (!empty($item['product_id'])) {
                 Db::run('UPDATE products SET stock = GREATEST(stock - ?, 0) WHERE id = ? AND stock IS NOT NULL', [(int) ($item['qty'] ?? 1), (int) $item['product_id']]);
             }
@@ -225,6 +228,32 @@ final class Orders
         if (!$inTx && !$paymentId) {
             self::upsellAdded((int) $order['id'], $item);
         }
+    }
+
+    /**
+     * The tax on an order's items as they are, with a new discount code ($coupon) or its own discount.
+     * Each item keeps the rate it was ordered at; whether prices include tax is the store's setting now.
+     */
+    public static function taxFor(array $order, array $store, ?array $coupon): array
+    {
+        $items = Db::all('SELECT total_minor, tax_bp FROM order_items WHERE order_id = ? ORDER BY id', [$order['id']]);
+        $was = json_col($order['tax'] ?? null);
+        $discount = $coupon !== null ? (int) $coupon['discount'] : (int) $order['discount_minor'];
+        $onShip = $coupon !== null ? ($coupon['kind'] ?? '') === 'shipping' : (int) ($was['ship_off'] ?? 0) > 0;
+        return Tax::work($store, $items, $onShip ? 0 : $discount, (int) $order['shipping_minor'], $onShip ? $discount : 0);
+    }
+
+    /** The tax on one item added to an order later (an upsell), the way the order was taxed. */
+    public static function itemTax(array $order, array $item): array
+    {
+        $store = Publisher::loadStore((int) $order['store_id']);
+        $was = json_col($order['tax'] ?? null);
+        if ($was) {
+            // The order's own rule (prices with tax or without), even if the store's setting changed since.
+            $store['settings']['tax'] = ['on' => 1, 'rate' => $store['settings']['tax']['rate'] ?? 0, 'name' => $was['name'] ?? 'Tax',
+                'included' => !empty($was['included']) ? '1' : '0', 'number' => $was['number'] ?? ''];
+        }
+        return Tax::work($store, [['total_minor' => (int) $item['total_minor'], 'tax_bp' => (int) ($item['tax_bp'] ?? 0)]], 0, 0, 0);
     }
 
     /** Count the sale once: stock, the discount code's uses, the buyer's totals, the page's conversion. */
@@ -317,6 +346,27 @@ final class Orders
             self::setStatus($order, 'paid');
         }
         Core::activity($sent ? 'order.sent' : 'order.unsent', 'order:' . $order['id'], array_filter(['tracking' => $tracking] + $log));
+        if ($sent && ($o = self::find((int) $order['id']))) {
+            Hooks::fire('order.sent', $o, $tracking, Publisher::loadStore((int) $o['store_id']));
+        }
+        return null;
+    }
+
+    /**
+     * The parcel came back: the buyer didn't take it or pay. Its items go back in stock and the
+     * contact's totals drop. Only for orders to be paid on delivery with nothing paid yet ($by notes
+     * who saw it, like the courier's update). Returns null, or why it can't be done.
+     */
+    public static function markReturned(array $order, array $log = []): ?string
+    {
+        if ($order['status'] !== 'awaiting' || (int) $order['paid_minor'] > 0) {
+            return 'Only orders to be paid on delivery, with nothing paid yet, can be marked returned. For a paid order, refund it.';
+        }
+        self::setStatus($order, 'returned');
+        if ($order['customer_id']) {
+            Db::run('UPDATE customers SET total_minor = GREATEST(total_minor - ?, 0), orders_count = GREATEST(orders_count - 1, 0) WHERE id = ?', [(int) $order['total_minor'], $order['customer_id']]);
+        }
+        Core::activity('order.returned', 'order:' . $order['id'], $log);
         return null;
     }
 
@@ -437,8 +487,9 @@ final class Orders
                 return null;
             }
             $discount = $coupon !== null ? (int) $coupon['discount'] : (int) $o['discount_minor'];
-            $total = max(0, (int) $o['subtotal_minor'] + (int) $o['shipping_minor'] - $discount);
-            Db::update('orders', ['discount_minor' => $discount, 'total_minor' => $total, 'coupon' => $coupon !== null ? (string) $coupon['code'] : $o['coupon'],
+            $tax = self::taxFor($o, Publisher::loadStore((int) $o['store_id']), $coupon);
+            $total = max(0, (int) $o['subtotal_minor'] + (int) $o['shipping_minor'] - $discount) + $tax['added'];
+            Db::update('orders', ['discount_minor' => $discount, 'tax_minor' => $tax['tax'], 'tax' => $tax['detail'], 'total_minor' => $total, 'coupon' => $coupon !== null ? (string) $coupon['code'] : $o['coupon'],
                 'payment_method' => $method, 'status' => $offline ? 'awaiting' : 'pending', 'updated_at' => now()], 'id = ?', [$o['id']]);
             // Earlier tries that never went through are closed, so only this one can be paid.
             Db::run("UPDATE payments SET status = 'cancelled', updated_at = ? WHERE order_id = ? AND kind = 'initial' AND status IN ('pending', 'failed')", [now(), $o['id']]);
@@ -515,7 +566,7 @@ final class Orders
     }
 
     /** Campaign tags as the browser keeps them (short) and their usual names. */
-    public const SOURCE_KEYS = ['src' => 'utm_source', 'med' => 'utm_medium', 'cmp' => 'utm_campaign', 'cnt' => 'utm_content', 'trm' => 'utm_term', 'ref' => 'referrer', 'lp' => 'landing_page'];
+    public const SOURCE_KEYS = ['src' => 'utm_source', 'med' => 'utm_medium', 'cmp' => 'utm_campaign', 'cid' => 'utm_id', 'cnt' => 'utm_content', 'trm' => 'utm_term', 'ref' => 'referrer', 'lp' => 'landing_page'];
 
     /**
      * Where a buyer came from, with the campaign tags also under their usual names (utm_source and
@@ -551,11 +602,11 @@ final class Orders
             'id' => (int) $o['id'], 'number' => (int) $o['number'], 'store_id' => (int) $o['store_id'], 'flow_id' => $o['flow_id'] ? (int) $o['flow_id'] : null,
             'status' => $o['status'], 'currency' => $o['currency'],
             'subtotal' => (int) $o['subtotal_minor'], 'discount' => (int) $o['discount_minor'], 'shipping' => (int) $o['shipping_minor'],
-            'total' => (int) $o['total_minor'], 'paid' => (int) $o['paid_minor'], 'total_text' => money((int) $o['total_minor'], $o['currency']),
+            'tax' => (int) $o['tax_minor'], 'tax_detail' => json_col($o['tax']) ?: null, 'total' => (int) $o['total_minor'], 'paid' => (int) $o['paid_minor'], 'total_text' => money((int) $o['total_minor'], $o['currency']),
             'customer' => ['id' => $o['customer_id'] ? (int) $o['customer_id'] : null, 'name' => $o['name'], 'email' => $o['email'], 'phone' => $o['phone']],
             'address' => $o['address'] ?: null,
             'items' => array_map(fn($i) => ['product_id' => $i['product_id'] ? (int) $i['product_id'] : null, 'kind' => $i['kind'], 'name' => $i['name'],
-                'qty' => (int) $i['qty'], 'unit' => (int) $i['unit_minor'], 'total' => (int) $i['total_minor']], $o['items']),
+                'qty' => (int) $i['qty'], 'unit' => (int) $i['unit_minor'], 'total' => (int) $i['total_minor'], 'tax_rate' => (int) ($i['tax_bp'] ?? 0)], $o['items']),
             'payment_method' => $o['payment_method'], 'coupon' => $o['coupon'] !== '' ? $o['coupon'] : null,
             'fulfillment' => $o['fulfillment'], 'tracking' => $o['tracking'] !== '' ? $o['tracking'] : null,
             'source' => $src ?: null,

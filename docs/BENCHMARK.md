@@ -52,8 +52,8 @@ Google counts a page as good when LCP is 2.5 s or less and CLS 0.1 or less.
 
 | | Venturi | WordPress + WooCommerce |
 |:---|---:|---:|
-| Download | **0.75 MB** (tar.gz, Venturi 0.3.0) | 49.5 MB (33.7 + 15.8, the two zips) |
-| Unpacked | **2.2 MB, 238 files** (130 PHP, Venturi 0.3.0) | 159 MB, 9,239 files (5,174 PHP) |
+| Download | **0.90 MB** (tar.gz, Venturi 0.4.0) | 49.5 MB (33.7 + 15.8, the two zips) |
+| Unpacked | **2.7 MB, 264 files** (143 PHP, Venturi 0.4.0) | 159 MB, 9,239 files (5,174 PHP) |
 | Database tables | **25** | 52 |
 
 ### With a page cache

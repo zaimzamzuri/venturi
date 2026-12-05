@@ -2,7 +2,7 @@
 /**
  * One order: what was bought, how it was paid, where it goes, where the buyer came from.
  * @var array $store @var array $o @var array $payments @var ?array $customer @var ?array $flow @var array $log
- * @var bool $canRefund @var string $wa @var array $others @var array $history @var bool $asksToConfirm
+ * @var bool $canRefund @var string $wa @var array $others @var array $history @var bool $asksToConfirm @var string $cards
  */
 use Venturi\Countries;
 use Venturi\Orders as O;
@@ -55,11 +55,13 @@ foreach ($payments as $p) {
 }
 $acts = ['order.paid' => ['cash', 'Marked paid'], 'order.sent' => ['truck', 'Marked sent'], 'order.unsent' => ['undo', 'Marked not sent'],
     'order.cancelled' => ['x-circle', 'Cancelled'], 'order.refunded' => ['undo', 'Refunded'], 'order.receipt' => ['mail', 'Receipt sent again'],
-    'order.confirmed' => ['check-circle', 'Marked confirmed'], 'order.returned' => ['undo', 'Marked returned (the parcel came back)']];
+    'order.confirmed' => ['check-circle', 'Marked confirmed'], 'order.returned' => ['undo', 'Marked returned (the parcel came back)'],
+    'order.booked' => ['truck', 'Courier booked']];
 foreach ($log as $l) {
     $d = json_col($l['data']);
     [$ic, $tx] = $acts[$l['action']] ?? ['info', $l['action']];
-    $events[] = ['t' => $l['created_at'], 'i' => $ic, 'text' => $tx . (isset($d['tracking']) ? ' · ' . $d['tracking'] : '') . (isset($d['to']) ? ' to ' . $d['to'] : ''), 'by' => $l['user_name']];
+    $events[] = ['t' => $l['created_at'], 'i' => $ic, 'text' => $tx . (isset($d['courier']) ? ' · ' . $d['courier'] : '') . (isset($d['tracking']) ? ' · ' . $d['tracking'] : '') . (isset($d['to']) ? ' to ' . $d['to'] : ''),
+        'by' => $l['user_name'] ?: (is_string($d['by'] ?? null) && $d['by'] !== 'hand' ? $d['by'] : null)];
 }
 usort($events, fn($x, $y) => strcmp($x['t'], $y['t']));
 ?>
@@ -147,10 +149,11 @@ usort($events, fn($x, $y) => strcmp($x['t'], $y['t']));
         <?php endforeach; ?>
       </div>
       <div class="sums">
-        <?php if ((int) $o['shipping_minor'] || (int) $o['discount_minor']): ?>
+        <?php if ((int) $o['shipping_minor'] || (int) $o['discount_minor'] || (int) $o['tax_minor']): ?>
           <div><span>Subtotal</span><span class="num"><?= $m($o['subtotal_minor']) ?></span></div>
           <?php if ((int) $o['shipping_minor']): ?><div><span>Delivery</span><span class="num"><?= $m($o['shipping_minor']) ?></span></div><?php endif; ?>
           <?php if ((int) $o['discount_minor']): ?><div><span>Discount<?= $o['coupon'] !== '' ? ' <span class="tag">' . e($o['coupon']) . '</span>' : '' ?></span><span class="num">−<?= $m($o['discount_minor']) ?></span></div><?php endif; ?>
+          <?php if ((int) $o['tax_minor']): ?><div><span><?= e(\Venturi\Tax::label(json_col($o['tax']), [])) ?></span><span class="num"><?= $m($o['tax_minor']) ?></span></div><?php endif; ?>
         <?php endif; ?>
         <div class="tot"><span>Total</span><span class="num"><?= $m($o['total_minor']) ?></span></div>
         <div class="muted"><span><?= $o['status'] === 'refunded' ? 'Paid, then refunded' : 'Paid' ?></span><span class="num"><?= $m($o['paid_minor']) ?></span></div>
@@ -211,14 +214,16 @@ usort($events, fn($x, $y) => strcmp($x['t'], $y['t']));
         <button class="btn sm" type="button" data-copy="#courier" data-copied="Address copied"><?= icon('copy', 'sm') ?>Copy</button></div>
       <div class="card-body"><p class="pre"><?= e(implode("\n", $addrLines)) ?></p>
         <textarea id="courier" hidden readonly><?= e($courier) ?></textarea>
-        <?php if ($o['tracking'] !== ''): ?><p class="small" style="margin-top:12px"><?= icon('truck', 'sm') ?> Tracking <span class="mono"><?= e($o['tracking']) ?></span></p><?php endif; ?></div>
+        <?php if ($o['tracking'] !== ''): ?><p class="small row" style="margin-top:12px;gap:6px"><?= icon('truck', 'sm') ?><span>Tracking <span class="mono"><?= e($o['tracking']) ?></span></span></p><?php endif; ?></div>
     </section>
     <?php endif; ?>
+
+    <?= $cards /* modules' cards (studio.order), like booking a courier: HTML the module escaped */ ?>
 
     <section class="card">
       <div class="card-head"><h2 class="h3">Where they came from</h2></div>
       <div class="card-body">
-        <?php $src = array_filter(['Source' => $t['utm_source'] ?? '', 'Medium' => $t['utm_medium'] ?? '', 'Campaign' => $t['utm_campaign'] ?? '', 'Ad' => $t['utm_content'] ?? '', 'Keyword' => $t['utm_term'] ?? ''], fn($v) => $v !== '');
+        <?php $src = array_filter(['Source' => $t['utm_source'] ?? '', 'Medium' => $t['utm_medium'] ?? '', 'Campaign' => $t['utm_campaign'] ?? '', 'Campaign ID' => $t['utm_id'] ?? '', 'Ad' => $t['utm_content'] ?? '', 'Keyword' => $t['utm_term'] ?? ''], fn($v) => $v !== '');
           $clicks = array_keys(array_filter(['Meta ad' => $t['fbc'] ?? '', 'Google ad' => $t['gclid'] ?? '', 'TikTok ad' => $t['ttclid'] ?? ''])); ?>
         <?php if (!$src && !$clicks): ?>
           <p class="muted small">No ad or campaign link. They came straight to the page, or from a link without UTM tags.</p>

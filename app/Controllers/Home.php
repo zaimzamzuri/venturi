@@ -7,6 +7,7 @@ namespace Venturi\Controllers;
 
 use Venturi\Auth;
 use Venturi\Db;
+use Venturi\Hooks;
 use Venturi\Packages;
 use Venturi\Stats;
 
@@ -36,6 +37,7 @@ final class Home
         }
         studio_page('studio/today', [
             'title' => 'Today', 'nav' => 'today', 'store' => $store, 'range' => $range,
+            'cards' => (string) Hooks::filter('studio.today', '', $store, $range),
             'summary' => Stats::summary($store, $range),
             'days' => Stats::salesByDay($store, 14),
             'flows' => $flows,
