@@ -399,6 +399,7 @@
       + '<div class="field page-bg"' + (theme.dark ? ' hidden' : '') + '><span class="flabel">Page background</span><div class="swatches bgs"></div>'
       + '<label class="row small">Own background <input type="color" class="bgcolor" value="' + esc(theme.bg || '#ffffff') + '"></label></div>'
       + '<div class="field"><span class="flabel">Font</span><div class="fonts"></div></div>'
+      + '<div class="field"><span class="flabel">Headings</span><div class="seg heads"></div></div>'
       + '<div class="field"><span class="flabel">Corners</span><div class="seg corners"></div></div>'
       + '<label class="row between small"><span>Dark pages</span><span class="switch"><input type="checkbox" class="dark"' + (theme.dark ? ' checked' : '') + '><span class="track"></span></span></label></div>');
     Object.entries(B.presets).forEach(([k, [name, hex]]) => {
@@ -417,6 +418,11 @@
       const b = el('<button type="button" class="font-b f-' + k + '" aria-pressed="' + (theme.font === k) + '"><b>' + esc(name) + '</b><span>' + esc(sub) + '</span></button>');
       b.addEventListener('click', () => { theme.font = k; renderPage(); saveTheme(); });
       $('.fonts', look).appendChild(b);
+    });
+    Object.entries(B.headings || {}).forEach(([k, l]) => {
+      const b = el('<button type="button" aria-pressed="' + ((theme.headings || 'normal') === k) + '">' + esc(l) + '</button>');
+      b.addEventListener('click', () => { theme.headings = k; renderPage(); saveTheme(); });
+      $('.heads', look).appendChild(b);
     });
     [[0, 'Square'], [8, 'Soft'], [14, 'Round'], [24, 'Pill']].forEach(([r, l]) => {
       const b = el('<button type="button" aria-pressed="' + (+theme.radius === r) + '">' + l + '</button>');

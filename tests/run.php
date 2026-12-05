@@ -444,6 +444,10 @@ T::section('Page colours always read well', function () {
     T::ok('every page background offered is light enough', !array_filter(Theme::PAGES, fn($p) => !Theme::lightEnough($p[1])));
     T::same('mid grey gets black words', Theme::readableOn('#777777'), '#000000');
     T::ok('buttons follow --accent, so the store\'s own CSS can recolour them', str_contains(Theme::vars(['accent' => '#1f5fe0']), '--btn-bg:var(--accent);--btn-ink:var(--accent-ink)'));
+    T::same('headings are normal width unless the store picks otherwise, and a made-up width is normal', [Theme::merge([])['headings'], Theme::merge(['headings' => 'huge'])['headings']], ['normal', 'normal']);
+    T::ok('narrow and wide headings reach the page as --hw', str_contains(Theme::vars([]), '--hw:100%;') && str_contains(Theme::vars(['headings' => 'narrow']), '--hw:88%;') && str_contains(Theme::vars(['headings' => 'wide']), '--hw:112%;'));
+    $css = (string) file_get_contents(ROOT . '/views/page/page.css');
+    T::ok('page headings and prices take their width from --hw, normal by default', substr_count($css, 'font-stretch:var(--hw,100%)') === 3 && !preg_match('/font-stretch:1\d\d%/', $css));
 });
 
 T::section('This site\'s address', function () {

@@ -38,6 +38,7 @@ final class Editor
             'presets' => Theme::PRESETS,
             'pages' => Theme::PAGES,
             'fonts' => array_map(fn($f) => [$f[0], $f[1]], Theme::FONTS),
+            'headings' => array_map(fn($h) => $h[0], Theme::HEADINGS),
             'urls' => ['render' => studio_url('render'), 'save' => studio_url('variants/' . $variant['id'] . '/doc'), 'publish' => studio_url('variants/' . $variant['id'] . '/publish'),
                 'media' => studio_url('media'), 'theme' => studio_url('theme'), 'flow' => studio_url('flows/' . $flow['id']), 'preview' => studio_url('variants/' . $variant['id'] . '/preview')],
         ];
@@ -114,7 +115,7 @@ final class Editor
         echo $html;
     }
 
-    /** The store's look (from the editor's Page & look tab): accent, font, corners, page background. */
+    /** The store's look (from the editor's Page & look tab): accent, font, heading width, corners, page background. */
     public function theme(): void
     {
         $store = current_store();
@@ -122,7 +123,7 @@ final class Editor
         if ($bg !== null && !Theme::lightEnough($bg)) {
             json_out(['error' => 'too_dark', 'message' => 'That background is too dark for dark text. Pick a lighter one, or turn on Dark pages.'], 422);
         }
-        $t = Theme::merge(['accent' => input('accent'), 'font' => input('font'), 'radius' => input_int('radius', 14), 'bg' => input('bg', '#ffffff'), 'dark' => input_bool('dark')]);
+        $t = Theme::merge(['accent' => input('accent'), 'font' => input('font'), 'headings' => input('headings', 'normal'), 'radius' => input_int('radius', 14), 'bg' => input('bg', '#ffffff'), 'dark' => input_bool('dark')]);
         Db::update('stores', ['theme' => $t, 'updated_at' => now()], 'id = ?', [$store['id']]);
         \Venturi\Jobs::push('publish', ['store_id' => (int) $store['id']]);
         json_out(['ok' => true, 'theme' => $t, 'message' => 'The look is saved for every page of ' . $store['name'] . '.']);

@@ -55,6 +55,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Accent colour.** Pick one of 7 ready colours or your own, and buttons, marks and highlights follow it. <!-- src: app/Theme.php:11 counted: 7 entries in Theme::PRESETS -->
 - **Page background.** Choose one of 6 soft backgrounds or your own colour. <!-- src: app/Theme.php:22 counted: 6 entries in Theme::PAGES -->
 - **Fonts.** Choose from 4 font styles for your pages. <!-- src: app/Theme.php:31 counted: 4 entries in Theme::FONTS -->
+- **Heading width.** Show headlines and prices at normal width, narrow so a long headline fits a phone, or wide. <!-- src: app/Theme.php:39 counted: 3 entries in Theme::HEADINGS -->
 - **Corners.** Make buttons and boxes square, soft, round or pill shaped. <!-- src: public/assets/editor.js:421 -->
 - **Dark pages.** Switch a store's pages to a dark look with one toggle. <!-- src: public/assets/editor.js:426 -->
 - **Always readable.** Text, button and highlight colours are picked for you so they stay easy to read on any colour you choose. <!-- src: app/Theme.php:65 -->

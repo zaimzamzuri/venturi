@@ -1,5 +1,5 @@
 <?php
-// A store's look on its buyer pages: one accent colour, a font, corner roundness. Everything else
+// A store's look on its buyer pages: one accent colour, a font, heading width, corner roundness. Everything else
 // (text colour on buttons, hover shades) is worked out so it always reads well.
 
 declare(strict_types=1);
@@ -35,9 +35,16 @@ final class Theme
         'rounded' => ['Rounded', 'Soft and friendly', "ui-rounded, 'SF Pro Rounded', 'Nunito', 'Quicksand', system-ui, sans-serif"],
     ];
 
+    /** How wide headings and prices are drawn (Archivo has every width; other fonts keep their own). */
+    public const HEADINGS = [
+        'normal' => ['Normal', '100%'],
+        'narrow' => ['Narrow', '88%'],
+        'wide'   => ['Wide', '112%'],
+    ];
+
     public static function defaults(): array
     {
-        return ['accent' => '#ff5a36', 'font' => 'archivo', 'radius' => 14, 'bg' => '#ffffff', 'dark' => false];
+        return ['accent' => '#ff5a36', 'font' => 'archivo', 'headings' => 'normal', 'radius' => 14, 'bg' => '#ffffff', 'dark' => false];
     }
 
     public static function merge(array $t): array
@@ -47,6 +54,7 @@ final class Theme
         $t['accent'] = self::hex((string) $t['accent']) ?? $d['accent'];
         $t['bg'] = self::hex((string) $t['bg']) ?? $d['bg'];
         $t['font'] = isset(self::FONTS[$t['font']]) ? $t['font'] : 'archivo';
+        $t['headings'] = isset(self::HEADINGS[$t['headings']]) ? $t['headings'] : 'normal';
         $t['radius'] = max(0, min(28, (int) $t['radius']));
         $t['dark'] = (bool) $t['dark'];
         if (!self::lightEnough($t['bg'])) {
@@ -95,7 +103,7 @@ final class Theme
             . '--btn-bg:' . $ref($btn) . ';--btn-ink:' . $inkRef($btn, $btnInk) . ";--btn-ring:$btnRing;"
             . '--dark-btn:' . $ref($darkBtn) . ';--dark-btn-ink:' . $inkRef($darkBtn, $darkBtnInk) . ";--dark-btn-ring:$darkRing;"
             . '--ink-soft:' . self::alpha($accentInk, 0.14) . ';--ink-line:' . self::alpha($accentInk, 0.3) . ';'
-            . '--radius:' . $t['radius'] . 'px;--font:' . self::FONTS[$t['font']][2] . ';';
+            . '--radius:' . $t['radius'] . 'px;--font:' . self::FONTS[$t['font']][2] . ';--hw:' . self::HEADINGS[$t['headings']][1] . ';';
     }
 
     /** $hex, moved towards $toward in small steps until it reads ($min:1) on every one of $backgrounds. */
