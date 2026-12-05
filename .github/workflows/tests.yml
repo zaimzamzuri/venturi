@@ -1,0 +1,77 @@
+# Every push and pull request runs Venturi's checks: first without a database, then with one,
+# on each PHP version Venturi supports, against MySQL and MariaDB.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: PHP ${{ matrix.php }} · ${{ matrix.db }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.3', db: 'mysql:8.4', ping: 'mysqladmin ping -h 127.0.0.1 -proot' }
+          - { php: '8.3', db: 'mariadb:10.6', ping: 'healthcheck.sh --connect --innodb_initialized' }
+          - { php: '8.4', db: 'mysql:8.4', ping: 'mysqladmin ping -h 127.0.0.1 -proot' }
+          - { php: '8.4', db: 'mariadb:11.4', ping: 'healthcheck.sh --connect --innodb_initialized' }
+          - { php: '8.5', db: 'mariadb:11.8', ping: 'healthcheck.sh --connect --innodb_initialized' }
+    services:
+      db:
+        image: ${{ matrix.db }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
+          MYSQL_DATABASE: venturi_tests
+          MARIADB_DATABASE: venturi_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "${{ matrix.ping }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, curl, openssl, sodium, mbstring, gd, zip, intl
+          ini-values: memory_limit=512M, zend.assertions=1
+          coverage: none
+          tools: none
+
+      - name: Settings for the checks
+        run: |
+          cat > config.php <<'PHP'
+          <?php
+          define('DB_HOST', '127.0.0.1');
+          define('DB_PORT', 3306);
+          define('DB_NAME', 'venturi');
+          define('DB_USER', 'root');
+          define('DB_PASS', 'root');
+          PHP
+          echo "define('APP_KEY', '$(php -r 'echo base64_encode(random_bytes(32));')');" >> config.php
+
+      - name: Checks without a database
+        run: php tests/run.php
+
+      - name: Checks with the database (whole sales)
+        env:
+          VENTURI_TEST_DB: venturi_tests
+        run: php tests/run.php
