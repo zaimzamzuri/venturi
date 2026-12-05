@@ -29,6 +29,11 @@ abstract class Module
     {
     }
 
+    /** Runs once when the admin turns the module off (stop what runs outside boot(), like a file public/index.php reads). */
+    public function disabled(): void
+    {
+    }
+
     /** Null when the module is set up; otherwise what is missing, shown on its card. */
     public function ready(): ?string
     {

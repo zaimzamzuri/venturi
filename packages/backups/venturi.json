@@ -1,0 +1,9 @@
+{
+  "id": "backups",
+  "type": "module",
+  "name": "Backups",
+  "version": "1.0.0",
+  "group": "Your site",
+  "description": "Your orders, customers, pages and settings backed up every day, with your pictures and files, and copied to S3-compatible storage (Amazon S3, Cloudflare R2, Backblaze B2...) or an SFTP server, sealed with your passphrase. Restore any backup from here, with an undo.",
+  "author": "Venturi"
+}

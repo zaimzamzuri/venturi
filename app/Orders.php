@@ -93,6 +93,14 @@ final class Orders
         return $p ?: null;
     }
 
+    /** The code of the payment a service knows by $reference (the id start() returned), or null. */
+    public static function paymentCodeByReference(string $gateway, string $reference): ?string
+    {
+        $p = Db::one('SELECT p.id, o.number FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.gateway = ? AND p.reference = ? ORDER BY p.id DESC LIMIT 1',
+            [$gateway, mb_substr($reference, 0, 120)]);
+        return $p ? 'VT-' . $p['number'] . '-' . $p['id'] : null;
+    }
+
     /** What start() and chargeSaved() get to describe a payment. */
     public static function paymentData(array $payment, array $order, array $store, array $urls, bool $saveMethod, bool $test): array
     {

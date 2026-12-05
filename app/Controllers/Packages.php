@@ -65,6 +65,13 @@ final class Packages
                 }
             }
         }
+        if (!$on && $p['type'] === 'module' && $p['enabled'] && ($obj = P::module($pkg))) {
+            try {
+                $obj->disabled();
+            } catch (\Throwable $e) {
+                \Venturi\Log::error($e);
+            }
+        }
         P::setEnabled($pkg, $on);
         PackageForm::republish();
         Core::activity($on ? 'package.on' : 'package.off', 'package:' . $pkg);

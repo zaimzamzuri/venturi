@@ -78,7 +78,7 @@ final class Router
                 redirect('studio/login');
             }
             if ($method === 'POST' && !csrf_ok()) {
-                abort(419);
+                self::badToken();
             }
             // The owner asks everyone to use two-step sign-in: until it's on, only Your account opens.
             if (TwoStep::required() && !TwoStep::enabled(Auth::user()) && !preg_match('#^/studio/(account|logout)#', path())) {
@@ -92,7 +92,7 @@ final class Router
         }
         if ($guard === 'csrf') {
             if ($method === 'POST' && !csrf_ok()) {
-                abort(419);
+                self::badToken();
             }
             return;
         }
@@ -101,5 +101,16 @@ final class Router
                 abort(403);
             }
         }
+    }
+
+    /** A form without its token. One bigger than PHP takes arrives empty, token and all: say that, not "page expired". */
+    private static function badToken(): never
+    {
+        $limit = (string) ini_get('post_max_size');
+        $max = (int) $limit * (['k' => 1024, 'm' => 1048576, 'g' => 1073741824][strtolower(substr(trim($limit), -1))] ?? 1);
+        if (!$_POST && $max > 0 && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) {
+            abort(413, 'That file is too big','What you sent is bigger than this server takes (' . $limit . '). Send a smaller file, or ask your host to raise post_max_size and upload_max_filesize.');
+        }
+        abort(419);
     }
 }

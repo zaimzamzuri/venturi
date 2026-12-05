@@ -103,7 +103,9 @@ abstract class PaymentGateway
      *
      * Return null when it proves nothing (no valid signature, a payment the service doesn't know).
      * Otherwise return:
-     *   ['payment_id' => .., 'status' => 'paid' | 'pending' | 'failed' | 'cancelled',
+     *   ['payment_id' => .. (or '' when the service sends back only its own id: Venturi then finds
+     *                    the payment by the 'reference' start() returned for it),
+     *    'status' => 'paid' | 'pending' | 'failed' | 'cancelled',
      *    'amount_minor' => the amount paid in minor units, 'currency' => its ISO code,
      *    'reference' => the service's id for the payment,
      *    'saved_method' => (optional) what chargeSaved() needs later, e.g. "cus_123|pm_456"]
@@ -115,6 +117,18 @@ abstract class PaymentGateway
      * only once, so the same notification arriving twice is harmless.
      */
     abstract public function confirm(array $request): ?array;
+
+    /**
+     * For services that send every buyer back to one fixed address, set once in their dashboard
+     * (venturi.json lists "fixed_return" in capabilities, and Studio shows that address to paste):
+     * the payment_id a buyer coming back names, read from the fields the service added ($request
+     * as in confirm(), kind 'return'). '' when there is none. Venturi then asks confirm() what the
+     * return proves, as for any other.
+     */
+    public function returnedPayment(array $request): string
+    {
+        return '';
+    }
 
     /** The body Venturi answers a notification with after handling it ('OK' unless the service wants another). */
     public function acknowledge(?array $result): string

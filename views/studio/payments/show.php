@@ -1,7 +1,7 @@
 <?php
 /**
  * @var array $store @var array $p @var \Venturi\PaymentGateway $g @var array $fields @var array $saved @var array $wording
- * @var ?string $ready @var string $icon @var string $readme @var string $notify
+ * @var ?string $ready @var string $icon @var string $readme @var string $notify @var string $returnTo
  */
 $fits = !$p['currencies'] || in_array($store['currency'], $p['currencies'], true);
 $caps = ['redirect' => 'Buyers pay on its own page', 'webhook' => 'Confirms payments server to server', 'one_click' => 'One-click upsells (charges the saved card again)', 'refund' => 'Refunds from Studio'];
@@ -46,6 +46,12 @@ $caps = ['redirect' => 'Buyers pay on its own page', 'webhook' => 'Confirms paym
   </form>
 
   <aside class="stack">
+    <?php if (in_array('fixed_return', $p['capabilities'], true)): ?>
+    <section class="card">
+      <div class="card-head"><div><h2 class="h3">Return address</h2><div class="sub">Paste it in <?= e($p['name']) ?>'s dashboard as the return URL: buyers come back here after paying.</div></div></div>
+      <div class="card-body"><div class="copy"><code id="return-url"><?= e($returnTo) ?></code><button class="btn sm ghost icon" type="button" data-copy="#return-url" data-copied="Address copied" aria-label="Copy"><?= icon('copy', 'sm') ?></button></div></div>
+    </section>
+    <?php endif; ?>
     <?php if (in_array('webhook', $p['capabilities'], true)): ?>
     <section class="card">
       <div class="card-head"><div><h2 class="h3">Notification address</h2><div class="sub">Paste it in <?= e($p['name']) ?>'s dashboard (webhooks or callback URL).</div></div></div>

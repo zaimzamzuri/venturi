@@ -291,7 +291,7 @@ T::section('The guides for AI match the code', function () {
         T::ok("PAYMENT_PACKAGE_BLUEPRINT.md explains {$m->name}()", str_contains($pay, $m->name . '('));
     }
     $fired = [];
-    foreach (php_files([ROOT . '/app']) as $f) {
+    foreach (php_files([ROOT . '/app', ROOT . '/packages']) as $f) {
         preg_match_all("/Hooks::(?:fire|filter)\\(\\s*'([a-z_.]+)'/", (string) file_get_contents($f), $m);
         foreach ($m[1] as $h) {
             $fired[$h] = true;
@@ -469,6 +469,46 @@ T::section('Two-step sign-in codes', function () {
     };
     T::ok('its QR code: square, a valid size, the three corner marks', $n >= 21 && ($n - 17) % 4 === 0 && count($m[0]) === $n && $corner(0, 0) && $corner(0, $n - 7) && $corner($n - 7, 0));
     T::ok('... drawn as an SVG', str_starts_with(Venturi\QrCode::svg($uri), '<svg'));
+});
+
+T::section('Malaysian payment signatures', function () {
+    $load = function (string $id, array $settings): PaymentGateway {
+        require_once ROOT . "/packages/$id/gateway.php";
+        $class = 'Pkg\\' . str_replace(' ', '', ucwords(str_replace('-', ' ', $id))) . '\\Gateway';
+        return (new $class())->bind(json_decode((string) file_get_contents(ROOT . "/packages/$id/venturi.json"), true), $settings);
+    };
+    // Billplz's own worked example (API docs, X Signature, the redirect).
+    $bp = $load('billplz', ['x_signature' => 'S-s7b4yWpp9h7rrkNM1i3Z_g']);
+    $back = ['billplz' => ['id' => 'zq0tm2wc', 'paid' => 'true', 'paid_at' => '2018-09-27 15:15:09 +0800']];
+    T::same('Billplz: the text an X Signature signs, as in its docs', Pkg\Billplz\Gateway::source($back), 'billplzidzq0tm2wc|billplzpaid_at2018-09-27 15:15:09 +0800|billplzpaidtrue');
+    $back['billplz']['x_signature'] = '4aab095fe5a39b1d534500988f9a0cb085cd1b6d5bbb55dd4e02ea6fa102b47b';
+    T::ok('Billplz: the docs\' signature is right', $bp->signed($back));
+    $back['billplz']['paid'] = 'false';
+    T::ok('... and wrong once a field changes', !$bp->signed($back));
+    $note = ['id' => 'abc', 'paid' => 'true', 'amount' => '5790', 'state' => 'paid'];
+    $note['x_signature'] = hash_hmac('sha256', 'amount5790|idabc|paidtrue|statepaid', 'S-s7b4yWpp9h7rrkNM1i3Z_g');
+    T::ok('Billplz: a notice signed over its sorted fields', $bp->signed($note));
+    T::ok('... not with another key', !$load('billplz', ['x_signature' => 'other'])->signed($note));
+    T::ok('... nor without the key set', !$load('billplz', [])->signed($note));
+    // senangPay: secret key, then status_id, order_id, transaction_id, msg (HMAC-SHA256 keyed with the secret, or MD5).
+    $sp = $load('senangpay', ['merchant_id' => '123', 'secret_key' => '53-784', 'hash' => 'sha256']);
+    $f = ['status_id' => '1', 'order_id' => 'VT-1042-7', 'transaction_id' => '1611', 'msg' => 'Payment_was_successful'];
+    $f['hash'] = hash_hmac('sha256', '53-7841VT-1042-71611Payment_was_successful', '53-784');
+    T::ok('senangPay: a signed answer', $sp->signed($f));
+    T::ok('... not once the status changes', !$sp->signed(['status_id' => '0'] + $f));
+    T::ok('... nor with the MD5 type picked', !$load('senangpay', ['secret_key' => '53-784', 'hash' => 'md5'])->signed($f));
+    $f['hash'] = md5('53-7841VT-1042-71611Payment_was_successful');
+    T::ok('senangPay: an MD5 answer, for older accounts', $load('senangpay', ['secret_key' => '53-784', 'hash' => 'md5'])->signed($f));
+    $f2 = ['msg' => 'Payment was successful'] + $f;
+    $f2['hash'] = hash_hmac('sha256', '53-7841VT-1042-71611Payment was successful', '53-784');
+    T::ok('senangPay: a message with spaces', $sp->signed($f2));
+    $start = $sp->start(['payment_id' => 'VT-1042-7', 'order' => '1042', 'amount' => '57.90', 'amount_minor' => 5790, 'currency' => 'MYR',
+        'description' => 'Glow Serum (30 ml) + 1 more', 'customer' => ['name' => 'Aina', 'email' => 'aina@example.com', 'phone' => '+60 12-345 6789']]);
+    parse_str((string) parse_url($start['url'], PHP_URL_QUERY), $q);
+    T::same('senangPay: the payment form', [strtok($start['url'], '?'), $q['detail'], $q['amount'], $q['order_id'], $q['phone']],
+        ['https://app.senangpay.my/payment/123', 'Order_1042_Glow_Serum_30_ml_1_more', '57.90', 'VT-1042-7', '+60123456789']);
+    T::same('... signed over detail, amount and payment id', $q['hash'], hash_hmac('sha256', '53-784Order_1042_Glow_Serum_30_ml_1_more57.90VT-1042-7', '53-784'));
+    T::same('senangPay: the payment a buyer coming back names', $sp->returnedPayment(['query' => ['order_id' => 'VT-1042-7'], 'post' => []]), 'VT-1042-7');
 });
 
 T::section('Split tests: how sure we can be', function () {
@@ -698,6 +738,8 @@ if ($testDb === '') {
         T::same('paid', [$o['status'], (int) $o['paid_minor']], ['paid', $total]);
         T::same('stock goes down now', $stock($W['serum']), 2);
         T::ok('a second confirmation (a webhook after the redirect) changes nothing', !Orders::markPaid((int) $p['id'], ['amount_minor' => $total, 'currency' => 'MYR', 'reference' => 'tp_1']));
+        T::same('a notice naming only the service\'s own id finds the payment', Orders::paymentCodeByReference('test-pay', $reload($p, 'payments')['reference'] ?? ''), Orders::paymentCode($p, $o));
+        T::same('... an id no payment has finds none', Orders::paymentCodeByReference('test-pay', 'tp_nobody'), null);
         $jobs = $paidJobs((int) $o['id']);
         T::same('the sale is announced once', [count($jobs), $jobs[0]['first'] ?? null], [1, true]);
         T::same('it can be sent now', Orders::markSent($o, true), null);
@@ -1012,6 +1054,345 @@ PHP);
         $m->remind((int) $gone['id'], 1);
         T::same('none when they bought in another order since', count($mails('hana@example.com')), 0);
         Packages::setEnabled('recovery', false);
+        Packages::forget();
+    });
+
+    T::section('Affiliates', function () use (&$W, $reload) {
+        $store = $W['store'];
+        $sid = (int) $store['id'];
+        $wording = fn() => array_key_exists('Affiliate pages', Words::catalogue('en'));
+        T::ok('their pages\' wording is hidden while the module is off', !$wording());
+        Packages::setEnabled('affiliates', true);
+        Packages::saveSettings('affiliates', ['_stores' => [$sid => ['rate' => '10', 'base' => 'items', 'days' => '30', 'credit' => 'last', 'hold' => '0', 'signup' => 'approve', 'sale_email' => '1', 'param' => 'ref']]]);
+        Packages::forget();
+        Venturi\Migrator::up();
+        T::ok('... and in Settings > Wording once it is on', $wording());
+        $m = Packages::module('affiliates');
+        T::same('a percent as typed: 7.5, 10%, 12,5', [$m::bp('7.5'), $m::bp('10%'), $m::bp('12,5')], [750, 1000, 1250]);
+        T::same('... not over 100, nor words', [$m::bp('101'), $m::bp('ten'), $m::bp('')], [null, null, null]);
+        $now = now();
+        $add = fn(string $code, array $extra = []) => (int) Db::insert('affiliates', $extra + ['store_id' => $sid, 'code' => $code, 'name' => ucfirst($code) . ' Test',
+            'email' => $code . '@aff.example', 'phone' => '', 'phone_key' => '', 'status' => 'active', 'rate_kind' => 'store', 'rate' => 0,
+            'token' => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='), 'created_at' => $now, 'updated_at' => $now]);
+        $aina = $add('aina', ['phone' => '012-345 6789', 'phone_key' => Orders::phoneKey('012-345 6789')]);
+        $ben = $add('ben', ['rate_kind' => 'fixed', 'rate' => 500]);
+        $paused = $add('carl', ['status' => 'paused']);
+        $m->writeMap();
+        $map = require STORAGE . '/cache/affiliates.php';
+        T::same('the page server gets the active codes and the store\'s link rule', [$map['codes']["$sid/aina"] ?? null, isset($map['codes']["$sid/carl"]), $map['stores'][$sid] ?? null],
+            [$aina, false, ['param' => 'ref', 'days' => 30, 'first' => false]]);
+        $order = function (string $email, ?string $aff, string $phone = '') use ($store, $W) {
+            $q = Checkout::quote($W['co'], $store, []);
+            return Orders::create($store, $W['co'], $q, ['name' => 'Buyer Test', 'email' => $email, 'phone' => $phone, 'address' => []], 'cod', true, $aff !== null ? ['aff' => $aff] : [])['order'];
+        };
+        $com = fn(array $o) => Db::one('SELECT * FROM affiliate_commissions WHERE order_id = ?', [$o['id']]);
+        $o1 = $order('dina@example.com', $aina . '.' . (time() - 3600));
+        $m->credit(Orders::find((int) $o1['id']), $store);
+        $c1 = $com($o1);
+        $items = (int) $o1['total_minor'] - (int) $o1['shipping_minor'];
+        T::same('a sale from an affiliate\'s link earns 10% of the products, waiting', [$c1['status'] ?? null, (int) ($c1['amount_minor'] ?? 0), (int) ($c1['base_minor'] ?? 0)],
+            ['pending', intdiv($items * 1000 + 5000, 10000), $items]);
+        $m->credit(Orders::find((int) $o1['id']), $store);
+        T::same('... once', (int) Db::value('SELECT COUNT(*) FROM affiliate_commissions WHERE order_id = ?', [$o1['id']]), 1);
+        T::ok('... and the affiliate hears of it', (bool) Db::value("SELECT id FROM jobs WHERE type = 'affiliates.sale' AND payload LIKE ?", ['%"id":' . $c1['id'] . '%']));
+        $o2 = $order('eve@example.com', $ben . '.' . time());
+        $m->credit(Orders::find((int) $o2['id']), $store);
+        T::same('a fixed amount per order', (int) ($com($o2)['amount_minor'] ?? 0), 500);
+        $o3 = $order('aina@aff.example', $aina . '.' . time());
+        $m->credit(Orders::find((int) $o3['id']), $store);
+        $o4 = $order('other@example.com', $aina . '.' . time(), '+60 12-345 6789');
+        $m->credit(Orders::find((int) $o4['id']), $store);
+        T::same('nothing for buying with their own link (same email, or same phone however written)', [$com($o3), $com($o4)], [null, null]);
+        $o5 = $order('fay@example.com', $aina . '.' . (time() - 31 * 86400));
+        $m->credit(Orders::find((int) $o5['id']), $store);
+        $o6 = $order('gus@example.com', $paused . '.' . time());
+        $m->credit(Orders::find((int) $o6['id']), $store);
+        $o7 = $order('hal@example.com', null);
+        $m->credit(Orders::find((int) $o7['id']), $store);
+        T::same('nothing for a link opened 31 days before, a paused affiliate, or no link', [$com($o5), $com($o6), $com($o7)], [null, null, null]);
+        Db::update('orders', ['total_minor' => (int) $o1['total_minor'] + 2000], 'id = ?', [$o1['id']]);
+        $m->recount((int) $o1['id']);
+        T::same('an upsell in the same order counts too', (int) $com($o1)['base_minor'], $items + 2000);
+        $m->approve();
+        T::same('cash on delivery: it waits until the courier has paid', $com($o1)['status'], 'pending');
+        Orders::markPaidByHand($reload($o1, 'orders'));
+        $m->approve();
+        T::same('... approved once the order is paid and the hold is over', $com($o1)['status'], 'approved');
+        Orders::setStatus($reload($o2, 'orders'), 'returned');
+        $m->undo((int) $o2['id'], 'returned');
+        T::same('a returned parcel takes its commission back', [$com($o2)['status'], $com($o2)['reason']], ['void', 'Order returned']);
+        Db::update('affiliate_commissions', ['status' => 'paid'], 'order_id = ?', [$o1['id']]);
+        $m->undo((int) $o1['id'], 'refunded');
+        T::same('... but one already paid out stays paid, with a note', [$com($o1)['status'], $com($o1)['reason']], ['paid', 'Order refunded after the commission was paid out']);
+        $t = time();
+        file_put_contents(STORAGE . '/visits/' . gmdate('YmdH', $t - 7200) . '.aff', "$t\t$aina\tv1\t1\n$t\t$aina\tv1\t0\n$t\t$ben\tv2\t1\nbad line\n");
+        $m->countClicks();
+        T::same('clicks on their links are counted, with new visitors', array_map(fn($r) => [(int) $r['clicks'], (int) $r['visitors']],
+            Db::all('SELECT clicks, visitors FROM affiliate_clicks WHERE affiliate_id IN (?, ?) ORDER BY affiliate_id', [$aina, $ben])), [[2, 1], [1, 1]]);
+        T::same('... and the log is gone', glob(STORAGE . '/visits/*.aff*') ?: [], []);
+        $m->disabled();
+        T::ok('turned off, the page server stops counting links', !is_file(STORAGE . '/cache/affiliates.php'));
+        Packages::setEnabled('affiliates', false);
+        Packages::forget();
+    });
+
+    T::section('Backups', function () use (&$W) {
+        $sid = (int) $W['store']['id'];
+        $A = Pkg\Backups\Archive::class;
+        $O = Pkg\Backups\Offsite::class;
+        Packages::setEnabled('backups', true);
+        $base = ['schedule' => 'daily', 'files' => 'weekly', 'keep' => '3', 'keep_files' => '2', 'passphrase' => 'a long test passphrase', 'offsite' => ''];
+        $set = function (array $more) use ($base) {
+            Packages::saveSettings('backups', $more + $base);
+            Packages::forget();
+            return Packages::module('backups');
+        };
+        $bk = $set([]);
+        T::ok('the module loads, ready with backups on this server only', $bk !== null && $bk->ready() === null);
+        $A::$media = STORAGE . '/media-test';
+        @mkdir(STORAGE . '/media-test/' . $sid, 0775, true);
+        @mkdir(STORAGE . '/private/files', 0775, true);
+        file_put_contents(STORAGE . '/media-test/' . $sid . '/pic-960.webp', 'RIFF-picture');
+        file_put_contents(STORAGE . '/private/files/guide.pdf', '%PDF-guide');
+
+        $sec = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';
+        $e = hash('sha256', '');
+        $d = '20130524T000000Z';
+        $h = 'examplebucket.s3.amazonaws.com';
+        $p = hash('sha256', 'Welcome to Amazon S3.');
+        T::same("S3 requests are signed exactly as AWS's own examples (GET with a range, PUT, a query with no value, a sorted query)", [
+            $O::sign('GET', '/test.txt', [], ['host' => $h, 'range' => 'bytes=0-9', 'x-amz-content-sha256' => $e, 'x-amz-date' => $d], $e, 'us-east-1', $sec, $d)['signature'],
+            $O::sign('PUT', '/test%24file.text', [], ['date' => 'Fri, 24 May 2013 00:00:00 GMT', 'host' => $h, 'x-amz-date' => $d, 'x-amz-storage-class' => 'REDUCED_REDUNDANCY', 'x-amz-content-sha256' => $p], $p, 'us-east-1', $sec, $d)['signature'],
+            $O::sign('GET', '/', ['lifecycle' => ''], ['host' => $h, 'x-amz-content-sha256' => $e, 'x-amz-date' => $d], $e, 'us-east-1', $sec, $d)['signature'],
+            $O::sign('GET', '/', ['prefix' => 'J', 'max-keys' => '2'], ['host' => $h, 'x-amz-content-sha256' => $e, 'x-amz-date' => $d], $e, 'us-east-1', $sec, $d)['signature'],
+        ], ['f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41', '98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd',
+            'fea454ca298b7da1c68078a5d1bdbfbbe0d65c699e0f91ac7a200a0136783543', '34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7']);
+
+        // Sealed copies.
+        $plain = STORAGE . '/tmp/bk-plain.bin';
+        $sealed = $plain . '.enc';
+        $open = $plain . '.open';
+        $x = $plain . '.x';
+        file_put_contents($plain, random_bytes(2 * 1048576 + 500) . "the end\n"); // three chunks of data
+        $A::seal($plain, $sealed, 'pass one', ['key' => 'old-server-key']);
+        $facts = $A::open($sealed, $open, 'pass one');
+        $whole = (string) file_get_contents($sealed);
+        T::ok('a sealed copy opens to the same bytes, with the facts sealed in it (none of it readable)', hash_file('sha256', $open) === hash_file('sha256', $plain) && ($facts['key'] ?? '') === 'old-server-key'
+            && $A::isSealed($sealed) && !$A::isSealed($plain) && !str_contains($whole, 'the end') && !str_contains($whole, 'old-server-key'));
+        $try = function (string $file, string $pass) use ($A, $open) {
+            @unlink($open);
+            try {
+                $A::open($file, $open, $pass);
+                return 'opened';
+            } catch (\Throwable $ex) {
+                return $ex->getMessage() . (is_file($open) ? ' (left a file)' : '');
+            }
+        };
+        $head = substr($whole, 0, 26);
+        $chunks = [];
+        for ($at = 26; $at < strlen($whole); $at += 33 + $len) {
+            $len = unpack('N', substr($whole, $at, 4))[1];
+            $chunks[] = substr($whole, $at, 33 + $len);
+        }
+        $bad = $whole;
+        $at = 26 + strlen($chunks[0]) + strlen($chunks[1]) + 100;
+        $bad[$at] = chr(ord($bad[$at]) ^ 1);
+        $r = [$try($sealed, 'not the passphrase')];
+        file_put_contents($x, $bad);
+        $r[] = $try($x, 'pass one');
+        file_put_contents($x, $head . $chunks[0] . $chunks[1]);
+        $r[] = $try($x, 'pass one');
+        file_put_contents($x, $head . $chunks[0] . $chunks[2] . $chunks[1] . $chunks[3]);
+        $r[] = $try($x, 'pass one');
+        file_put_contents($x, $whole . 'more');
+        $r[] = $try($x, 'pass one');
+        file_put_contents($x, $head . $chunks[1] . $chunks[2] . $chunks[3]);
+        $r[] = $try($x, 'pass one');
+        T::same('the wrong passphrase, a changed byte, a copy cut short, chunks in another order, something added, the facts taken out: none opens, nothing half-opened is left', $r, [
+            "The passphrase doesn't open this copy.", 'This copy was changed or is damaged.', 'This copy is cut short: it may not have finished uploading.',
+            'This copy was changed or is damaged.', 'This copy was changed or is damaged.', "The passphrase doesn't open this copy."]);
+        foreach ([$plain, $sealed, $x, $open] as $f) {
+            @unlink($f);
+        }
+
+        // Back up now.
+        $r = $bk->run(true);
+        $db = (string) ($r['made']['db'] ?? '');
+        $zipName = (string) ($r['made']['files'] ?? '');
+        $dbFile = $A::dir('db') . '/' . $db;
+        T::ok('a backup makes the database dump and the zip of pictures and files', $db !== '' && $zipName !== '' && !$r['errors'] && is_file($dbFile) && is_file($A::dir('files') . '/' . $zipName), (string) json_encode($r));
+        T::ok('... a dump of the database Venturi is connected to, with its key sign', $A::looksLikeOurs($dbFile) && $A::signOf($dbFile) === $A::keySign(APP_KEY) && str_contains((string) file_get_contents($dbFile), 'venturi_test_marker'));
+        $zip = new ZipArchive();
+        $zip->open($A::dir('files') . '/' . $zipName);
+        T::ok('... the zip holds the pictures and the files sold', $zip->locateName('public/media/' . $sid . '/pic-960.webp') !== false && $zip->locateName('storage/private/files/guide.pdf') !== false && $zip->locateName('venturi-backup.json') !== false);
+        $zip->close();
+        T::same('... and the status says it worked', [!empty($bk::status()['db']['ok']), !empty($bk::status()['files']['ok'])], [true, true]);
+        T::same('the schedule: every day is due each day, every week only once a week has passed', [$set(['schedule' => 'daily'])->due(), $set(['schedule' => 'weekly'])->due(), $set(['schedule' => 'off'])->due()], [true, false, false]);
+        $bk = $set([]);
+
+        // Restoring the database.
+        $pid = (int) $W['serum'];
+        $name0 = (string) Db::value('SELECT name FROM products WHERE id = ?', [$pid]);
+        Db::update('products', ['name' => 'Changed after the backup'], 'id = ?', [$pid]);
+        $msg = $bk->restoreDb($dbFile, $db);
+        $safety = array_values(array_filter(array_column($A::list('db'), 'name'), fn($n) => str_contains($n, 'before-restore')));
+        T::ok('restoring the database puts it back as it was, with the database as it was saved first', Db::value('SELECT name FROM products WHERE id = ?', [$pid]) === $name0 && count($safety) === 1 && str_contains($msg, $safety[0] ?? 'none'), $msg);
+        $bk->restoreDb($A::dir('db') . '/' . $safety[0], $safety[0]);
+        T::same('... and restoring that copy undoes it', Db::value('SELECT name FROM products WHERE id = ?', [$pid]), 'Changed after the backup');
+        Db::update('products', ['name' => $name0], 'id = ?', [$pid]);
+        $orders = (int) Db::value('SELECT COUNT(*) FROM orders');
+        $broken = STORAGE . '/tmp/broken.sql';
+        file_put_contents($broken, "-- Venturi\nCREATE TABLE `stores` (id INT);\nCREATE TABLE `steps` (id INT);\nCREATE TABLE `packages` (id INT);\nINSERT INTO nowhere VALUES (1);\n");
+        $said = function (string $file) use ($bk) {
+            try {
+                $bk->restoreDb($file, basename($file));
+                return 'restored';
+            } catch (\Throwable $ex) {
+                return $ex->getMessage();
+            }
+        };
+        $m1 = $said($broken);
+        T::ok('a backup that fails half-way changes nothing', str_contains($m1, 'nothing changed') && (int) Db::value('SELECT COUNT(*) FROM orders') === $orders && Db::value('SELECT name FROM products WHERE id = ?', [$pid]) === $name0, $m1);
+        file_put_contents($broken, "SELECT 1;\n");
+        T::ok("... and a file that isn't a Venturi backup is refused", str_contains($said($broken), "isn't a database backup of a Venturi site"));
+        foreach (['affiliates', 'affiliate_clicks', 'affiliate_commissions', 'affiliate_payouts'] as $t) {
+            Db::run("DROP TABLE IF EXISTS $t");
+        }
+        Db::run("DELETE FROM migrations WHERE name = 'affiliates:001_affiliates'");
+        $old = $A::dir('db') . '/venturi_2020-01-01_00-00-00.sql';
+        $A::dumpDatabase($old);
+        $bk->restoreDb($old, basename($old));
+        T::ok('an older backup is brought up to date as it goes back', (bool) Db::value("SELECT name FROM migrations WHERE name = 'affiliates:001_affiliates'") && Db::all("SHOW TABLES LIKE 'affiliate_payouts'") !== []);
+
+        // A backup from another server.
+        $other = $A::dir('db') . '/venturi_2020-01-02_00-00-00.sql';
+        $otherKey = base64_encode(random_bytes(32));
+        file_put_contents($other, preg_replace('/^-- Key: [a-f0-9]{16}$/m', '-- Key: ' . $A::keySign($otherKey), (string) file_get_contents($old), 1));
+        $msg = $bk->restoreDb($other, basename($other));
+        T::ok('a backup from a server with another key says its saved secrets need that key', str_contains($msg, 'came from a server with another key'), $msg);
+        $cfg = STORAGE . '/config-copy.php';
+        file_put_contents($cfg, "<?php\ndefine('DB_NAME', 'x');\ndefine('APP_KEY', '" . APP_KEY . "');\n");
+        $bk::$configFile = $cfg;
+        $A::keepKey('db', basename($other), $otherKey);
+        $msg = $bk->restoreDb($other, basename($other));
+        T::ok('... and when the key came with it (a sealed copy), config.php takes that key', str_contains((string) file_get_contents($cfg), "define('APP_KEY', '$otherKey');") && str_contains($msg, 'now uses the key'), $msg);
+        $undo = array_values(array_filter($A::list('db'), fn($b) => str_contains($b['name'], 'before-restore')))[0] ?? null;
+        T::ok("... and the copy saved before it keeps today's key, so undoing it works too", $undo && $undo['key'] && trim((string) file_get_contents($A::keyFile('db', $undo['name']))) === APP_KEY);
+        $bk::$configFile = ROOT . '/config.php';
+
+        // Pictures and files.
+        unlink(STORAGE . '/media-test/' . $sid . '/pic-960.webp');
+        file_put_contents(STORAGE . '/private/files/guide.pdf', 'changed');
+        $zip->open($A::dir('files') . '/' . $zipName);
+        $entries = $zip->numFiles - 1;
+        $zip->close();
+        [$done, $left] = $A::restoreFiles($A::dir('files') . '/' . $zipName);
+        T::ok('restoring pictures and files puts them back', $done === $entries && $left === 0 && file_get_contents(STORAGE . '/media-test/' . $sid . '/pic-960.webp') === 'RIFF-picture' && file_get_contents(STORAGE . '/private/files/guide.pdf') === '%PDF-guide', "put back $done, left out $left");
+        T::same('... only where they belong: no path tricks, no scripts among the pictures', [
+            $A::target('public/media/../config.php'), $A::target('public/media/1/shell.php'), $A::target('/etc/passwd'), $A::target('storage/backups/db/x.sql'),
+            $A::target('public/media/1/.htaccess'), $A::target('storage\\private\\x'), $A::target('storage/private/files/guide.pdf') === STORAGE . '/private/files/guide.pdf'], [null, null, null, null, null, null, true]);
+        $evil = STORAGE . '/tmp/evil.zip';
+        $z = new ZipArchive();
+        $z->open($evil, ZipArchive::CREATE);
+        $z->addFromString('venturi-backup.json', '{}');
+        $z->addFromString('public/media/1/shell.php', '<?php echo 1;');
+        $z->addFromString('../../escape.txt', 'x');
+        $z->addFromString('public/media/1/ok.webp', 'RIFF');
+        $z->close();
+        [$done, $left] = $A::restoreFiles($evil);
+        T::ok('... a crafted zip puts back only what belongs', $done === 1 && $left === 2 && !is_file(STORAGE . '/media-test/1/shell.php') && is_file(STORAGE . '/media-test/1/ok.webp'));
+
+        $bk->run(false);
+        $names = array_column($A::list('db'), 'name');
+        T::ok('only the newest backups stay here (3 here), with the keys kept for the old ones', count($names) === 3 && !in_array(basename($other), $names, true) && !is_file($A::keyFile('db', basename($other))), implode(', ', $names));
+
+        // Off-site copies, against a stand-in for S3 that checks every signature.
+        $port = 18100 + random_int(0, 800);
+        $s3dir = STORAGE . '/fake-s3';
+        $proc = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, ROOT . '/tests/fake-s3.php'], [0 => ['pipe', 'r'], 1 => ['file', STORAGE . '/fake-s3.log', 'a'], 2 => ['file', STORAGE . '/fake-s3.log', 'a']],
+            $pipes, null, ['FAKE_S3_DIR' => $s3dir] + getenv());
+        for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port, $en, $es, 0.2); $i++) {
+            usleep(100000);
+        }
+        $s3 = function (string $path, ?array $body = null) use ($port) {
+            $ctx = stream_context_create(['http' => ['method' => $body === null ? 'GET' : 'POST', 'header' => 'Content-Type: application/json', 'content' => $body === null ? '' : json_encode($body), 'ignore_errors' => true]]);
+            return json_decode((string) @file_get_contents('http://127.0.0.1:' . $port . $path, false, $ctx), true);
+        };
+        try {
+            $s3('/_control', ['key' => 'AKIDTEST', 'secret' => 'test/secret+key', 'region' => 'ap-southeast-1', 'bucket' => 'shop-backups', 'page' => 2]);
+            $c = ['offsite' => 's3', 's3_endpoint' => 'http://127.0.0.1:' . $port, 's3_region' => 'ap-southeast-1', 's3_bucket' => 'shop-backups', 's3_folder' => 'vt', 's3_key' => 'AKIDTEST', 's3_secret' => 'test/secret+key'];
+            $bk = $set($c);
+            T::same('Test the connection: it sends, lists, reads back and deletes a file', $bk->offsite()->test(), null);
+            T::same('... leaving nothing behind', array_keys((array) $s3('/_control')['objects']), []);
+            T::ok('... a wrong secret, region or bucket is told plainly', str_contains((string) $set(['s3_secret' => 'wrong'] + $c)->offsite()->test(), "secret access key isn't the one")
+                && str_contains((string) $set(['s3_region' => 'us-east-1'] + $c)->offsite()->test(), 'region is wrong')
+                && str_contains((string) $set(['s3_bucket' => 'nope'] + $c)->offsite()->test(), 'no bucket with that name'));
+            T::same("... and an http:// address other than this machine's is refused", $set(['s3_endpoint' => 'http://example.com'] + $c)->offsite()->problem(), 'The storage address must start with https://.');
+            $bk = $set($c);
+            $r = $bk->run(false);
+            $sent = (string) ($r['offsite']['db'] ?? '');
+            T::ok('each backup goes there sealed with the passphrase', str_ends_with($sent, '.sql.enc') && isset($s3('/_control')['objects']['vt/db/' . $sent]) && !isset($r['errors']['offsite_db']), (string) json_encode($r));
+            T::ok('... none of it readable there', $A::isSealed($s3dir . '/objects/vt/db/' . $sent) && !str_contains((string) file_get_contents($s3dir . '/objects/vt/db/' . $sent), 'CREATE TABLE'));
+            $bk = $set(['offsite_keep' => '3'] + $c);
+            for ($i = 0; $i < 4; $i++) {
+                $bk->run(false);
+            }
+            $copies = $bk->offsite()->list('db');
+            T::ok('only the newest copies stay there (3 here), listed over several pages', count($copies) === 3
+                && count(array_filter((array) $s3('/_control')['requests'], fn($q) => in_array('continuation-token', $q['query'], true))) > 0, count($copies) . ' copies');
+            $newest = $copies[0]['name'];
+            $plainName = substr($newest, 0, -4);
+            $orig = hash_file('sha256', $A::dir('db') . '/' . $plainName);
+            $A::remove('db', $plainName);
+            $got = $bk->offsite()->fetch('db', $newest);
+            T::ok('a copy brought back opens to the same backup', $got === $plainName && hash_file('sha256', $A::dir('db') . '/' . $got) === $orig && !is_file($A::keyFile('db', $got)));
+            $f1 = function (string $name) use ($bk) {
+                try {
+                    $bk->offsite()->fetch('db', $name);
+                    return 'fetched';
+                } catch (\Throwable $ex) {
+                    return $ex->getMessage();
+                }
+            };
+            T::same("... not twice, and not a name that isn't a backup's", [str_contains($f1($newest), 'already on this server'), $f1('../../config.php')], [true, "That isn't a backup's name."]);
+
+            $O::$multipartOver = 4096;
+            $O::$partSize = 4096;
+            $big = $A::dir('db') . '/venturi_2021-01-01_00-00-00.sql';
+            file_put_contents($big, str_repeat("-- a line of a big backup\n", 700));
+            $bk = $set(['passphrase' => ''] + $c);
+            $before = count((array) $s3('/_control')['requests']);
+            $name = $bk->offsite()->send($big, 'db');
+            $reqs = array_slice((array) $s3('/_control')['requests'], $before);
+            T::ok('a big backup goes up in parts, put together there', $name === basename($big) && hash_file('sha256', $s3dir . '/objects/vt/db/' . $name) === hash_file('sha256', $big)
+                && count(array_filter($reqs, fn($q) => in_array('partNumber', $q['query'], true))) === (int) ceil(filesize($big) / 4096));
+            $s3('/_control/set', ['fail' => ['PUT']]);
+            try {
+                $bk->offsite()->send($big, 'db');
+                $said = 'sent';
+            } catch (\Throwable $ex) {
+                $said = $ex->getMessage();
+            }
+            $reqs = (array) $s3('/_control')['requests'];
+            $lastReq = end($reqs);
+            T::ok('... and when a part fails, the upload is thrown away there', str_contains($said, 'answered 500') && $lastReq['method'] === 'DELETE' && in_array('uploadId', $lastReq['query'], true), $said);
+            $O::$multipartOver = 67108864;
+            $O::$partSize = 16777216;
+            $heard = [];
+            Hooks::on('backup.failed', function (...$a) use (&$heard) {
+                $heard[] = $a;
+            });
+            $r = $bk->run(false);
+            T::ok('a copy that fails is reported: in the result, the status and the backup.failed hook', isset($r['errors']['offsite_db']) && empty($bk::status()['offsite_db']['ok']) && ($heard[0][0] ?? '') === 'db' && ($heard[0][1] ?? '') === 'The off-site copy');
+            $bk->run(false);
+            T::same('... and the owner gets an email about it, once a day', (int) Db::value("SELECT COUNT(*) FROM jobs WHERE type = 'mail' AND payload LIKE '%A backup failed%'"), 1);
+            $s3('/_control/set', ['fail' => []]);
+        } finally {
+            proc_terminate($proc);
+            proc_close($proc);
+        }
+        $A::$media = null;
+        Packages::setEnabled('backups', false);
         Packages::forget();
     });
 

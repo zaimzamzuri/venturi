@@ -1,0 +1,18 @@
+{
+  "id": "toyyibpay",
+  "type": "payment",
+  "name": "ToyyibPay",
+  "version": "1.0.0",
+  "description": "Malaysian buyers pay a bill on ToyyibPay's page with FPX online banking or a card, and you choose who pays the FPX fee. Every payment is checked with ToyyibPay itself before the order counts as paid.",
+  "author": "Venturi",
+  "homepage": "https://toyyibpay.com",
+  "currencies": ["MYR"],
+  "countries": ["MY"],
+  "capabilities": ["redirect", "webhook"],
+  "checkout": {
+    "label": "FPX or card",
+    "labels": { "ms": "FPX atau kad", "id": "FPX atau kartu", "es": "FPX o tarjeta", "pt": "FPX ou cartão", "fr": "FPX ou carte", "de": "FPX oder Karte" },
+    "hint": "Online banking, or Visa and Mastercard",
+    "hints": { "ms": "Perbankan dalam talian, atau Visa dan Mastercard", "id": "Internet banking, atau Visa dan Mastercard", "es": "Banca en línea, o Visa y Mastercard", "pt": "Banco online, ou Visa e Mastercard", "fr": "Banque en ligne, ou Visa et Mastercard", "de": "Online-Banking oder Visa und Mastercard" }
+  }
+}

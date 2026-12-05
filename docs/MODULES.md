@@ -80,6 +80,7 @@ final class Module extends \Venturi\Module
     public function boot(): void { ... }         // register hooks, jobs and routes (sections 5-7)
     public function panel(): string { ... }      // optional: HTML under the settings in Studio
     public function enabled(): void { ... }      // optional: runs once when the owner turns it on
+    public function disabled(): void { ... }     // optional: runs once when the owner turns it off
 }
 ```
 
@@ -95,6 +96,8 @@ register things there; don't query or call anything slow.
 | `key` | Lowercase letters, digits and `_`. Read the value with `$this->setting('key')`. |
 | `label` | The field's name. |
 | `type` | `text`, `secret` (hidden while typed, never shown again), `textarea`, `toggle` (`'1'` or `'0'`) or `select` (add `'options' => ['value' => 'Label']`). |
+| `multiline` | With `secret`: a box for a value of several lines, such as a private key. It stays empty and says a value is saved; pasting replaces it. |
+| `when` | Show the field only while another field has a value: `'when' => 'offsite=s3'` while the `offsite` select is on `s3`, or `'when' => 'offsite'` for any value but empty. |
 | `help` | Where to find the value: "Your chat app › Channel › Integrations › Incoming webhook". |
 | `placeholder`, `default`, `required` | Optional. |
 
@@ -128,6 +131,7 @@ A listener that throws is logged and doesn't stop the others.
 | `page.body_end` | filter | Same, before `</body>`. | `string $html`, `$page` |
 | `page.csp` | filter | Same: outside addresses the page may load (section 8). | `array $csp`, `$page` |
 | `daily` | event | Once a day, in the background: clear your old rows. | none |
+| `backup.failed` | event | The Backups module couldn't make a backup or send its copy off-site. The owner gets an email at most once a day; use this to tell another channel. | `string $type` (`db` or `files`), `string $step`, `string $error` |
 | `blocks.schema` | filter | The editor's list of blocks; add your own (section 9). | `array $schema` |
 | `block.<type>` | filter | Render a block of your type. | `string $html`, `array $data`, `array $ctx` |
 

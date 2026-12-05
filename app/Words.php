@@ -35,6 +35,12 @@ final class Words
         'email.reminder.button'  => ['Finish my order', 'Unfinished order email: button', '', 'recovery'],
         'email.confirm.text'     => ['Please confirm your order so we can send it.', 'Order email for cash on delivery: asking to confirm (when Payments › Cash on delivery asks for it)', ''],
         'email.confirm.button'   => ['Confirm my order', 'Order email for cash on delivery: the Confirm button', ''],
+        'email.aff.welcome.subject' => ['Your affiliate link for {store}', 'Affiliate email: subject of the welcome (sent with their link once they can share it)', '{name} {store}', 'affiliates'],
+        'email.aff.welcome.title' => ['Welcome, {name}', 'Affiliate email: title of the welcome', '{name} {store}', 'affiliates'],
+        'email.aff.welcome.text' => ['Your affiliate page has your link, your sales and what you\'ve earned. Keep this email: the button opens it.', 'Affiliate email: text of the welcome', '{name} {store}', 'affiliates'],
+        'email.aff.welcome.button' => ['Open my affiliate page', 'Affiliate emails: the button to their page', '', 'affiliates'],
+        'email.aff.sale.subject' => ['You made a sale: {commission}', 'Affiliate email about a sale from their link: subject and title', '{name} {commission} {total} {store}', 'affiliates'],
+        'email.aff.sale.text' => ['A sale of {total} came from your link. Your commission of {commission} is approved once the order is paid and its return time is over.', 'Affiliate email about a sale from their link: text', '{name} {commission} {total} {store}', 'affiliates'],
     ];
 
     /** A keyed text for a store, with {placeholders} filled in. */
@@ -74,6 +80,9 @@ final class Words
     {
         $groups = [];
         foreach (Lang::phrases() as [$phrase, $group]) {
+            if (isset(Lang::GROUP_PACKAGE[$group]) && !Packages::on(Lang::GROUP_PACKAGE[$group])) {
+                continue; // a module's pages show once it's on
+            }
             $groups[$group][] = [$phrase, Lang::t($phrase, $lang), ''];
         }
         foreach (self::KEYS as $key => $k) {

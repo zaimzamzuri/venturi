@@ -102,11 +102,14 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 ## Payment methods
 
-- **14 payment methods built in.** Take payments through 11 online payment services, cash on delivery, bank transfer and a test method, all included. <!-- src: packages/stripe/venturi.json:3 counted: 14 package folders with "type": "payment" in packages/ -->
+- **17 payment methods built in.** Take payments through 14 online payment services, cash on delivery, bank transfer and a test method, all included. <!-- src: packages/stripe/venturi.json:3 counted: 17 package folders with "type": "payment" in packages/ -->
 - **Stripe.** Buyers pay on Stripe's secure page by card or any method you turn on in Stripe, with one-click upsells for card payments and refunds from Studio. <!-- src: packages/stripe/venturi.json:9 -->
 - **PayPal.** Buyers pay with their PayPal account in 25 currencies, and you can refund from Studio. <!-- src: packages/paypal/venturi.json:9 counted: 25 currencies -->
 - **CHIP.** Malaysian buyers pay in ringgit with FPX online banking, a card or an e-wallet, with one-click upsells and refunds. <!-- src: packages/chip/venturi.json:11 -->
 - **Bayarcash.** Malaysian buyers pay in ringgit by FPX or a channel you pick, such as DuitNow, cards, e-wallets or pay later, from RM 1 to RM 30,000 per payment. <!-- src: packages/bayarcash/README.md:5 -->
+- **Billplz.** Malaysian buyers pay a bill on Billplz's secure page with FPX online banking, or the cards and e-wallets on your collection, and the order counts as paid only when Billplz's signed notice arrives. <!-- src: packages/billplz/venturi.json:6 -->
+- **ToyyibPay.** Malaysian buyers pay with FPX online banking or a card, you choose who pays the FPX fee, and every payment is checked with ToyyibPay itself before the order counts. <!-- src: packages/toyyibpay/venturi.json:6 -->
+- **senangPay.** Malaysian buyers pay by FPX, card or e-wallet, each payment address is signed so its amount can't be changed, and Studio shows the one return address to paste into senangPay. <!-- src: packages/senangpay/venturi.json:6 -->
 - **Mollie.** Buyers pay with the methods you switch on in Mollie, in 29 currencies, with refunds from Studio. <!-- src: packages/mollie/venturi.json:9 counted: 29 currencies -->
 - **Razorpay.** Buyers pay by UPI, card, netbanking or wallet in 113 currencies, with refunds from Studio. <!-- src: packages/razorpay/venturi.json:9 counted: 113 currencies -->
 - **Xendit.** Buyers in Indonesia, the Philippines, Thailand, Vietnam and Malaysia pay by card, bank transfer, e-wallet or QR in their own currency. <!-- src: packages/xendit/venturi.json:9 -->
@@ -258,7 +261,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 ## Modules and packages
 
 - **Extra features when you want them.** Modules stay off until you need them, and a module that's off isn't even loaded, so it never slows a page. <!-- src: views/studio/modules/index.php:13 -->
-- **8 modules built in.** Discount codes, unfinished order reminders, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included. <!-- src: packages/api/venturi.json:3 counted: 8 package folders with "type": "module" in packages/ -->
+- **10 modules built in.** Discount codes, unfinished order reminders, affiliates, backups, WhatsApp chat button, Meta, TikTok, Google, webhooks and a developer API come included. <!-- src: packages/api/venturi.json:3 counted: 10 package folders with "type": "module" in packages/ -->
 - **Discount codes.** Make codes for a percent off, an amount off or free delivery. <!-- src: packages/coupons/module.php:18 -->
 - **Code limits.** Set a minimum order, how many times a code works and the day it ends in your time zone. <!-- src: packages/coupons/module.php:251 -->
 - **Make one up.** Let Venturi invent an easy-to-read code like SAVE20-K7QX. <!-- src: packages/coupons/module.php:408 -->
@@ -281,6 +284,38 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Make a payment method with AI.** Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use. <!-- src: app/Controllers/Payments.php:87 -->
 - **Three-step guide.** The AI page walks you through downloading the blueprint, copying the instructions and uploading the result. <!-- src: views/studio/payments/ai.php:13 -->
 - **Build your own modules.** A module can add blocks to the editor, background jobs, its own tables, Studio pages and code on your pages, all documented with every hook it can use. <!-- src: docs/MODULES.md:111 -->
+
+## Affiliates
+
+- **People sell for you.** Turn on Affiliates and each affiliate gets their own link to any of your pages, earning a commission on each sale it brings. One level only, no affiliates of affiliates. <!-- src: packages/affiliates/venturi.json:8 -->
+- **Fast pages kept fast.** A link is noticed by the page server from a small ready-made file, without the database, so an ad sending a crowd is served as quickly as before. <!-- src: public/index.php:113 -->
+- **Your rules per store.** Pick the percent, whether it's paid on the products after discounts or on the whole order, how long a link counts (1 to 90 days) and whether the first or last affiliate earns the sale. <!-- src: packages/affiliates/module.php:42 -->
+- **A rate for each affiliate.** Give a top seller their own percent or a fixed amount per order. <!-- src: packages/affiliates/module.php:204 -->
+- **Upsells count.** Upsells taken in the same order add to the commission. <!-- src: packages/affiliates/module.php:159 -->
+- **Paid only for real sales.** A commission waits until the order is paid and your return time is over (14 days by default); cancelled, refunded and returned orders earn nothing, and cash-on-delivery orders count once you mark them paid. <!-- src: packages/affiliates/module.php:186 -->
+- **No self-buying.** A buyer who uses their own affiliate link, with the same email or phone number, earns nothing. <!-- src: packages/affiliates/module.php:222 -->
+- **Join your way.** A join page where you approve each person, a join page that gives the link straight away, or only affiliates you add yourself. <!-- src: packages/affiliates/module.php:57 -->
+- **Their own page.** Each affiliate has a private page with their links to every live offer, clicks in the last 30 days, sales, and money waiting, approved and paid, never showing your buyers' details. <!-- src: packages/affiliates/module.php:435 -->
+- **Emails that keep them selling.** Affiliates get their link by email when approved and a note for each sale, if you want. <!-- src: packages/affiliates/module.php:313 -->
+- **Pay them, mark it paid.** Pay affiliates your usual way, then press Paid on their row: their approved commissions are marked paid and the payment shows on their page. <!-- src: packages/affiliates/module.php:737 -->
+- **Every word yours.** The join page, the affiliate's page and their emails are in Settings › Wording, in 7 languages. <!-- src: app/Words.php:10 -->
+- **Download as CSV.** Download the commissions as a spreadsheet file. <!-- src: packages/affiliates/module.php:773 -->
+
+## Backups
+
+- **Backups on their own.** Turn on Backups and the database is backed up daily or weekly, and the pictures and files weekly or daily, keeping as many as you choose. <!-- src: packages/backups/module.php:118 -->
+- **Copies off this server.** Send each backup to Amazon S3, Cloudflare R2, Backblaze B2, Wasabi or any S3-compatible storage, or to an SFTP server, so one server failing can't take your shop and its backups together. <!-- src: packages/backups/README.md:15 -->
+- **Sealed with your passphrase.** Off-site copies are encrypted with a passphrase only you know (AES-256-GCM), and a changed or cut-short copy is refused, not restored. <!-- src: packages/backups/Archive.php:328 -->
+- **Only your own server.** Pin an SFTP server's host key so copies never go to another machine, and storage addresses must use https. <!-- src: packages/backups/Offsite.php:532 -->
+- **Big shops too.** Large backups go to S3 in parts, and nothing half-sent is left behind. <!-- src: packages/backups/Offsite.php:388 -->
+- **Test the connection.** One button sends a test file and says plainly what's wrong if it fails. <!-- src: packages/backups/module.php:274 -->
+- **Told when it fails.** A backup or copy that fails is listed, and the owner gets one email a day about it. <!-- src: packages/backups/module.php:224 -->
+- **Restore with care.** Restoring asks you to type RESTORE and your password, saves the database as it is first so one more restore undoes it, and puts everything back if the backup can't be read in. <!-- src: packages/backups/Archive.php:170 -->
+- **Move to a new server.** A sealed copy carries the site's key, so a backup restored on a fresh install keeps saved payment keys and passwords working. <!-- src: packages/backups/module.php:398 -->
+- **Bring copies back.** List the copies off-site, bring one back, download any backup (plain or sealed), or upload one to restore. <!-- src: packages/backups/module.php:488 -->
+- **Pictures restored safely.** Only pictures go back into the media folder, and nothing goes outside the backup's folders. <!-- src: packages/backups/Archive.php:259 -->
+- **Owner only.** Admins can back up, but only the owner can download or restore. <!-- src: packages/backups/module.php:339 -->
+- **No add-ons.** mysqldump when the server has it, else the same in plain PHP, with PHP's own zip and encryption. <!-- src: app/DbDump.php:1 -->
 
 ## Team and access
 
@@ -376,7 +411,8 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive. <!-- src: public/index.php:22 -->
 - **Keep your address.** The site address is set at install and can be kept, so signing in from an IP address or another name never changes your links. <!-- src: app/Core.php:58 -->
 - **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database. <!-- src: app/Core.php:70 -->
-- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key or check a package zip. <!-- src: venturi:137 counted: 9 commands in the help text -->
+- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, or make and restore backups. <!-- src: venturi:173 counted: 11 commands in the help text -->
+- **Clear upload limits.** A file bigger than the server takes is told plainly, with the PHP settings to raise, not shown as an expired page. <!-- src: app/Router.php:107 -->
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:33 -->
 - **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:46 -->
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button. <!-- src: views/studio/settings/system.php:55 -->
@@ -385,8 +421,8 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 ## Quality (tests)
 
-- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 32 T::section() calls -->
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders and two-step sign-in. <!-- src: tests/run.php:575 -->
+- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 35 T::section() calls -->
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, and backups with restores and off-site copies. <!-- src: tests/run.php:575 -->
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:436 -->
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:449 -->
 - **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background. <!-- src: tests/run.php:356 -->

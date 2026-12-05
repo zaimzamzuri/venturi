@@ -128,6 +128,7 @@ final class Core
         'team.added' => 'Added %s to the team', 'team.updated' => 'Changed %s in the team', 'team.removed' => 'Removed %s from the team',
         'account.updated' => 'Changed their account', 'account.password' => 'Changed their password',
         'account.two_step_on' => 'Turned on two-step sign-in', 'account.two_step_off' => 'Turned off two-step sign-in', 'account.two_step_codes' => 'Made new recovery codes',
+        'backup.made' => 'Made a backup', 'backup.downloaded' => 'Downloaded a backup', 'backup.uploaded' => 'Uploaded a backup', 'backup.restored' => 'Restored a backup',
         'team.two_step_off' => 'Turned off two-step sign-in for %s', 'team.two_step_required' => 'Asked everyone to use two-step sign-in', 'team.two_step_optional' => 'Made two-step sign-in up to each person',
         'jobs.retried' => 'Ran failed background jobs again', 'jobs.cleared' => 'Cleared failed background jobs',
         'api.key_created' => 'Made the API key %s', 'api.key_revoked' => 'Revoked the API key %s',

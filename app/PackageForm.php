@@ -58,8 +58,8 @@ final class PackageForm
                     $new[$k] = !empty($v) ? '1' : '0';
                     break;
                 case 'secret':
-                    $v = trim((string) $v);
-                    $new[$k] = $v === '' ? (string) ($old[$k] ?? '') : mb_substr($v, 0, 4000);
+                    $v = trim(str_replace("\r\n", "\n", (string) $v));
+                    $new[$k] = $v === '' ? (string) ($old[$k] ?? '') : mb_substr($v, 0, empty($f['multiline']) ? 4000 : 16000);
                     break;
                 case 'select':
                     $opts = (array) ($f['options'] ?? []);

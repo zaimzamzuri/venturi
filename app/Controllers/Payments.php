@@ -38,7 +38,8 @@ final class Payments
         studio_page('studio/payments/show', ['title' => $p['name'], 'nav' => 'payments', 'store' => $store, 'p' => $p, 'g' => $g,
             'fields' => PackageForm::fields($p, $g), 'saved' => $saved, 'wording' => PackageForm::wording($p, $store),
             'ready' => $g->ready(), 'icon' => Packages::iconSvg($p), 'readme' => is_file($p['dir'] . '/README.md') ? (string) file_get_contents($p['dir'] . '/README.md') : '',
-            'notify' => \Venturi\Publisher::origin($store) . site_path('_v/pay/' . $p['id'] . '/notify')]);
+            'notify' => \Venturi\Publisher::origin($store) . site_path('_v/pay/' . $p['id'] . '/notify'),
+            'returnTo' => \Venturi\Publisher::origin($store) . site_path('_v/pay/' . $p['id'] . '/return')]);
     }
 
     public function save(string $pkg): void

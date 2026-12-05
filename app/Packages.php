@@ -17,7 +17,7 @@ namespace Venturi;
 final class Packages
 {
     public const ID_RULE = '/^[a-z][a-z0-9-]{1,38}$/';
-    public const CAPABILITIES = ['redirect', 'one_click', 'refund', 'webhook'];
+    public const CAPABILITIES = ['redirect', 'one_click', 'refund', 'webhook', 'fixed_return'];
     private const ALLOWED_FILES = '/\.(php|json|svg|png|webp|md|txt|sql|css|js)$/i';
 
     private static ?array $all = null;

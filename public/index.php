@@ -105,9 +105,30 @@ if (($method === 'GET' || $method === 'HEAD') && is_file($root . '/storage/cache
                 }
             }
 
-            if ($method === 'GET' && !preg_match('/bot|crawl|spider|slurp|facebookexternalhit|preview|monitor/i', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) {
+            $human = !preg_match('/bot|crawl|spider|slurp|facebookexternalhit|preview|monitor/i', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            if ($method === 'GET' && $human) {
                 @file_put_contents($root . '/storage/visits/' . gmdate('YmdH') . '.log',
                     time() . "\t" . $page['step'] . "\t" . $chosen['id'] . "\t" . $vid . "\t" . ($new ? 1 : 0) . "\n", FILE_APPEND | LOCK_EX);
+            }
+            // An affiliate's link (?ref=their-code), while the Affiliates module is on: remember who sent this visitor,
+            // for as many days as the store says, and count the click. The module writes the codes to this file.
+            if ($q && $human && is_file($root . '/storage/cache/affiliates.php')) {
+                $aff = require $root . '/storage/cache/affiliates.php';
+                $rule = $aff['stores'][$store] ?? null;
+                $code = $rule ? strtolower(trim((string) ($q[$rule['param']] ?? ''))) : '';
+                $affId = $code !== '' ? ($aff['codes'][$store . '/' . $code] ?? null) : null;
+                if ($affId !== null) {
+                    $had = explode('.', (string) ($_COOKIE['_vaf'] ?? ''));
+                    // First link wins: keep the cookie of another affiliate whose days aren't over.
+                    $keep = $rule['first'] && count($had) === 2 && (int) $had[0] !== $affId && (int) $had[1] > time() - $rule['days'] * 86400;
+                    if (!$keep) {
+                        $cookie('_vaf', $affId . '.' . time(), $rule['days']);
+                    }
+                    if ($method === 'GET') {
+                        @file_put_contents($root . '/storage/visits/' . gmdate('YmdH') . '.aff',
+                            time() . "\t" . $affId . "\t" . $vid . "\t" . ((int) $had[0] !== $affId && !$keep ? 1 : 0) . "\n", FILE_APPEND | LOCK_EX);
+                    }
+                }
             }
 
             header('Content-Type: text/html; charset=utf-8');

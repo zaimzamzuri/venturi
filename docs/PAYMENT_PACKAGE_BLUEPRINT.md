@@ -51,12 +51,12 @@ plain PHP 8.3.
 
 | Key | Rules |
 | --- | --- |
-| `id` | 2–39 characters: lowercase letters, digits and `-`, starting with a letter. The folder is named after it. It cannot be the id of a built-in method (`stripe`, `paypal`, `chip`, `bayarcash`, `mollie`, `razorpay`, `xendit`, `paystack`, `mercado-pago`, `square`, `flutterwave`, `cod`, `bank-transfer`, `test-pay`). |
+| `id` | 2–39 characters: lowercase letters, digits and `-`, starting with a letter. The folder is named after it. It cannot be the id of a built-in method (`stripe`, `paypal`, `chip`, `bayarcash`, `billplz`, `toyyibpay`, `senangpay`, `mollie`, `razorpay`, `xendit`, `paystack`, `mercado-pago`, `square`, `flutterwave`, `cod`, `bank-transfer`, `test-pay`). |
 | `type` | Always `"payment"` for a payment method. |
 | `name` | What the owner sees in Studio, up to 60 characters. |
 | `version` | Like `1.0.0`. Raise it with every change so updates are clear. |
 | `currencies` | ISO 4217 codes the service accepts. Leave it out (or `[]`) for "any currency". Checkout only offers the method when the store's currency is in the list. |
-| `capabilities` | Any of `redirect` (the buyer pays on the service's page), `webhook` (the service sends server-to-server notifications), `one_click` (a saved card can be charged again: one-click upsells), `refund` (Venturi can refund through the API). |
+| `capabilities` | Any of `redirect` (the buyer pays on the service's page), `webhook` (the service sends server-to-server notifications), `one_click` (a saved card can be charged again: one-click upsells), `refund` (Venturi can refund through the API), `fixed_return` (the service sends every buyer back to one return address set in its dashboard, not one per payment: write `returnedPayment()`, and Studio shows the address to paste). |
 | `offline` | `true` for methods with no online payment (cash on delivery, bank transfer). Then only `instructions()` matters. |
 | `checkout` | The name and the small line under it that buyers see on the order form, with translations by language code. The owner can still change both in Studio. |
 

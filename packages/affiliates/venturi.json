@@ -1,0 +1,10 @@
+{
+  "id": "affiliates",
+  "type": "module",
+  "name": "Affiliates",
+  "version": "1.0.0",
+  "group": "Selling",
+  "scope": "store",
+  "description": "Let people sell for you with their own link and pay them a commission on each sale it brings: a percent or a fixed amount. Commissions wait until the order is paid and its return time is over, refunded and returned orders earn nothing, and each affiliate sees their clicks, sales and money on their own page.",
+  "author": "Venturi"
+}

@@ -121,6 +121,14 @@ final class Checkout
         if ($code === '') {
             $code = (string) ($_GET['p'] ?? $_POST['p'] ?? '');
         }
+        if ($code === '' && ($g = Packages::gateway($gateway)) && $g->can('fixed_return')) {
+            // A service that sends every buyer back to one address set in its dashboard says which payment it was.
+            try {
+                $code = (string) $g->returnedPayment(self::request('return', '', null));
+            } catch (\Throwable $e) {
+                Log::warning($g->name() . ' could not read a return: ' . $e->getMessage());
+            }
+        }
         $payment = Orders::paymentByCode($code);
         if (!$payment || $payment['gateway'] !== $gateway) {
             abort(404);
@@ -560,6 +568,13 @@ final class Checkout
         if (!is_array($r) || !isset($r['payment_id'], $r['status'])) {
             return null;
         }
+        // Only the service's own id came back: the payment is the one start() got that id for.
+        if ($r['payment_id'] === '' && (string) ($r['reference'] ?? '') !== '') {
+            $r['payment_id'] = Orders::paymentCodeByReference($g->id(), (string) $r['reference']) ?? '';
+        }
+        if ($r['payment_id'] === '') {
+            return null;
+        }
         // A return proves only the payment it was for.
         if ($kind === 'return' && $r['payment_id'] !== $paymentId) {
             Log::warning($g->name() . ": a return for $paymentId confirmed another payment ({$r['payment_id']}); ignored.");
@@ -672,7 +687,7 @@ final class Checkout
                 $t = array_map(fn($v) => is_scalar($v) ? mb_substr((string) $v, 0, 200) : '', array_intersect_key($j, array_flip(['src', 'med', 'cmp', 'cnt', 'trm', 'ref', 'lp', 't'])));
             }
         }
-        foreach (['_vfb' => 'fbc', '_fbp' => 'fbp', '_vtt' => 'ttclid', '_ttp' => 'ttp', '_vgc' => 'gclid', '_vt' => 'visitor'] as $c => $k) {
+        foreach (['_vfb' => 'fbc', '_fbp' => 'fbp', '_vtt' => 'ttclid', '_ttp' => 'ttp', '_vgc' => 'gclid', '_vt' => 'visitor', '_vaf' => 'aff'] as $c => $k) {
             $v = (string) ($_COOKIE[$c] ?? '');
             if ($v !== '' && strlen($v) < 300 && preg_match('/^[\w\-.]+$/', $v)) {
                 $t[$k] = $v;

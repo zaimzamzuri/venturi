@@ -132,6 +132,42 @@ switch ($cmd) {
         $out('Upload it in Studio › ' . ($m['type'] === 'payment' ? 'Payments' : 'Modules') . '.');
         break;
 
+    case 'backup':
+    case 'restore':
+        // The Backups module from the command line: for a cron line of your own, or when Studio won't open.
+        $bk = Venturi\Packages::get('backups')['enabled'] ?? false ? Venturi\Packages::module('backups') : null;
+        if (!$bk) {
+            fwrite(STDERR, "Turn on Backups in Studio › Modules first.\n");
+            exit(1);
+        }
+        if ($cmd === 'backup') {
+            $r = $bk->run(in_array('--files', $args, true) ? true : (in_array('--no-files', $args, true) ? false : null));
+            foreach ($r['made'] as $type => $name) {
+                $out("Made $name" . (isset($r['offsite'][$type]) && !isset($r['errors']['offsite_' . $type]) ? ', copied off-site as ' . $r['offsite'][$type] : ''));
+            }
+            foreach ($r['errors'] as $what => $err) {
+                fwrite(STDERR, "Failed ($what): $err\n");
+            }
+            exit($r['errors'] ? 1 : 0);
+        }
+        $file = (string) ($args[0] ?? '');
+        if ($file === '' || !is_file($file) || !in_array('--yes', $args, true)) {
+            fwrite(STDERR, "Restore a backup: php venturi restore FILE --yes\n  FILE: a database .sql or a pictures-and-files .zip made by Venturi (open sealed .enc copies in Studio, or upload them there).\n  A database restore replaces everything in the database; the database as it is now is saved first.\n");
+            exit(1);
+        }
+        try {
+            if (str_ends_with(strtolower($file), '.zip')) {
+                [$done, $left] = Pkg\Backups\Archive::restoreFiles($file);
+                $out("Restored $done files" . ($left ? " ($left left out: they didn't belong where they would have gone)" : '') . '.');
+            } else {
+                $out($bk->restoreDb($file, basename($file)));
+            }
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage() . "\n");
+            exit(1);
+        }
+        break;
+
     default:
         $out("Venturi " . VENTURI_VERSION . "\n");
         $out('  php venturi worker            run waiting jobs (emails, webhooks, ad events); use from cron each minute');
@@ -143,4 +179,6 @@ switch ($cmd) {
         $out('  php venturi status            version, database and jobs');
         $out('  php venturi key               print a new APP_KEY');
         $out('  php venturi check FILE.zip    check a payment method or module zip before uploading it');
+        $out('  php venturi backup [--files]  make a backup now (with the Backups module on)');
+        $out('  php venturi restore FILE --yes  put a backup back (a database .sql or a pictures-and-files .zip)');
 }

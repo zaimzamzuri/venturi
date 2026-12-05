@@ -1,0 +1,18 @@
+{
+  "id": "billplz",
+  "type": "payment",
+  "name": "Billplz",
+  "version": "1.0.0",
+  "description": "Malaysian buyers pay a bill on Billplz's secure page, straight from their bank with FPX, or with the cards and e-wallets switched on for your collection. Orders are marked paid when Billplz's signed notice arrives.",
+  "author": "Venturi",
+  "homepage": "https://www.billplz.com",
+  "currencies": ["MYR"],
+  "countries": ["MY"],
+  "capabilities": ["redirect", "webhook"],
+  "checkout": {
+    "label": "FPX online banking",
+    "labels": { "ms": "Perbankan dalam talian FPX", "id": "Internet banking FPX", "es": "Banca en línea FPX", "pt": "Banco online FPX", "fr": "Banque en ligne FPX", "de": "FPX-Online-Banking" },
+    "hint": "Pay straight from your Malaysian bank account",
+    "hints": { "ms": "Bayar terus dari akaun bank Malaysia anda", "id": "Bayar langsung dari rekening bank Malaysia Anda", "es": "Paga directamente desde tu cuenta bancaria de Malasia", "pt": "Pague diretamente da sua conta bancária da Malásia", "fr": "Payez directement depuis votre compte bancaire malaisien", "de": "Direkt von Ihrem malaysischen Bankkonto bezahlen" }
+  }
+}

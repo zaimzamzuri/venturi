@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-const VENTURI_VERSION = '0.2.0';
+const VENTURI_VERSION = '0.3.0';
 define('ROOT', dirname(__DIR__));
 // tests/run.php points this at a temporary folder, so a test run never touches the shop's files.
 defined('STORAGE') || define('STORAGE', ROOT . '/storage');

@@ -1,0 +1,18 @@
+{
+  "id": "senangpay",
+  "type": "payment",
+  "name": "senangPay",
+  "version": "1.0.0",
+  "description": "Malaysian buyers pay on senangPay's secure page with FPX online banking, a card or an e-wallet. Each payment is signed so its amount can't be changed, and orders are marked paid when senangPay's signed answer arrives.",
+  "author": "Venturi",
+  "homepage": "https://senangpay.my",
+  "currencies": ["MYR"],
+  "countries": ["MY"],
+  "capabilities": ["redirect", "webhook", "fixed_return"],
+  "checkout": {
+    "label": "Online banking, card or e-wallet",
+    "labels": { "ms": "Perbankan dalam talian, kad atau e-dompet", "id": "Internet banking, kartu, atau e-wallet", "es": "Banca en línea, tarjeta o monedero electrónico", "pt": "Banco online, cartão ou carteira digital", "fr": "Banque en ligne, carte ou portefeuille électronique", "de": "Online-Banking, Karte oder E-Wallet" },
+    "hint": "FPX, Visa, Mastercard and e-wallets",
+    "hints": { "ms": "FPX, Visa, Mastercard dan e-dompet", "id": "FPX, Visa, Mastercard, dan e-wallet", "es": "FPX, Visa, Mastercard y monederos electrónicos", "pt": "FPX, Visa, Mastercard e carteiras digitais", "fr": "FPX, Visa, Mastercard et portefeuilles électroniques", "de": "FPX, Visa, Mastercard und E-Wallets" }
+  }
+}
