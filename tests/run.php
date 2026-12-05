@@ -2167,6 +2167,12 @@ PHP);
         $bk->run(false);
         $names = array_column($A::list('db'), 'name');
         T::ok('only the newest backups stay here (3 here), with the keys kept for the old ones', count($names) === 3 && !in_array(basename($other), $names, true) && !is_file($A::keyFile('db', basename($other))), implode(', ', $names));
+        foreach (['venturi_2030-01-01_00-00-00.sql', 'venturi_2030-01-01_00-00-00_uploaded.sql', 'venturi_2030-01-01_00-00-00_before-restore.sql'] as $f) {
+            file_put_contents("$dir/$f", '-- test');
+        }
+        $made = (string) ($bk->run(false)['made']['db'] ?? '');
+        T::ok('the backup just made is never the one removed, even when others look newer', $made !== '' && is_file("$dir/$made") && count($A::list('db')) === 3, implode(', ', array_column($A::list('db'), 'name')));
+        array_map('unlink', glob("$dir/venturi_2030-*"));
 
         // Off-site copies, against a stand-in for S3 that checks every signature.
         $port = 18100 + random_int(0, 800);

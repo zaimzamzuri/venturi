@@ -180,7 +180,7 @@ final class Module extends \Venturi\Module
                     $this->failed($type, 'The backup', $e->getMessage());
                 }
             }
-            $this->prune();
+            $this->prune($out['made']);
             $o = $this->offsite();
             if ($o->kind() !== '') {
                 foreach ($out['made'] as $type => $name) {
@@ -211,10 +211,16 @@ final class Module extends \Venturi\Module
     }
 
     /** Keep the newest backups of each kind here, as many as the settings say. */
-    private function prune(): void
+    /**
+     * Keep only the newest backups here. The ones this run just made always stay, counted in what's kept:
+     * one can share its second with older copies (saved before a restore) or sort below a dated upload.
+     */
+    private function prune(array $made = []): void
     {
         foreach (['db' => (int) $this->setting('keep', '14'), 'files' => (int) $this->setting('keep_files', '3')] as $type => $keep) {
-            foreach (array_slice(Archive::list($type), max(1, $keep)) as $old) {
+            $fresh = (string) ($made[$type] ?? '');
+            $rest = array_values(array_filter(Archive::list($type), fn($b) => $b['name'] !== $fresh));
+            foreach (array_slice($rest, max(1, $keep) - ($fresh !== '' ? 1 : 0)) as $old) {
                 Archive::remove($type, $old['name']);
             }
         }
