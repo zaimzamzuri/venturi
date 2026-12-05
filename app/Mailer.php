@@ -8,6 +8,29 @@ namespace Venturi;
 
 final class Mailer
 {
+    /**
+     * Emails from the last 7 days that haven't gone out, still being tried or given up: how many,
+     * how many were given up, and the latest reason. For the notices on Today and Settings > Email.
+     * Null when every email went out.
+     */
+    public static function trouble(): ?array
+    {
+        if (Demo::on()) {
+            return null;
+        }
+        $since = gmdate('Y-m-d H:i:s', time() - 7 * 86400);
+        $where = "type = 'mail' AND done_at IS NULL AND last_error IS NOT NULL AND created_at >= ?";
+        $n = (int) Db::value("SELECT COUNT(*) FROM jobs WHERE $where", [$since]);
+        if ($n === 0) {
+            return null;
+        }
+        return [
+            'n' => $n,
+            'given_up' => (int) Db::value("SELECT COUNT(*) FROM jobs WHERE $where AND failed_at IS NOT NULL", [$since]),
+            'why' => (string) Db::value("SELECT last_error FROM jobs WHERE $where ORDER BY id DESC LIMIT 1", [$since]),
+        ];
+    }
+
     /** Queue an email. $html is the finished body (use Mailer::layout() for the standard frame). */
     public static function queue(string $to, string $subject, string $html, array $from = []): void
     {
@@ -68,7 +91,7 @@ final class Mailer
             }
             if ($mailer === 'mail') {
                 if (!@mail($to, $subj, $body, rtrim($lines))) {
-                    throw new \RuntimeException('PHP mail() failed.');
+                    throw new \RuntimeException('This server could not send it with PHP mail(): it may have no mail program set up. Choose SMTP in Settings > Email.');
                 }
                 return true;
             }

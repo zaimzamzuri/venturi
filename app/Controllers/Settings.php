@@ -310,8 +310,7 @@ final class Settings
         }
         $mail['mailer'] = $mail['mailer'] ?: 'mail';
         $mail['has_password'] = trim((string) S::get('mail_password', '')) !== '';
-        $failed = Db::all("SELECT id, payload, last_error, failed_at FROM jobs WHERE type = 'mail' AND failed_at IS NOT NULL ORDER BY id DESC LIMIT 5");
-        self::page('email', ['mail' => $mail, 'failed' => $failed, 'me' => user()]);
+        self::page('email', ['mail' => $mail, 'trouble' => \Venturi\Mailer::trouble(), 'me' => user()]);
     }
 
     public function saveEmail(): void

@@ -923,6 +923,26 @@ if ($testDb === '') {
             $seen === true && !Jobs::inBackground());
     });
 
+    T::section('Emails that do not go out are shown', function () {
+        Db::run('DELETE FROM jobs');
+        T::same('nothing to show when every email went out', Venturi\Mailer::trouble(), null);
+        $row = fn(array $x) => Db::insert('jobs', $x + ['type' => 'mail', 'payload' => '{}', 'run_at' => now(), 'attempts' => 1, 'max_attempts' => 6, 'created_at' => now()]);
+        $row(['last_error' => 'This server could not send it with PHP mail(): it may have no mail program set up.']);
+        $row(['last_error' => 'SMTP said 535 authentication failed', 'failed_at' => now(), 'attempts' => 6]);
+        $row(['last_error' => 'from last month', 'created_at' => gmdate('Y-m-d H:i:s', time() - 8 * 86400)]);
+        $row(['last_error' => 'tried once, then sent', 'done_at' => now()]);
+        $row(['type' => 'publish', 'last_error' => 'not an email']);
+        $row(['last_error' => null]);
+        $t = Venturi\Mailer::trouble();
+        T::ok('emails still being tried or given up in the last 7 days are counted, with the latest reason', $t !== null && $t['n'] === 2 && $t['given_up'] === 1 && $t['why'] === 'SMTP said 535 authentication failed');
+        $html = render('studio/_mail_trouble', ['trouble' => $t]);
+        T::ok('Today says how many, why, how many were given up, and links to Settings > Email',
+            str_contains($html, "2 emails haven't gone out") && str_contains($html, 'SMTP said 535') && str_contains($html, '1 of them was given up') && str_contains($html, 'settings/email'));
+        $one = render('studio/_mail_trouble', ['trouble' => ['n' => 1, 'given_up' => 0, 'why' => 'x'], 'onEmailPage' => true]);
+        T::ok('... on the Email page it says one, still being tried, without linking to itself', str_contains($one, "1 email hasn't gone out") && str_contains($one, 'keeps trying') && !str_contains($one, 'settings/email'));
+        Db::run('DELETE FROM jobs');
+    });
+
     T::section('Modules', function () use (&$W) {
         $dir = STORAGE . '/packages/vt-probe';
         mkdir($dir, 0775, true);

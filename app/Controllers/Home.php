@@ -46,6 +46,7 @@ final class Home
             'flowSteps' => self::stepsOf(array_column($flows, 'id')),
             'orders' => Db::all('SELECT * FROM orders WHERE store_id = ? AND status <> ? ORDER BY id DESC LIMIT 6', [$sid, 'pending']),
             'setup' => $setup,
+            'mailTrouble' => \Venturi\Mailer::trouble(),
             'hasOrders' => (bool) Db::value('SELECT 1 FROM orders WHERE store_id = ? LIMIT 1', [$sid]),
         ]);
     }

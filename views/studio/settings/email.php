@@ -1,5 +1,5 @@
 <?php
-/** @var array $store @var string $tab @var array $mail @var array $failed @var array $me */
+/** @var array $store @var string $tab @var array $mail @var ?array $trouble @var array $me */
 $m = $mail;
 ?>
 <?= render('studio/settings/_tabs', ['tab' => $tab, 'store' => $store]) ?>
@@ -7,9 +7,8 @@ $m = $mail;
 <?php if ($m['mailer'] === 'log'): ?>
   <div class="notice warn"><?= icon('alert') ?><div><b>Emails aren't being sent.</b> They are written to the log for testing. Pick a sending method below before taking orders: buyers expect a receipt.</div></div>
 <?php endif; ?>
-<?php if ($failed): ?>
-  <div class="notice bad"><?= icon('alert') ?><div><b><?= count($failed) ?> email<?= count($failed) === 1 ? '' : 's' ?> could not be sent.</b> The last reason: <?= e(mb_substr((string) $failed[0]['last_error'], 0, 300)) ?>
-    <a class="linkish" href="<?= e(studio_url('settings/system')) ?>">Retry in System</a></div></div>
+<?php if ($trouble): ?>
+  <?= render('studio/_mail_trouble', ['trouble' => $trouble, 'onEmailPage' => true]) ?>
 <?php endif; ?>
 
 <form method="post" action="<?= e(studio_url('settings/email')) ?>" class="sets" autocomplete="off" data-dirty><?= csrf_field() ?>

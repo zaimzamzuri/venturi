@@ -426,6 +426,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Send your way.** Send email through your server, through any SMTP service with STARTTLS or SSL, or write it to a log while testing. <!-- src: app/Mailer.php:30 -->
 - **Test email.** Send yourself a test email to check the setup. <!-- src: views/studio/settings/email.php:55 -->
 - **Emails never block a sale.** Emails are queued and sent in the background, and tried again if sending fails. <!-- src: app/Mailer.php:12 -->
+- **Told when emails don't go out.** If emails fail to send, Today says how many and why, with a link to fix how they're sent, so buyers aren't left without receipts. <!-- src: app/Mailer.php:16 -->
 
 ## Developer API and webhooks
 

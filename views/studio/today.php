@@ -40,6 +40,10 @@ $anySales = array_sum(array_column($days, 'sales')) > 0;
   </div>
 </div>
 
+<?php if (!empty($mailTrouble)): ?>
+<?= render('studio/_mail_trouble', ['trouble' => $mailTrouble]) ?>
+<?php endif; ?>
+
 <?php if ($setup): ?>
 <section class="card setup-card" aria-labelledby="setup-h">
   <div class="card-head">
