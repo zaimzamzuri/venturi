@@ -63,7 +63,7 @@ A published page is a file Venturi wrote once, when you pressed Publish. Every v
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
 - In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.01**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
-- Venturi is about **3 MB** of code (1.1 MB compressed) and 26 database tables (37 with every module on). It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
+- Venturi is about **3.1 MB** of code (1.0 MB as tar.gz, 1.2 MB as a zip) and 26 database tables, plus 11 for the built-in modules that stay empty until you use them. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
 <details>
 <summary>How we measured</summary>
