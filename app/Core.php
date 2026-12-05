@@ -16,6 +16,9 @@ final class Core
         Jobs::handle('order.paid', fn(array $p) => Orders::afterPaid((int) $p['order_id'], (bool) ($p['first'] ?? true)));
         Jobs::handle('order.placed', fn(array $p) => Orders::afterPlaced((int) $p['order_id']));
         Jobs::handle('daily', fn() => self::daily());
+        Jobs::handle('hourly', fn() => Subscriptions::run());
+        // Receipts and thank-you pages: "Manage my subscription", and the buyer's account for members-only pages.
+        Hooks::on('receipt.links', fn(array $links, array $o = [], array $store = []) => Subscriptions::receiptLinks($links, $o, $store), 5, 'core');
 
         // After an update: run the new database changes once, on the first request that reaches PHP (an
         // order, Studio, the worker), so no order meets a column that isn't there yet.
@@ -43,6 +46,12 @@ final class Core
         if (Settings::get('daily_at') !== $today) {
             Settings::set('daily_at', $today);
             Jobs::push('daily', [], 60);
+        }
+        // Subscriptions: renewals charged, reminders sent, late ones tried again or ended.
+        $hour = gmdate('Y-m-d H');
+        if (Settings::get('hourly_at') !== $hour) {
+            Settings::set('hourly_at', $hour);
+            Jobs::push('hourly', [], 30);
         }
     }
 
@@ -95,7 +104,8 @@ final class Core
         }
         Db::run('DELETE FROM module_log WHERE created_at < ?', [gmdate('Y-m-d H:i:s', time() - 30 * 86400)]);
         // Orders left at the payment page for two days are marked abandoned.
-        Db::run("UPDATE orders SET status = 'abandoned', updated_at = ? WHERE status = 'pending' AND created_at < ?", [now(), gmdate('Y-m-d H:i:s', time() - 2 * 86400)]);
+        // Renewals wait for their payment until the subscription's grace days are over: never "left at payment".
+        Db::run("UPDATE orders SET status = 'abandoned', updated_at = ? WHERE status = 'pending' AND subscription_id IS NULL AND created_at < ?", [now(), gmdate('Y-m-d H:i:s', time() - 2 * 86400)]);
         // Cash-on-delivery orders nobody confirmed, when Payments › Cash on delivery says to cancel them.
         $cod = Packages::on('cod') ? Packages::gateway('cod') : null;
         $days = $cod && method_exists($cod, 'cancelAfter') ? $cod->cancelAfter() : 0;
@@ -133,6 +143,7 @@ final class Core
         'jobs.retried' => 'Ran failed background jobs again', 'jobs.cleared' => 'Cleared failed background jobs',
         'api.key_created' => 'Made the API key %s', 'api.key_revoked' => 'Revoked the API key %s',
         'webhook.created' => 'Added a webhook to %s', 'webhook.deleted' => 'Removed a webhook to %s',
+        'subscription.cancelled' => 'Cancelled the subscription %s',
         'coupon.created' => 'Made the discount code %s', 'coupon.updated' => 'Changed the discount code %s', 'coupon.deleted' => 'Deleted the discount code %s',
     ];
 

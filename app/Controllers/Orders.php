@@ -100,6 +100,7 @@ final class Orders
             'customer' => $customer, 'flow' => $flow, 'log' => $log, 'canRefund' => $g && !$g->isOffline() && $g->can('refund'), 'wa' => $wa,
             'history' => O::history((string) $o['phone'], (int) $o['id']), 'asksToConfirm' => self::asksToConfirm(),
             'cards' => (string) Hooks::filter('studio.order', '', $o, $store),
+            'subs' => Db::all('SELECT * FROM subscriptions WHERE order_id = ? OR id = ? ORDER BY id', [$o['id'], (int) ($o['subscription_id'] ?? 0)]),
             'others' => $customer ? Db::all('SELECT id, number, status, total_minor, created_at FROM orders WHERE customer_id = ? AND id <> ? ORDER BY id DESC LIMIT 5', [$customer['id'], $o['id']]) : []]);
     }
 

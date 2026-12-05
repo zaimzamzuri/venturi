@@ -39,7 +39,7 @@ $kinds = ['physical' => ['truck', 'Shipped'], 'digital' => ['download', 'Downloa
           <?php if (!$p['active']): ?><span class="pill plain flag">Hidden</span><?php elseif ($p['stock'] !== null && (int) $p['stock'] <= 0): ?><span class="pill bad flag">Sold out</span><?php endif; ?></span>
         <span class="body">
           <b class="name"><?= e($p['name']) ?></b>
-          <span class="price"><span class="num"><?= e(money($p['price_minor'], $cur)) ?></span><?php if ($p['compare_minor']): ?><s class="faint num"><?= e(money($p['compare_minor'], $cur)) ?></s><?php endif; ?></span>
+          <span class="price"><span class="num"><?= e(money($p['price_minor'], $cur)) ?></span><?php if ($p['compare_minor']): ?><s class="faint num"><?= e(money($p['compare_minor'], $cur)) ?></s><?php endif; ?><?php if (\Venturi\Subscriptions::repeats($p)): ?><span class="small muted"> · <?= e(\Venturi\Subscriptions::label($p)) ?></span><?php endif; ?></span>
           <span class="meta"><span><?= icon($ki, 'sm') ?><?= e($kt) ?></span>
             <?php if ($p['stock'] !== null): ?><span><?= (int) $p['stock'] ?> in stock</span><?php endif; ?>
             <span><?= (int) $p['sold'] ?> sold</span></span>

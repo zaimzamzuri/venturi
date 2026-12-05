@@ -101,6 +101,21 @@ final class Orders
         return $p ? 'VT-' . $p['number'] . '-' . $p['id'] : null;
     }
 
+    /**
+     * The addresses a payment service needs: where the buyer comes back, where it sends its notice,
+     * and where "cancel" goes ($backPath: the page they paid from).
+     */
+    public static function payUrls(array $store, string $gatewayId, array $payment, array $order, string $backPath): array
+    {
+        $origin = Publisher::origin($store);
+        $code = self::paymentCode($payment, $order);
+        // The code is in the path (a service that adds "?its=fields" to the address can't lose it)
+        // and in ?p= (a service that adds "&its=fields" keeps a valid address).
+        return ['return' => $origin . site_path('_v/pay/' . $gatewayId . '/return/' . $code) . '?p=' . $code,
+            'notify' => $origin . site_path('_v/pay/' . $gatewayId . '/notify'),
+            'cancel' => $origin . $backPath . (str_contains($backPath, '?') ? '&' : '?') . 'vt_e=pay'];
+    }
+
     /** What start() and chargeSaved() get to describe a payment. */
     public static function paymentData(array $payment, array $order, array $store, array $urls, bool $saveMethod, bool $test): array
     {
@@ -172,8 +187,10 @@ final class Orders
         }
         if ($done['kind'] === 'initial') {
             self::statusChanged($done['order'], $done['from'], $done['to']);
+            Subscriptions::paid($done['order']); // a renewal moves on; repeating items start their subscriptions
             Jobs::push('order.paid', ['order_id' => $done['order'], 'first' => $done['first']], self::receiptDelay($done['order']));
         } else {
+            Subscriptions::paid($done['order']);
             self::upsellAdded($done['order'], (array) $done['item']);
         }
         return true;
@@ -430,6 +447,7 @@ final class Orders
             Db::run('UPDATE customers SET total_minor = GREATEST(total_minor - ?, 0) WHERE id = ?', [$total, $order['customer_id']]);
         }
         self::setStatus($order, 'refunded');
+        Subscriptions::refunded($order); // a refunded first payment or renewal ends its subscription
         $o = self::find((int) $order['id']);
         if ($o) {
             Hooks::fire('order.refunded', $o, $total, $store);
@@ -600,6 +618,7 @@ final class Orders
         }
         return [
             'id' => (int) $o['id'], 'number' => (int) $o['number'], 'store_id' => (int) $o['store_id'], 'flow_id' => $o['flow_id'] ? (int) $o['flow_id'] : null,
+            'subscription_id' => !empty($o['subscription_id']) ? (int) $o['subscription_id'] : null,
             'status' => $o['status'], 'currency' => $o['currency'],
             'subtotal' => (int) $o['subtotal_minor'], 'discount' => (int) $o['discount_minor'], 'shipping' => (int) $o['shipping_minor'],
             'tax' => (int) $o['tax_minor'], 'tax_detail' => json_col($o['tax']) ?: null, 'total' => (int) $o['total_minor'], 'paid' => (int) $o['paid_minor'], 'total_text' => money((int) $o['total_minor'], $o['currency']),

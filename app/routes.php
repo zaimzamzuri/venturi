@@ -70,6 +70,9 @@ R::post('/studio/orders/{id}/refund', [C\Orders::class, 'refund'], $admin);
 R::post('/studio/orders/{id}/note', [C\Orders::class, 'note'], $auth);
 R::post('/studio/orders/{id}/resend', [C\Orders::class, 'resend'], $auth);
 
+R::get('/studio/subscriptions', [C\Subscriptions::class, 'index'], $auth);
+R::get('/studio/subscriptions/{id}', [C\Subscriptions::class, 'show'], $auth);
+R::post('/studio/subscriptions/{id}', [C\Subscriptions::class, 'act'], $auth);
 R::get('/studio/contacts', [C\Contacts::class, 'index'], $auth);
 R::get('/studio/contacts.csv', [C\Contacts::class, 'csv'], $auth);
 R::get('/studio/contacts/{id}', [C\Contacts::class, 'show'], $auth);
@@ -134,5 +137,12 @@ R::get('/_v/finish/{token}', [C\Checkout::class, 'finish']);
 R::post('/_v/finish/{token}', [C\Checkout::class, 'finishPay']);
 R::get('/_v/confirm/{token}', [C\Checkout::class, 'confirmPage']);
 R::post('/_v/confirm/{token}', [C\Checkout::class, 'confirmOrder']);
+R::get('/_v/account', [C\Account::class, 'show']);
+R::post('/_v/account', [C\Account::class, 'sendLink']);
+R::get('/_v/account/in/{token}', [C\Account::class, 'linkPage']);
+R::post('/_v/account/in/{token}', [C\Account::class, 'signIn']);
+R::post('/_v/account/out', [C\Account::class, 'signOut']);
+R::get('/_v/subscription/{token}', [C\Account::class, 'subscription']);
+R::post('/_v/subscription/{token}', [C\Account::class, 'subscriptionAction']);
 
 R::fallback([new C\Pages(), 'serve']);

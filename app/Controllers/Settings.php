@@ -138,6 +138,9 @@ final class Settings
         }
         $settings['footer'] = $footer;
         $settings['notify_off'] = !input_bool('notify');
+        if (input('sub_grace', null) !== null) { // only from the form that has these fields
+            $settings['subscriptions'] = ['remind' => max(0, min(14, input_int('sub_remind', 3))), 'grace' => max(1, min(60, input_int('sub_grace', 7))), 'buyer_cancel' => input_bool('sub_cancel') ? '1' : '0'];
+        }
         $notifyTo = strtolower(trim((string) input('notify_to')));
         $settings['notify_to'] = filter_var($notifyTo, FILTER_VALIDATE_EMAIL) ? $notifyTo : '';
         $settings['whatsapp'] = (string) preg_replace('/[^\d+]/', '', (string) input('whatsapp'));

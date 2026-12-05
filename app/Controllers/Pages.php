@@ -12,8 +12,10 @@ namespace Venturi\Controllers;
 use Venturi\Db;
 use Venturi\Flow;
 use Venturi\Lang;
+use Venturi\Members;
 use Venturi\Orders;
 use Venturi\Publisher;
+use Venturi\Subscriptions;
 
 final class Pages
 {
@@ -47,6 +49,23 @@ final class Pages
         if (!$variant) {
             self::notice($store, $slug, 503, 'This page is taking a short break', 'Please come back a little later.');
         }
+        // Members only: a buyer of one of its products, signed in (else to the sign-in page, and back here after).
+        $members = Members::isMembersPage($step);
+        if ($members) {
+            $rule = Members::rule($step);
+            $c = Members::current((int) $store['id']);
+            if (!$c) {
+                header('Cache-Control: no-store, private');
+                header('Location: ' . Members::accountUrl($store, Publisher::path($store, $step['slug'])), true, 303);
+                exit;
+            }
+            $a = Members::access((int) $c['id'], $rule['products'], $rule['drip']);
+            if (!$a['ok']) {
+                $a['since'] !== null
+                    ? self::notice($store, $slug, 403, 'Members only', sprintf(Lang::t('This page opens on %s.', $store), Subscriptions::date(gmdate('Y-m-d H:i:s', (int) $a['opens']), $store)))
+                    : self::notice($store, $slug, 403, 'Members only', 'This page is for members. Sign in with the email you used to buy.', Members::accountUrl($store, Publisher::path($store, $step['slug'])));
+            }
+        }
 
         $order = null;
         if ($step['kind'] === 'thankyou' || !empty(Flow::KINDS[$step['kind']][3])) {
@@ -61,7 +80,7 @@ final class Pages
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Content-Security-Policy: ' . $csp);
-        if ($order !== null || !empty(json_col($variant['published_doc'])['meta']['noindex'])) {
+        if ($order !== null || $members || !empty(json_col($variant['published_doc'])['meta']['noindex'])) {
             header('X-Robots-Tag: noindex');
         }
         if (method() !== 'HEAD') {
@@ -168,13 +187,15 @@ final class Pages
     }
 
     /** A quiet page in the store's own look (paused flow, page not found). */
-    private static function notice(array $store, string $slug, int $status, string $title, string $text): never
+    /** A short page in the store's look: not found, a short break, members only (with $signIn: a Sign in button to that address). */
+    private static function notice(array $store, string $slug, int $status, string $title, string $text, string $signIn = ''): never
     {
         $doc = ['blocks' => [['t' => 'hero', 'id' => 'n', 'tone' => 'plain', 'anchor' => '',
-            'd' => ['eyebrow' => $store['name'], 'heading' => Lang::t($title, $store), 'text' => Lang::t($text, $store), 'layout' => 'center']]],
+            'd' => ['eyebrow' => $store['name'], 'heading' => Lang::t($title, $store), 'text' => Lang::t($text, $store), 'layout' => 'center',
+                'button' => $signIn !== '' ? Lang::t('Sign in', $store) : '', 'to' => 'next']]],
             'meta' => ['title' => Lang::t($title, $store), 'noindex' => true]];
         $step = ['id' => 0, 'kind' => 'notice', 'slug' => $slug, 'name' => $title, 'store_id' => $store['id'], 'flow_id' => 0, 'settings' => '{}'];
-        $ctx = ['store' => $store, 'step' => $step, 'variant_id' => 0, 'flow_steps' => [], 'urls' => [], 'next_url' => '#', 'products' => [],
+        $ctx = ['store' => $store, 'step' => $step, 'variant_id' => 0, 'flow_steps' => [], 'urls' => [], 'next_url' => $signIn !== '' ? $signIn : '#', 'products' => [],
             'gateways' => [], 'preview' => true, 'order' => null];
         [$html, $csp] = Publisher::html($doc, $ctx);
         http_response_code($status);

@@ -18,6 +18,7 @@ use Venturi\Orders;
 use Venturi\Packages;
 use Venturi\PaymentGateway;
 use Venturi\Publisher;
+use Venturi\Subscriptions;
 use Venturi\Throttle;
 use Venturi\Visits;
 use Venturi\Words;
@@ -47,6 +48,9 @@ final class Checkout
         // The buyer.
         $str = fn(string $k, int $max) => mb_substr(trim((string) ($in[$k] ?? '')), 0, $max);
         $buyer = ['name' => $str('name', 160), 'email' => strtolower($str('email', 190)), 'phone' => Orders::phone($str('phone', 40)), 'address' => null];
+        if ($quote['repeats']) {
+            $s['email'] = 'required'; // renewals and the members area are emailed
+        }
         $bad = $buyer['name'] === ''
             || ($s['email'] === 'required' && !filter_var($buyer['email'], FILTER_VALIDATE_EMAIL))
             || ($buyer['email'] !== '' && !filter_var($buyer['email'], FILTER_VALIDATE_EMAIL))
@@ -94,7 +98,8 @@ final class Checkout
             Jobs::push('order.placed', ['order_id' => (int) $order['id']], self::receiptDelay($step));
             self::go(self::after($store, $step, 'next', $order));
         }
-        self::startPayment($store, $order, $payment, $g, $here, self::upsellsFollow($step) && $g->can('one_click'));
+        // The card is kept with the payment service for one-click upsells and renewals (never here).
+        self::startPayment($store, $order, $payment, $g, $here, (self::upsellsFollow($step) || $quote['repeats']) && $g->can('one_click'));
     }
 
     /** Check a discount code (the "Apply" button): JSON with the discount. */
@@ -224,7 +229,7 @@ final class Checkout
         $q = self::finishQuote($order, $store, $code, $sig);
         header('Cache-Control: no-store');
         header('Referrer-Policy: no-referrer');
-        echo render('page/finish', ['store' => $store, 'order' => $order, 'q' => $q, 'methods' => self::methodsOn($store, $step),
+        echo render('page/finish', ['store' => $store, 'order' => $order, 'q' => $q, 'methods' => self::methodsOn($store, $step, $order),
             'items' => Db::all('SELECT name, qty, total_minor FROM order_items WHERE order_id = ? ORDER BY id', [$order['id']]),
             'action' => site_path('_v/finish/' . $order['token']), 'code' => $q['coupon'] ? $code : '', 'sig' => $q['coupon'] ? $sig : '',
             'error' => (string) ($_GET['vt_e'] ?? '')]);
@@ -248,7 +253,7 @@ final class Checkout
             self::go($here, $q['error']);
         }
         $methods = [];
-        foreach (self::methodsOn($store, $step) as $m) {
+        foreach (self::methodsOn($store, $step, $order) as $m) {
             $methods[$m['id']] = $m;
         }
         $method = (string) ($_POST['method'] ?? '');
@@ -279,7 +284,7 @@ final class Checkout
             Jobs::push('order.placed', ['order_id' => (int) $order['id']], self::receiptDelay($step));
             self::go(self::after($store, $step, 'next', $order));
         }
-        self::startPayment($store, $order, $payment, $g, $here, self::upsellsFollow($step) && $g->can('one_click'));
+        self::startPayment($store, $order, $payment, $g, $here, ($order['subscription_id'] || self::upsellsFollow($step)) && $g->can('one_click'));
     }
 
     /**
@@ -288,7 +293,8 @@ final class Checkout
      */
     private static function finishQuote(array $order, array $store, string $code, string $sig): array
     {
-        foreach (Db::all('SELECT p.stock, p.active, p.deleted_at FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = ?', [$order['id']]) as $p) {
+        // A renewal is paid whatever the product is now (paused, sold out, deleted): it's what the buyer has.
+        foreach ($order['subscription_id'] ? [] : Db::all('SELECT p.stock, p.active, p.deleted_at FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = ?', [$order['id']]) as $p) {
             if ($p['deleted_at'] !== null || !(int) $p['active'] || ($p['stock'] !== null && (int) $p['stock'] <= 0)) {
                 return ['discount' => (int) $order['discount_minor'], 'total' => (int) $order['total_minor'], 'coupon' => null, 'error' => 'gone', 'bad_code' => false];
             }
@@ -308,10 +314,16 @@ final class Checkout
             'tax' => $tax['tax'], 'tax_detail' => $tax['detail'], 'coupon' => $coupon, 'error' => null, 'bad_code' => $bad];
     }
 
-    /** The ways to pay the order form offers (its own choice of them, else every one that's on). */
-    private static function methodsOn(array $store, array $step): array
+    /**
+     * The ways to pay the order form offers (its own choice of them, else every one that's on). A
+     * renewal is offered every way but cash on delivery: nothing is delivered to pay for.
+     */
+    private static function methodsOn(array $store, array $step, ?array $order = null): array
     {
         $all = Publisher::gateways($store);
+        if ($order && $order['subscription_id']) {
+            return array_values(array_filter($all, fn($g) => $g['id'] !== 'cod'));
+        }
         $only = (array) Co::settings($step)['methods'];
         return $only ? array_values(array_filter($all, fn($g) => in_array($g['id'], $only, true))) : $all;
     }
@@ -364,6 +376,9 @@ final class Checkout
         $order = preg_match('/^[A-Za-z0-9_-]{43}$/', $token) ? Db::one('SELECT * FROM orders WHERE token = ?', [$token]) : null;
         $store = $order ? Publisher::loadStore((int) $order['store_id']) : null;
         $step = $order && $order['checkout_step_id'] ? Db::one('SELECT * FROM steps WHERE id = ?', [$order['checkout_step_id']]) : null;
+        if ($order && !$step && $order['subscription_id']) {
+            $step = ['id' => 0, 'flow_id' => (int) $order['flow_id'], 'settings' => null, 'kind' => 'checkout', 'slug' => '']; // its order form is gone: every way to pay
+        }
         if (!$order || !$store || !$step) {
             abort(404);
         }
@@ -423,7 +438,7 @@ final class Checkout
         // One click: charge the card saved with the first payment.
         $saved = Db::value("SELECT saved_method FROM payments WHERE order_id = ? AND status = 'paid' AND saved_method IS NOT NULL ORDER BY id LIMIT 1", [$order['id']]);
         if ($saved && $g->can('one_click')) {
-            $data = Orders::paymentData($payment, $order, $store, self::urls($store, $g, $payment, $order, Publisher::path($store, $step['slug'])), false, $g->isTest());
+            $data = Orders::paymentData($payment, $order, $store, Orders::payUrls($store, $g->id(), $payment, $order, Publisher::path($store, $step['slug'])), false, $g->isTest());
             try {
                 $r = $g->chargeSaved($data, \Venturi\Crypto::open((string) $saved));
             } catch (\Throwable $e) {
@@ -512,7 +527,7 @@ final class Checkout
     /** Send the buyer to the payment service. */
     private static function startPayment(array $store, array $order, array $payment, PaymentGateway $g, string $backPath, bool $saveMethod): never
     {
-        $data = Orders::paymentData($payment, $order, $store, self::urls($store, $g, $payment, $order, $backPath), $saveMethod, $g->isTest());
+        $data = Orders::paymentData($payment, $order, $store, Orders::payUrls($store, $g->id(), $payment, $order, $backPath), $saveMethod, $g->isTest());
         try {
             $r = $g->start($data);
             $url = (string) ($r['url'] ?? '');
@@ -527,17 +542,6 @@ final class Checkout
         }
         header('Location: ' . $url, true, 303);
         exit;
-    }
-
-    private static function urls(array $store, PaymentGateway $g, array $payment, array $order, string $backPath): array
-    {
-        $origin = Publisher::origin($store);
-        $code = Orders::paymentCode($payment, $order);
-        // The code is in the path (a service that adds "?its=fields" to the address can't lose it)
-        // and in ?p= (a service that adds "&its=fields" keeps a valid address).
-        return ['return' => $origin . site_path('_v/pay/' . $g->id() . '/return/' . $code) . '?p=' . $code,
-            'notify' => $origin . site_path('_v/pay/' . $g->id() . '/notify'),
-            'cancel' => $origin . $backPath . (str_contains($backPath, '?') ? '&' : '?') . 'vt_e=pay'];
     }
 
     private static function request(string $kind, string $paymentId, ?string $reference): array
@@ -604,9 +608,10 @@ final class Checkout
     {
         $d = json_col($payment['detail']);
         $step = Db::one('SELECT * FROM steps WHERE id = ?', [(int) ($d['step'] ?? $order['checkout_step_id'])]);
-        $back = $step ? Publisher::path($store, $step['slug']) : '/';
+        // Paid from the finish page (an order left unpaid, a renewal): a failed try goes back there.
+        $back = !empty($d['finish']) || $order['subscription_id'] ? site_path('_v/finish/' . $order['token']) : ($step ? Publisher::path($store, $step['slug']) : '/');
         if ($payment['status'] === 'paid') {
-            self::go($step ? self::after($store, $step, $d['how'] ?? 'next', $order) : '/');
+            self::go(self::after($store, $step ?: [], $d['how'] ?? 'next', $order));
         }
         if ($payment['status'] === 'pending') {
             self::go(site_path('_v/pay/wait/' . $order['token']));
@@ -621,6 +626,10 @@ final class Checkout
     /** The address of the step after $step ($how: next, accept, decline, end = the thank-you page). */
     private static function after(array $store, array $step, string $how, ?array $order): string
     {
+        // A renewal: back to the buyer's subscription page, not through the flow again.
+        if ($order && !empty($order['subscription_id']) && ($sub = Subscriptions::find((int) $order['subscription_id']))) {
+            return site_path('_v/subscription/' . $sub['token']);
+        }
         if (!$step) {
             return '/';
         }

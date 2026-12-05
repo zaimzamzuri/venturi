@@ -64,6 +64,29 @@ final class Products
             'weight_g' => trim((string) input('weight')) === '' ? null : max(0, (int) round((float) input('weight'))),
             'active' => input_bool('active') ? 1 : 0, 'updated_at' => now(),
         ];
+        // How it's paid: once, or again and again (a subscription, a payment plan), with free days or a different first payment.
+        $row['billing'] = input('billing') === 'repeat' ? 'repeat' : 'once';
+        if ($row['billing'] === 'repeat') {
+            $row['every_n'] = max(1, min(99, input_int('every_n', 1)));
+            $row['every_unit'] = in_array(input('every_unit'), ['day', 'week', 'month', 'year'], true) ? (string) input('every_unit') : 'month';
+            $row['payments'] = input('plan') === 'set' ? input_int('payments') : 0;
+            if (input('plan') === 'set' && ($row['payments'] < 2 || $row['payments'] > 120)) {
+                $errors['payments'] = 'A payment plan has 2 to 120 payments.';
+            }
+            $row['trial_days'] = input('start') === 'trial' ? input_int('trial_days') : 0;
+            if (input('start') === 'trial' && ($row['trial_days'] < 1 || $row['trial_days'] > 365)) {
+                $errors['trial_days'] = 'Give 1 to 365 free days.';
+            }
+            $row['first_minor'] = null;
+            if (input('start') === 'first') {
+                $row['first_minor'] = Money::parse((string) input('first'), $cur);
+                if ($row['first_minor'] === null || $row['first_minor'] < 0) {
+                    $errors['first'] = 'Enter the first payment, like ' . Money::major(100, $cur) . '.';
+                }
+            }
+        } else {
+            $row += ['every_n' => 1, 'every_unit' => 'month', 'payments' => 0, 'trial_days' => 0, 'first_minor' => null];
+        }
         // Tax: the store's rate (NULL), none (0) or its own. Left as it is when the form has no tax field.
         if (input('tax') !== null) {
             $own = \Venturi\Tax::parse((string) input('tax_rate'));
@@ -119,7 +142,7 @@ final class Products
     /** For pickers in the flow builder: the store's products as JSON. */
     public static function forStore(int $storeId): array
     {
-        return Db::all('SELECT id, name, kind, price_minor, compare_minor, image, active FROM products WHERE store_id = ? AND deleted_at IS NULL ORDER BY name', [$storeId]);
+        return Db::all('SELECT id, name, kind, price_minor, compare_minor, image, active, billing, every_n, every_unit, payments, trial_days, first_minor FROM products WHERE store_id = ? AND deleted_at IS NULL ORDER BY name', [$storeId]);
     }
 
     private static function find(int $id): array

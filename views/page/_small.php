@@ -49,4 +49,22 @@ $t = Theme::merge(is_array($store['theme'] ?? null) ? $store['theme'] : json_col
   .done { margin: 0 0 18px; padding: 14px 16px; border-radius: var(--radius); border: 1.5px solid var(--accent); font-weight: 650; }
   .secure { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
   .secure svg { width: 15px; height: 15px; }
+  h2 { font-size: 19px; letter-spacing: -.01em; margin: 26px 0 10px; }
+  .field { display: grid; gap: 6px; margin: 0 0 14px; font-weight: 650; font-size: 15px; }
+  .field input { font: 17px/1.3 var(--font); padding: 13px 14px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--text); }
+  .field input:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 1px; }
+  .r small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .r.head small { display: inline; margin-left: 6px; }
+  .r.link { color: inherit; text-decoration: none; align-items: center; }
+  .r.link:hover b, .r.link:focus-visible b { text-decoration: underline; }
+  .pill { align-self: center; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; border: 1.5px solid var(--line); }
+  .pill.active, .pill.completed { border-color: var(--accent); }
+  .pill.past_due { border-color: #c2410c; }
+  .cancel { margin: 14px 0 0; }
+  .cancel summary { cursor: pointer; color: var(--muted); font-size: 15px; text-align: center; padding: 8px; }
+  .cancel p { font-size: 15px; color: var(--muted); }
+  .small { font-size: 14px; margin: -6px 0 16px; }
+  .foot { margin: 26px 0 0; text-align: center; font-size: 15px; }
+  .foot a { color: var(--accent-text); }
+  a.btn + form, a.btn + details { margin-top: 10px; }
 </style>

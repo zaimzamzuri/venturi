@@ -143,6 +143,16 @@ final class Mailer
         return render('emails/layout', ['store' => $store, 'theme' => $theme, 'title' => $title, 'body' => $bodyHtml, 'footer' => $footer]);
     }
 
+    /** A button for an email body, in the store's accent colour. */
+    public static function button(array $store, string $label, string $url): string
+    {
+        $theme = Theme::merge(is_array($store['theme'] ?? null) ? $store['theme'] : json_col($store['theme'] ?? null));
+        $font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+        return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px;"><tr><td class="vt-btn" style="border-radius:10px;background:' . e($theme['accent']) . ';">'
+            . '<a href="' . e($url) . '" style="display:inline-block;padding:14px 24px;font:700 16px/1.2 ' . $font . ';color:' . e(Theme::readableOn($theme['accent'])) . ';text-decoration:none;border-radius:10px;">'
+            . e($label) . '</a></td></tr></table>';
+    }
+
     private static function headerText(string $text): string
     {
         $text = trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text));

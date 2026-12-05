@@ -2264,6 +2264,217 @@ PHP);
         Packages::forget();
     });
 
+    T::section('Subscriptions and payment plans', function () use (&$W, $reload) {
+        $S = Venturi\Subscriptions::class;
+        $M = Venturi\Members::class;
+        $store = $W['store'];
+        $sid = (int) $store['id'];
+        $now = now();
+        $wasOn = Packages::on('test-pay');
+        Packages::setEnabled('test-pay', true);
+        Packages::forget();
+        try {
+            // The arithmetic: dates that land on the right day, prices as buyers read them, a month's worth.
+            T::same('a month from 31 January is 28 February, then 31 March', [$S::add('2027-01-31 10:00:00', 1, 'month', 31), $S::add('2027-02-28 10:00:00', 1, 'month', 31)],
+                ['2027-02-28 10:00:00', '2027-03-31 10:00:00']);
+            T::same('... 29 February in a leap year; a year from it, 28 February', [$S::add('2028-01-31 08:00:00', 1, 'month', 31), $S::add('2028-02-29 08:00:00', 1, 'year', 29)],
+                ['2028-02-29 08:00:00', '2029-02-28 08:00:00']);
+            T::same('weeks, days, and months across the new year', [$S::add('2026-12-30 00:00:00', 2, 'week', 30), $S::add('2026-12-30 00:00:00', 3, 'day', 30), $S::add('2026-11-15 12:00:00', 3, 'month', 15)],
+                ['2027-01-13 00:00:00', '2027-01-02 00:00:00', '2027-02-15 12:00:00']);
+            $monthly = ['price_minor' => 4900, 'billing' => 'repeat', 'every_n' => 1, 'every_unit' => 'month', 'payments' => 0, 'trial_days' => 0, 'first_minor' => null];
+            T::same("today's price: bought once, monthly, with free days, with a first payment",
+                [$S::todayPrice(['billing' => 'once'] + $monthly), $S::todayPrice($monthly), $S::todayPrice(['trial_days' => 7] + $monthly), $S::todayPrice(['first_minor' => 100] + $monthly)], [4900, 4900, 0, 100]);
+            T::same('how buyers read the price',
+                [$S::priceLine($monthly, 'MYR', 'en'), $S::priceLine(['every_n' => 3, 'payments' => 4] + $monthly, 'MYR', 'en'), $S::priceLine(['trial_days' => 7] + $monthly, 'MYR', 'en'), $S::priceLine(['first_minor' => 100] + $monthly, 'MYR', 'en')],
+                ['RM 49.00 every month', 'RM 49.00 every 3 months · 4 payments', '7 free days, then RM 49.00 every month', 'RM 1.00 today, then RM 49.00 every month']);
+            T::ok("... in the store's language", Lang::t('every month', $store) !== 'every month' && $S::priceLine($monthly, 'MYR', $store) === 'RM 49.00 ' . Lang::t('every month', $store));
+            T::same("Studio's label", [$S::label($monthly), $S::label(['every_n' => 2, 'every_unit' => 'week', 'payments' => 6] + $monthly)], ['Monthly', 'Every 2 weeks · 6 payments']);
+            T::same('what one brings in a month: monthly, yearly, weekly', [round($S::perMonth(4900, 1, 'month')), round($S::perMonth(12000, 1, 'year')), round($S::perMonth(700, 1, 'week'))], [4900.0, 1000.0, 3044.0]);
+
+            // A store selling a club (monthly), a course in 3 payments, and a club that starts with 7 free days.
+            $mk = fn(string $name, array $more = []) => Db::insert('products', $more + ['store_id' => $sid, 'name' => $name, 'kind' => 'digital', 'price_minor' => 4900,
+                'billing' => 'repeat', 'every_n' => 1, 'every_unit' => 'month', 'created_at' => $now, 'updated_at' => $now]);
+            $club = $mk('Glow Club');
+            $plan = $mk('Glow Course', ['price_minor' => 10000, 'payments' => 3]);
+            $trialP = $mk('Glow Club Trial', ['trial_days' => 7]);
+            $P = fn(int $id) => Db::one('SELECT * FROM products WHERE id = ?', [$id]);
+            $fid = Flow::create($store, 'Glow Club', 'sales', $P($club));
+            $co = Db::one("SELECT * FROM steps WHERE flow_id = ? AND kind = 'checkout'", [$fid]);
+            Db::update('steps', ['settings' => json_encode(['products' => [$club, $plan, $trialP]] + Checkout::settings($co))], 'id = ?', [$co['id']]);
+            $co = $reload($co, 'steps');
+            $q = Checkout::quote($co, $store, ['product' => $club]);
+            T::same('the order form knows it repeats; today it costs its price, free days nothing', [$q['repeats'], (int) $q['total'], (int) Checkout::quote($co, $store, ['product' => $trialP])['total']], [true, 4900, 0]);
+            $form = Checkout::form([], ['step' => $co, 'store' => $store, 'products' => [$club => $P($club), $plan => $P($plan), $trialP => $P($trialP)], 'gateways' => []]);
+            T::ok("... and says how it's paid, in the store's language", str_contains($form, e($S::priceLine($P($plan), 'MYR', $store))) && str_contains($form, e($S::priceLine($P($trialP), 'MYR', $store))));
+
+            $started = $renewed = $failed = $ended = [];
+            Hooks::on('subscription.started', function ($s) use (&$started) { $started[] = (int) $s['id']; });
+            Hooks::on('subscription.renewed', function ($s) use (&$renewed) { $renewed[] = (int) $s['id']; });
+            Hooks::on('subscription.failed', function ($s, $why) use (&$failed) { $failed[] = $why; });
+            Hooks::on('subscription.ended', function ($s) use (&$ended) { $ended[] = [(int) $s['id'], $s['status']]; });
+            $card = 'card|' . str_repeat('ab', 12);
+            $buy = function (int $product, string $email, ?string $saved, string $method = 'test-pay') use ($store, $co) {
+                $r = Orders::create($store, $co, Checkout::quote($co, $store, ['product' => $product]), ['name' => 'Sub Buyer', 'email' => $email, 'phone' => '', 'address' => []], $method, false, []);
+                Orders::markPaid((int) $r['payment']['id'], ['amount_minor' => (int) $r['payment']['amount_minor'], 'currency' => 'MYR', 'reference' => 'tp_' . $r['order']['id'], 'saved_method' => $saved]);
+                return Orders::find((int) $r['order']['id']);
+            };
+            $subOf = fn(array $o) => Db::one('SELECT * FROM subscriptions WHERE order_id = ? ORDER BY id LIMIT 1', [$o['id']]);
+            $mails = fn(string $to) => array_values(array_filter(array_map(fn($r) => json_col($r['payload']), Db::all("SELECT payload FROM jobs WHERE type = 'mail' ORDER BY id")), fn($m) => ($m['to'] ?? '') === $to));
+            $lastMail = function (string $to) use ($mails): string { $all = $mails($to); return $all ? (string) ($all[count($all) - 1]['html'] ?? '') : ''; };
+            // Its paid-for time ends $in seconds from now, and Venturi looks at it now.
+            $due = fn(array $s, int $in) => Db::update('subscriptions', ['period_end' => gmdate('Y-m-d H:i:s', time() + $in), 'next_at' => gmdate('Y-m-d H:i:s', time() - 60)], 'id = ?', [$s['id']]);
+            $pending = fn(int $orderId) => Db::one("SELECT * FROM payments WHERE order_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1", [$orderId]);
+
+            // A card saved with the first payment: renewals are charged on the day.
+            $o1 = $buy($club, 'sub1@example.com', $card);
+            $s = $subOf($o1);
+            T::ok('a paid order starts it: running, one payment made, the card kept sealed', $s && $s['status'] === 'active' && (int) $s['payments_made'] === 1 && (int) $s['amount_minor'] === 4900
+                && $s['gateway'] === 'test-pay' && Crypto::isSealed((string) $s['saved_method']) && Crypto::open((string) $s['saved_method']) === $card);
+            T::same('... paid for a month, and the card is charged on the day (no reminder needed)', [$s['period_end'], $s['next_at']],
+                [$S::add((string) $s['started_at'], 1, 'month', (int) $s['anchor_day']), $s['period_end']]);
+            T::same('... once, however often the order is marked paid', [$S::fromOrder((int) $o1['id']), $started], [[], [(int) $s['id']]]);
+            T::ok("the receipt links to the buyer's page for it", in_array($S::manageUrl($s, $store), array_column($S::receiptLinks([], $o1, $store), 'url'), true)
+                && str_ends_with($S::manageUrl($s, $store), '/_v/subscription/' . $s['token']) && $S::byToken($s['token'])['id'] === $s['id'] && $S::byToken('nope') === null);
+
+            $due($s, -3600);
+            $oldEnd = (string) Db::value('SELECT period_end FROM subscriptions WHERE id = ?', [$s['id']]);
+            T::same('the hourly job acts on what is due', $S::run(), 1);
+            $s2 = $reload($s, 'subscriptions');
+            $ren = Db::one('SELECT * FROM orders WHERE subscription_id = ? ORDER BY id DESC LIMIT 1', [$s['id']]);
+            T::ok('the saved card is charged: a paid renewal order of its own, for the same buyer', $ren && $ren['status'] === 'paid' && (int) $ren['total_minor'] === 4900
+                && (int) $ren['customer_id'] === (int) $o1['customer_id'] && $ren['email'] === 'sub1@example.com' && Orders::export($ren)['subscription_id'] === (int) $s['id']);
+            T::same('... it moves on a month', [(int) $s2['payments_made'], $s2['status'], $s2['period_end'], $s2['renewal_order_id'], $renewed],
+                [2, 'active', $S::add($oldEnd, 1, 'month', (int) $s['anchor_day']), null, [(int) $s['id']]]);
+            T::same('... nothing more to do until then', [$S::run(), $s2['next_at']], [0, $s2['period_end']]);
+
+            Db::update('subscriptions', ['saved_method' => Crypto::seal('card|declined')], 'id = ?', [$s['id']]);
+            $due($s, -3600);
+            $S::run();
+            $s3 = $reload($s, 'subscriptions');
+            $ren = Orders::find((int) $s3['renewal_order_id']);
+            T::ok('a declined card: the payment is late, tried again tomorrow', $s3['status'] === 'past_due' && (int) $s3['attempts'] === 1 && str_starts_with($s3['last_error'], 'The card was declined')
+                && abs(strtotime($s3['next_at'] . ' UTC') - (strtotime($s3['period_end'] . ' UTC') + 86400)) < 5);
+            T::ok('... the buyer is emailed a link to pay another way', $ren && str_contains($lastMail('sub1@example.com'), '/_v/finish/' . $ren['token']));
+            T::same('... and modules hear why', $failed, [$s3['last_error']]);
+            Db::update('subscriptions', ['next_at' => gmdate('Y-m-d H:i:s', time() - 60)], 'id = ?', [$s['id']]);
+            $S::run();
+            $s4 = $reload($s, 'subscriptions');
+            T::same('tried again: the same renewal order, a second try counted', [(int) $s4['renewal_order_id'], (int) $s4['attempts'], (int) Db::value('SELECT COUNT(*) FROM orders WHERE subscription_id = ?', [$s['id']])],
+                [(int) $ren['id'], 2, 2]);
+            $f = Orders::finish(Orders::find((int) $ren['id']), 'test-pay', false, null);
+            $newCard = 'card|' . str_repeat('cd', 12);
+            Orders::markPaid((int) $f['payment']['id'], ['amount_minor' => (int) $f['payment']['amount_minor'], 'currency' => 'MYR', 'reference' => 'tp_link', 'saved_method' => $newCard]);
+            $s5 = $reload($s, 'subscriptions');
+            T::ok('the buyer pays the link: running again, the new card kept for next time', $s5['status'] === 'active' && (int) $s5['attempts'] === 0 && (int) $s5['payments_made'] === 3
+                && $s5['last_error'] === '' && Crypto::open((string) $s5['saved_method']) === $newCard);
+
+            // No card saved (FPX, e-wallets, transfer): a link a few days before, then while it's late.
+            $po = $buy($plan, 'plan@example.com', null);
+            $p = $subOf($po);
+            T::ok('a payment plan paid without a saved card: 1 of 3 made, a reminder planned 3 days before the next', $p['status'] === 'active' && (int) $p['payments_total'] === 3 && (int) $p['payments_made'] === 1
+                && $p['saved_method'] === null && $p['next_at'] === gmdate('Y-m-d H:i:s', strtotime($p['period_end'] . ' UTC') - 3 * 86400));
+            $due($p, 2 * 86400);
+            $S::run();
+            $p2 = $reload($p, 'subscriptions');
+            $ren = Orders::find((int) $p2['renewal_order_id']);
+            T::ok('before it is due, the buyer is emailed a link to pay, with the amount', $ren && (int) $ren['total_minor'] === 10000 && count($mails('plan@example.com')) === 1
+                && str_contains($lastMail('plan@example.com'), '/_v/finish/' . $ren['token']) && str_contains($lastMail('plan@example.com'), 'RM 100.00'));
+            T::same('... once: nothing more until it is due', [$S::run(), count($mails('plan@example.com'))], [0, 1]);
+            $due($p2, -3600);
+            $S::run();
+            $p3 = $reload($p, 'subscriptions');
+            T::ok('due and unpaid: late, the same link sent again', $p3['status'] === 'past_due' && (int) $p3['renewal_order_id'] === (int) $ren['id'] && count($mails('plan@example.com')) === 2
+                && $p3['last_error'] === 'Not paid yet.');
+            $pay = $pending((int) $ren['id']);
+            Orders::markPaid((int) $pay['id'], ['amount_minor' => (int) $pay['amount_minor'], 'currency' => 'MYR', 'reference' => 'tp_plan2']);
+            $p4 = $reload($p, 'subscriptions');
+            T::same('paid: 2 of 3, running again', [(int) $p4['payments_made'], $p4['status'], (int) $p4['attempts']], [2, 'active', 0]);
+            $due($p4, -60);
+            $S::run();
+            $pay = $pending((int) $reload($p, 'subscriptions')['renewal_order_id']);
+            Orders::markPaid((int) $pay['id'], ['amount_minor' => (int) $pay['amount_minor'], 'currency' => 'MYR', 'reference' => 'tp_plan3']);
+            $p6 = $reload($p, 'subscriptions');
+            T::same('the last payment pays it off: no more payments, nothing more to do', [(int) $p6['payments_made'], $p6['status'], $p6['next_at']], [3, 'completed', null]);
+
+            $lo = $buy($club, 'late@example.com', null);
+            $l = $subOf($lo);
+            $due($l, -8 * 86400);
+            $S::run();
+            $l2 = $reload($l, 'subscriptions');
+            T::ok('still unpaid after the 7 grace days: it ends, and the buyer is told', $l2['status'] === 'ended' && $l2['ended_at'] !== null && $l2['next_at'] === null
+                && in_array([(int) $l['id'], 'ended'], $ended, true) && count($mails('late@example.com')) === 1);
+
+            $r = Orders::create($store, $co, Checkout::quote($co, $store, ['product' => $trialP]), ['name' => 'Tia Trial', 'email' => 'trial@example.com', 'phone' => '', 'address' => []], 'free', false, []);
+            Orders::markPaid((int) $r['payment']['id'], ['amount_minor' => 0, 'currency' => 'MYR', 'reference' => 'free']);
+            $t = $subOf($r['order']);
+            T::ok('free days: nothing paid today, the first payment when they end', $t && $t['status'] === 'trial' && (int) $t['payments_made'] === 0 && $t['gateway'] === ''
+                && abs(strtotime($t['period_end'] . ' UTC') - (time() + 7 * 86400)) < 5);
+            $st = $S::stats($sid);
+            T::same('Studio: what comes in each month, running, on free days, ended lately, started lately', [$st['mrr']['MYR'] ?? 0, $st['live'], $st['trial'], $st['churned'], $st['started']], [4900, 2, 1, 1, 4]);
+
+            // Who may open what.
+            $buyer1 = (int) $o1['customer_id'];
+            T::ok('a running subscription opens pages for its product, not for others', $M::access($buyer1, [$club])['ok'] && !$M::access($buyer1, [$plan])['ok']);
+            T::ok('a paid-off plan keeps them open; one that ended unpaid closes them', $M::access((int) $po['customer_id'], [$plan])['ok'] && !$M::access((int) $lo['customer_id'], [$club])['ok']);
+            $a = $M::access($buyer1, [$club], 30);
+            T::ok('a page that opens 30 days in: not yet, and it says when', !$a['ok'] && $a['opens'] === $a['since'] + 30 * 86400 && $a['opens'] > time());
+            $ben = (int) Db::value("SELECT id FROM customers WHERE email = 'ben@example.com'");
+            T::ok('a product bought outright opens them too', $M::access($ben, [$W['serum']])['ok'] && !$M::access($ben, [$club])['ok']);
+
+            $page = Db::one("SELECT * FROM steps WHERE flow_id = ? AND kind = 'sales'", [$fid]);
+            Db::update('steps', ['settings' => json_encode(['members' => [$club], 'drip_days' => 0])], 'id = ?', [$page['id']]);
+            Db::update('flows', ['status' => 'live'], 'id = ?', [$fid]);
+            $page = $reload($page, 'steps');
+            T::ok('a members-only page is made by PHP for each visit, never a file anyone could open', $M::isMembersPage($page) && Flow::dynamic($page) && !Flow::dynamic($co));
+            T::same("the buyer's account lists it; others see none", [array_column($M::pages(Db::one('SELECT * FROM customers WHERE id = ?', [$buyer1]), $store), 'url'), $M::pages(Db::one('SELECT * FROM customers WHERE id = ?', [$ben]), $store)],
+                [[Publisher::path($store, $page['slug'])], []]);
+            T::ok("the receipt of an order that opens it links to the buyer's account", (bool) array_filter($S::receiptLinks([], $o1, $store), fn($x) => str_contains($x['url'], '/_v/account?s=' . $sid)));
+
+            // Signing in with an emailed link.
+            T::ok('a sign-in link only for someone who bought here', !$M::sendLink($store, 'stranger@example.com') && !$M::sendLink($store, 'not an email'));
+            T::ok('... a buyer gets one, however they type their email', $M::sendLink($store, ' SUB1@example.com ', '/glow-club'));
+            preg_match('#/_v/account/in/([A-Za-z0-9_-]{43})\?next=%2Fglow-club#', $lastMail('sub1@example.com'), $mm);
+            $tok = $mm[1] ?? '';
+            T::ok('... it comes back to the page they wanted; only its hash is kept', $tok !== '' && !str_contains((string) Db::value('SELECT login_hash FROM customers WHERE id = ?', [$buyer1]), $tok) && $M::linkGood($tok));
+            $who = $M::redeem($tok);
+            T::ok('the link signs them in once', $who && (int) $who['id'] === $buyer1 && $M::redeem($tok) === null && !$M::linkGood($tok));
+            $M::signIn($who);
+            T::ok('signed in on this browser, for this store only', (int) ($M::current($sid)['id'] ?? 0) === $buyer1 && $M::current($sid + 999) === null);
+            $cookie = (string) ($_COOKIE[$M::COOKIE] ?? '');
+            $old = $buyer1 . '.' . $sid . '.' . (time() - 10);
+            T::ok('a changed or expired cookie is refused', $M::read($cookie) === [$buyer1, $sid] && $M::read(preg_replace('/^\d+/', (string) ($buyer1 + 1), $cookie)) === null
+                && $M::read($old . '.' . substr(Crypto::hash($old, 'member'), 0, 32)) === null);
+            $M::signOut();
+            T::ok('... signed out', $M::current($sid) === null);
+            T::same('after signing in: only a path on this site', [$M::safeNext('/glow-club?x=1'), $M::safeNext('//evil.example'), $M::safeNext('https://evil.example'), $M::safeNext('/a\\b')], ['/glow-club?x=1', '', '', '']);
+
+            // Changing one.
+            $s = $reload($s, 'subscriptions');
+            $before = count($mails('sub1@example.com'));
+            T::ok('cancelled for the end of what is paid for: it runs until then, the buyer told', $S::cancel($s, true, 'buyer') && ($c = $reload($s, 'subscriptions'))['status'] === 'active'
+                && $c['cancel_at'] === $s['period_end'] && $c['next_at'] === $s['period_end'] && count($mails('sub1@example.com')) === $before + 1);
+            T::ok('... the cancel can be undone before then', $S::resume($reload($s, 'subscriptions')) && ($c = $reload($s, 'subscriptions'))['cancel_at'] === null && $c['next_at'] === $c['period_end']);
+            $S::cancel($reload($s, 'subscriptions'), true, 'buyer');
+            Db::update('subscriptions', ['cancel_at' => gmdate('Y-m-d H:i:s', time() - 60), 'next_at' => gmdate('Y-m-d H:i:s', time() - 60)], 'id = ?', [$s['id']]);
+            $S::run();
+            $c = $reload($s, 'subscriptions');
+            T::ok('on that day it ends, and the card is not charged', $c['status'] === 'cancelled' && (int) $c['payments_made'] === 3 && $c['renewal_order_id'] === null && !$S::resume($c));
+            $tEnd = gmdate('Y-m-d H:i:s', strtotime($t['period_end'] . ' UTC') + 10 * 86400);
+            T::ok('the team gives 10 more free days', $S::extend($t, 10) && $reload($t, 'subscriptions')['period_end'] === $tEnd);
+            T::ok('cancelled now: it ends at once, noting who did it', $S::cancel($reload($t, 'subscriptions'), false, 'Aina') && ($c = $reload($t, 'subscriptions'))['status'] === 'cancelled'
+                && $c['cancelled_by'] === 'Aina' && $c['ended_at'] !== null && !$S::cancel($c, false, 'Aina'));
+            $ro = $buy($club, 'refund@example.com', $card);
+            $rs = $subOf($ro);
+            T::same('a full refund of the order that started it ends it', [Orders::refund($ro), $reload($rs, 'subscriptions')['status']], [null, 'cancelled']);
+            $x = $S::export($reload($s, 'subscriptions'), $store);
+            T::ok('webhooks get it without the saved card', !array_key_exists('saved_method', $x) && $x['buyer_page'] === $S::manageUrl($s, $store) && $x['every'] === ['n' => 1, 'unit' => 'month']
+                && str_ends_with((string) $x['period_end'], 'Z') && $x['status'] === 'cancelled');
+        } finally {
+            Packages::setEnabled('test-pay', $wasOn);
+            Packages::forget();
+        }
+    });
+
     T::section('Two-step sign-in', function () {
         $uid = Db::insert('users', ['name' => 'Owner', 'email' => 'owner@example.com', 'password' => password_hash('pw', PASSWORD_DEFAULT), 'role' => 'admin', 'created_at' => now()]);
         $user = fn() => Db::one('SELECT * FROM users WHERE id = ?', [$uid]);

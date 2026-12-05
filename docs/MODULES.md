@@ -120,13 +120,19 @@ A listener that throws is logged and doesn't stop the others.
 | Hook | Kind | When | Arguments |
 | --- | --- | --- | --- |
 | `checkout.started` | event | An order form was sent and the order created, before payment. | `$order`, `$store` |
-| `order.paid` | event | Once per sale: when it is paid online, or when it is placed with cash on delivery or bank transfer. Runs in the background. When upsells follow the order form, it waits about 4 minutes, so the order includes the upsells taken. | `$order`, `$store` |
+| `order.paid` | event | Once per sale: when it is paid online, or when it is placed with cash on delivery or bank transfer. Runs in the background. When upsells follow the order form, it waits about 4 minutes, so the order includes the upsells taken. A subscription's renewal is a sale of its own and fires it too: `$order['subscription_id']` is set on renewals (null otherwise), so skip them where a renewal shouldn't count again, such as an ad conversion. | `$order`, `$store` |
 | `order.upsell` | event | An upsell or downsell was added to an order, in the buyer's request. If `order.paid` hasn't run yet, the order it gets already includes this item: check your own log (section 6) so you don't count it twice. | `$order`, `$item`, `$store` |
 | `order.status` | event | The order moved to another status (paid on delivery, sent, cancelled, refunded...). | `$order`, `$from`, `$to` |
 | `order.refunded` | event | A refund went through. | `$order`, `$amountMinor`, `$store` |
 | `order.confirmed` | event | A cash-on-delivery order was confirmed before shipping: by the buyer on their confirm page, or by the team in Studio. | `$order`, `string $by` (`buyer` or the team member's name) |
 | `order.sent` | event | The order was marked sent: in Studio, by the Developer API, or by a module (the Couriers module once a parcel is booked). | `$order`, `string $tracking` (may be empty), `$store` |
 | `contact.created` | event | A new contact: the first lead form or order with this email or phone. | `$contact`, `$store` |
+| `subscription.started` | event | A paid order started a subscription or payment plan (one per repeating item), in the request or job that marked it paid. | `$subscription`, `$store` |
+| `subscription.renewed` | event | A renewal was paid: by the saved card on the day, or by the buyer with the emailed link. `$subscription` already has its new `period_end`; `status` is `completed` when that paid off a payment plan. | `$subscription`, `$order` (the renewal), `$store` |
+| `subscription.failed` | event | A renewal wasn't paid on a try: the saved card was declined, or the buyer hasn't paid the link yet. The buyer was emailed a link to pay. Runs in the hourly job, once per try (`attempts`). | `$subscription`, `string $reason`, `$store` |
+| `subscription.cancelled` | event | It was cancelled: by the buyer on their page, by the team, or by a full refund. With `cancel_at` set it runs on until then; otherwise `subscription.ended` follows at once. | `$subscription`, `$store` |
+| `subscription.resumed` | event | A cancel that hadn't happened yet was undone. | `$subscription`, `$store` |
+| `subscription.ended` | event | It stopped: `status` `cancelled`, or `ended` (still unpaid after the grace days). Members-only pages close for the buyer. | `$subscription`, `$store` |
 | `optin` | event | A lead form was sent (also for contacts already known). | `$contact`, `$step`, `$store` |
 | `receipt.links` | filter | The buyer's receipt (thank-you page and receipt email); links to add under it, like the Invoices module's "Invoice". Check the order's status yourself and use the store's words (`Lang::t`). | `array $links` (each `['label' => ..., 'url' => ...]`, an absolute address), `$order`, `$store` |
 | `studio.today` | filter | Studio's Today page; HTML to add under the sales chart, such as a card with this period's ad spend. Return cards like `<section class="card">...</section>`, escaped with `e()`. `$range` is the days shown: 1, 7 or 30. | `string $html`, `$store`, `int $range` |
@@ -146,6 +152,7 @@ What the arguments hold:
 - **`$order['attribution']`**: where the buyer came from (the last campaign link they clicked, else their first visit): `src`, `med`, `cmp`, `cid`, `cnt`, `trm` (utm_source, utm_medium, utm_campaign, utm_id, utm_content, utm_term), `ref` (referrer), `lp` (the page they landed on), the ad click ids `fbc` (from fbclid), `fbp`, `ttclid`, `ttp`, `gclid`, and `variant` (the split-test version that sold).
 - **`$contact`**: the `customers` row: `id`, `email`, `name`, `phone`, `country`, `tags`, `first_touch` (JSON, same keys as attribution), `total_minor`, `orders_count`.
 - **`$store`**: `id`, `name`, `currency`, `country`, `locale`, `settings` (array) and more.
+- **`$subscription`**: the `subscriptions` row: `id`, `customer_id`, `product_id`, `order_id` (the order that started it), `name`, `qty`, `amount_minor` (each payment, before tax that's added), `currency`, `every_n` and `every_unit` (`day`, `week`, `month`, `year`), `payments_total` (0: until cancelled), `payments_made`, `status` (`trial`, `active`, `past_due`, `completed`, `cancelled`, `ended`), `started_at`, `period_end` (paid for until), `cancel_at`, `ended_at`, `attempts`, `gateway`, `token` (the buyer's page: `/_v/subscription/<token>`). Never print `saved_method`.
 - **`$step`**: the page: `id`, `flow_id`, `store_id`, `name`, `slug`, `kind` (`landing`, `sales`, `optin`, `checkout`, `upsell`, `downsell`, `thankyou`, `page`).
 - **`$page`**: `store`, `step`, `variant_id`, `title` (as the browser tab shows it), `preview` (true in the editor: add nothing then), and `order` (on thank-you pages only, the buyer's order).
 

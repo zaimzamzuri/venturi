@@ -17,13 +17,18 @@ $items = [
     ['orders', 'Orders', 'studio/orders', 'orders'],
     ['contacts', 'Contacts', 'studio/contacts', 'contacts'],
 ];
+// Subscriptions: once the store sells something paid again and again.
+if ($store && (Db::value('SELECT id FROM subscriptions WHERE store_id = ? LIMIT 1', [$store['id']])
+    || Db::value("SELECT id FROM products WHERE store_id = ? AND billing = 'repeat' AND deleted_at IS NULL LIMIT 1", [$store['id']]))) {
+    array_splice($items, 4, 0, [['subscriptions', 'Subscriptions', 'studio/subscriptions', 'refresh']]);
+}
 $more = [
     ['payments', 'Payments', 'studio/payments', 'payments'],
     ['modules', 'Modules', 'studio/modules', 'modules'],
     ['settings', 'Settings', 'studio/settings', 'settings'],
 ];
 if (!Auth::can('admin')) {
-    $items = array_values(array_filter($items, fn($i) => in_array($i[0], ['orders', 'contacts'], true)));
+    $items = array_values(array_filter($items, fn($i) => in_array($i[0], ['orders', 'subscriptions', 'contacts'], true)));
     $more = [];
 } else {
     $items = array_merge($items, studio_menu()); // modules' own pages, such as Ads

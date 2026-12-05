@@ -46,6 +46,23 @@ final class Words
         'email.shipped.text' => ['Your order #{order} is with {courier}. Your tracking number is {tracking}.', 'Tracking email: text', '{name} {order} {store} {courier} {tracking}', 'couriers'],
         'email.shipped.button' => ['Track my parcel', 'Tracking email: button', '', 'couriers'],
         'whatsapp.shipped' => ['Hi {name}, this is {store}. Your order #{order} is on its way with {courier}. Tracking number: {tracking}. Follow it here: {link}', 'WhatsApp message with the tracking, from the Courier card on an order in Studio', '{name} {order} {store} {courier} {tracking} {link}', 'couriers'],
+        'email.sub.due.subject' => ['Your {product} renews on {date}', 'Subscription email before a payment that\'s paid by link: subject', '{name} {product} {amount} {date} {store}'],
+        'email.sub.due.text' => ['{product} renews on {date} for {amount}. Pay with the button below to keep it without a break.', 'Subscription email before a payment that\'s paid by link: text', '{name} {product} {amount} {date} {store}'],
+        'email.sub.late.subject' => ['Your payment for {product} is due', 'Subscription email when a payment by link is due or late: subject', '{name} {product} {amount} {date} {end} {store}'],
+        'email.sub.late.text' => ['Your payment of {amount} for {product} is due. Pay by {end} to keep it.', 'Subscription email when a payment by link is due or late: text ({end}: the last day before it ends)', '{name} {product} {amount} {date} {end} {store}'],
+        'email.sub.failed.subject' => ['Your payment for {product} didn\'t go through', 'Subscription email when the saved card was declined: subject', '{name} {product} {amount} {date} {end} {store}'],
+        'email.sub.failed.text' => ['We tried to take {amount} for {product} and it didn\'t go through. Pay with the button below by {end} to keep it.', 'Subscription email when the saved card was declined: text', '{name} {product} {amount} {date} {end} {store}'],
+        'email.sub.pay.button' => ['Pay now', 'Subscription emails: the button to pay', ''],
+        'email.sub.cancelled.subject' => ['Your {product} is cancelled', 'Subscription email when it\'s cancelled: subject', '{name} {product} {date} {store}'],
+        'email.sub.cancelled.text' => ['Your {product} is cancelled. You keep it until {date}, and no more payments are taken.', 'Subscription email when it\'s cancelled for the end of what\'s paid for: text', '{name} {product} {date} {store}'],
+        'email.sub.cancelled.now' => ['Your {product} is cancelled and has ended. No more payments are taken.', 'Subscription email when it\'s cancelled at once: text', '{name} {product} {store}'],
+        'email.sub.ended.subject' => ['Your {product} has ended', 'Subscription email when it ends unpaid: subject', '{name} {product} {store}'],
+        'email.sub.ended.text' => ['We didn\'t receive the payment for {product}, so it has ended. You\'re welcome back any time.', 'Subscription email when it ends unpaid: text', '{name} {product} {store}'],
+        'email.sub.manage.button' => ['Manage my subscription', 'Subscription emails: the link to the buyer\'s subscription page', ''],
+        'email.login.subject' => ['Your sign-in link for {store}', 'Sign-in email (buyers\' account and members-only pages): subject', '{name} {store}'],
+        'email.login.text' => ['Tap the button to see your purchases and subscriptions. The link works once, for 30 minutes.', 'Sign-in email: text', '{name} {store}'],
+        'email.login.button' => ['Sign in', 'Sign-in email: button', ''],
+        'email.login.ignore' => ['Didn\'t ask for it? Ignore this email: nobody can sign in without it.', 'Sign-in email: last line', '{name} {store}'],
     ];
 
     /** A keyed text for a store, with {placeholders} filled in. */

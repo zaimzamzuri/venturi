@@ -61,6 +61,18 @@ usort($feed, fn($x, $y) => strcmp($y['t'], $x['t']));
   </section>
 
   <aside class="stack">
+    <?php if (!empty($subs)): ?>
+    <section class="card">
+      <div class="card-head"><h2 class="h3">Subscriptions</h2></div>
+      <div class="rows">
+        <?php foreach ($subs as $sb): [$sl, $tone] = \Venturi\Subscriptions::STATUSES[$sb['status']] ?? [$sb['status'], 'plain']; ?>
+          <a class="r" href="<?= e(studio_url('subscriptions/' . $sb['id'])) ?>"><span class="thumb"><?= icon('refresh', 'sm') ?></span>
+            <span class="grow"><span class="title"><?= e($sb['name']) ?></span><span class="sub"><?= e(\Venturi\Subscriptions::label($sb)) ?> · <?= e(money((int) $sb['amount_minor'] * max(1, (int) $sb['qty']), $sb['currency'])) ?></span></span>
+            <span class="pill <?= e($tone) ?>"><?= e($sl) ?></span></a>
+        <?php endforeach; ?>
+      </div>
+    </section>
+    <?php endif; ?>
     <form class="card" method="post" action="<?= e(studio_url('contacts/' . $c['id'])) ?>" data-fetch>
       <?= csrf_field() ?>
       <div class="card-head"><h2 class="h3">Details</h2><button class="btn sm" type="submit">Save</button></div>

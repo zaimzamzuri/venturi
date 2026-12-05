@@ -38,6 +38,8 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 - **Ship without copying addresses.** Switch on Couriers and book EasyParcel or Delyva from the order, at your own account's prices, or tick many orders at once. The order is marked sent with its tracking number, the buyer follows the parcel on a page in your look, and cash on delivery is marked paid when it's delivered.
 - **Tax and invoices done for you.** Charge SST, VAT or GST, and give every paid order a numbered invoice the buyer opens as a page or a PDF. In Malaysia, send e-invoices to LHDN MyInvois, the monthly consolidated one included.
 - **More from every buyer.** An order bump on the order form, one-click upsells and downsells after it, and discount codes. With Stripe, CHIP, Paystack and Flutterwave, a buyer who paid by card says yes to an upsell without typing the card again.
+- **Get paid every month, not once.** Sell memberships, coaching, courses paid monthly, payment plans and subscription boxes, with free days or an intro price if you like. A card saved with Stripe, CHIP, Paystack or Flutterwave is charged on the day; FPX, e-wallets and bank transfers get an email with a link to pay. Late payments are chased for you, and each buyer has a page to pay, cancel or change their mind.
+- **Members-only pages, no password to forget.** Lock any page to the buyers of the products you choose, and release a course week by week. Buyers sign in with a link sent to their email.
 - **Sell the way your buyers pay.** Stripe, PayPal, CHIP, Bayarcash, Billplz, ToyyibPay, senangPay, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery and bank transfer. Missing one? Add it as a zip that an AI can write from the built-in guide.
 - **Let others sell for you.** Switch on Affiliates and each affiliate gets their own link and a private page with their clicks, sales and money. A commission waits until the order is paid and your return time is over, so refunds and returned parcels earn nothing.
 - **Know when a split test is really won.** Each version shows how sure you can be that it beats the original, and Studio says in one sentence when to pick a winner, when to wait, and about how many more visitors it takes.
@@ -55,13 +57,13 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 846 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 910 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
 - In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.01**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
-- Venturi is about **2.7 MB** of code (0.90 MB compressed) and 25 database tables (36 with every module on). It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
+- Venturi is about **2.8 MB** of code (0.96 MB compressed) and 26 database tables (37 with every module on). It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
 <details>
 <summary>How we measured</summary>
@@ -141,13 +143,14 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **6 flow templates** (sales page and checkout, checkout with upsells, one-page order form, lead magnet, event sign-up, or start empty) and a visual editor with **18 blocks**.
 - **17 payment methods**: 14 online payment services, cash on delivery, bank transfer and a test method.
 - **13 modules**: couriers, invoices, ad spend and ROAS, unfinished order reminders, affiliates, backups, Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
+- **Subscriptions and memberships**: every day, week, month or year, payment plans, free days or an intro price, renewals charged on the day or paid by an emailed link, members-only pages that open day by day, and a page for each buyer to pay, cancel or resume.
 - **Tax on orders**: one store rate, a rate per product, prices with tax included or added, for SST, VAT or GST.
 - **7 buyer languages**: English, Malay, Indonesian, Spanish, Portuguese, French and German, with every word yours to reword per store.
 - **Your look**: 7 accent colours or your own, 6 page backgrounds or your own light colour, 4 fonts, 4 corner styles, 4 section styles, and dark pages.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **846** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **910** automated checks.
 
 <table>
 <tr>
@@ -192,7 +195,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**395 features in 27 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**415 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -357,6 +360,32 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Delete safely.** Removing a product keeps its details on past orders.
 - **Product list at a glance.** See price, stock, how many sold and which products are hidden or sold out.
 - **Delivery fee and free delivery.** Charge a flat delivery fee and give free delivery above an amount you choose, only on orders with something to ship.
+
+</details>
+
+<details>
+<summary><b>Subscriptions and memberships</b> · 20</summary>
+
+- **Sell it again and again.** Any product can be paid every day, week, month or year, or every few of them: memberships, monthly coaching, a course paid monthly, a subscription box.
+- **Payment plans.** Split a big price into a set number of payments, such as 3 payments of RM 100. The buyer keeps what they bought once it's paid off.
+- **Free days or an intro price.** Start with free days and take nothing today, or charge a different first payment such as RM 1 for the first month or a setup fee.
+- **Buyers see what they agree to.** The order form shows how it's paid in the store's language, such as "7 free days, then RM 49.00 every month", and charges today's price only.
+- **Works with every way to pay.** Venturi charges each renewal itself: a card saved with Stripe, CHIP, Paystack or Flutterwave is charged on the day; FPX, e-wallets and bank transfers get an email with a link to pay a few days before.
+- **Each renewal is a real order.** Every payment is an order of its own, with its receipt, invoice, webhooks and place in your reports. Renewals don't count again as ad conversions.
+- **Late payments chased for you.** A declined card is tried again 1, 3 and 5 days later, and the buyer is emailed a link to pay another way each time. Still unpaid after the grace days (7 by default), it ends.
+- **Dates that land on the right day.** A subscription started on 31 January renews on 28 February (29 in a leap year), then 31 March.
+- **The buyer's own page.** Each subscription has a private page with the next payment, past payments, Pay now and Cancel, linked from every email and receipt.
+- **Cancel without a support ticket.** Buyers can cancel for the end of what they paid for, and change their mind until then. You choose whether buyers may cancel themselves.
+- **Your rules per store.** Set the grace days, how many days before a payment by link the buyer is reminded, and whether buyers can cancel, in Settings › Store.
+- **A Subscriptions page in Studio.** See what comes in each month, how many run, which are late and what started and ended in the last 30 days, then open any one.
+- **Change one in a click.** Charge the card now or email the link to pay, add free days, cancel at the end or cancel now. A full refund of the order ends it too.
+- **Members-only pages.** Make any page open only to buyers of the products you tick. A running subscription opens it while it runs; a product bought once opens it for good.
+- **Drip a course.** A page can open a number of days after the buyer first got access, so a course is released week by week.
+- **Sign in without a password.** Buyers sign in with a link emailed to the address they bought with. It works once, for 30 minutes, and only its fingerprint is kept.
+- **Nobody learns who bought.** The sign-in form gives the same answer for every email, and tries are limited.
+- **Locked pages stay locked.** Members-only pages are never written as files a fast page server could hand out: each visit is checked, never cached and never indexed by search engines.
+- **The buyer's account.** One page lists their subscriptions, the members-only pages they can open (and the date the next one opens), and their orders with downloads.
+- **Every word yours.** The subscription emails and the sign-in email are in Settings › Wording, in 7 languages.
 
 </details>
 
@@ -675,7 +704,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Mark sent from your app.** Your app can mark an order as sent with a tracking number, just like Studio does.
 - **Filters and pages.** Filter orders by status, number or date, search contacts, and page through long lists.
 - **Works on picky hosts.** If a host drops the usual key header, the key can be sent in another header instead.
-- **Webhooks.** Tell your other apps the moment there is a new order, a sale, an upsell, a status change, a refund, a new contact or a new lead.
+- **Webhooks.** Tell your other apps the moment there is a new order, a sale, an upsell, a status change, a refund, a new contact, a new lead, or a subscription started, renewed, declined, cancelled or ended.
 - **Signed deliveries.** Each webhook is signed with its own secret, so your app can prove it came from your store.
 - **Retries.** A failed delivery is tried again, six tries over about 9 hours.
 - **Test and resend.** Send a test to check a webhook, and send any delivery again from the log.
@@ -739,7 +768,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 <summary><b>Quality (tests)</b> · 10</summary>
 
 - **Built-in checks.** One command runs Venturi's own checks and says which pass.
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings and ad spend, with stand-ins for the courier, MyInvois and ad platform services.
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services.
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8.
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values.
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder.
@@ -753,7 +782,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Payment methods
 
-| Method | Where | One-click upsells | Refund from Studio |
+| Method | Where | One-click upsells, renewals charged on the day | Refund from Studio |
 |---|---|---|---|
 | Stripe | Wherever Stripe works; cards and the methods you turn on in Stripe | Yes | Yes |
 | PayPal | 25 currencies | | Yes |
@@ -813,6 +842,13 @@ Yes. Studio > Payments > **Make one with AI** gives you a guide to hand to an AI
 <summary><b>Will my ads still see the sales from iPhones and ad blockers?</b></summary>
 
 Switch on the Meta or TikTok module and each lead and sale is also sent from your server (Meta Conversions API, TikTok Events API), with the same event id as the browser's, so it reaches the ad platform once even when the browser's pixel is blocked. Google Ads counts each sale from the thank-you page, once per order number, with the buyer's email and phone hashed for better matching.
+
+</details>
+
+<details>
+<summary><b>Can I sell memberships, monthly courses or payment plans?</b></summary>
+
+Yes. Open a product, choose **Again and again** under How it's paid, and pick how often: every day, week, month or year, until cancelled or for a set number of payments. Start with free days or a different first payment if you like. Venturi charges each renewal itself, so it works with every way to pay: a card saved with Stripe, CHIP, Paystack or Flutterwave is charged on the day, and FPX, e-wallets and bank transfers get an email with a link to pay a few days before. A declined card is tried again and the buyer is emailed a link; still unpaid after the grace days, it ends. Each renewal is an order of its own, with its receipt and invoice. Lock any page to buyers of a product and it opens for them while their subscription runs (or for good, for a product bought once); buyers sign in with a link sent to their email.
 
 </details>
 
@@ -968,7 +1004,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, and ad spend imports and pulls, against stand-ins for those services, in an empty database of its own: 846 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, and subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), against stand-ins for those services, in an empty database of its own: 910 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

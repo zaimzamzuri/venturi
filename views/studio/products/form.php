@@ -11,6 +11,10 @@ $kind = $v('kind', $p['kind']);
 $tax = \Venturi\Tax::of($store);
 $own = $p['tax_bp'] ?? null;
 $taxPick = $v('tax', $own === null ? 'store' : ((int) $own === 0 ? 'none' : 'own'));
+$billing = $v('billing', $p['billing'] ?? 'once');
+$start = $v('start', (int) ($p['trial_days'] ?? 0) > 0 ? 'trial' : (($p['first_minor'] ?? null) !== null ? 'first' : 'now'));
+$plan = $v('plan', (int) ($p['payments'] ?? 0) > 0 ? 'set' : 'open');
+$first = ($p['first_minor'] ?? null) !== null ? Money::major((int) $p['first_minor'], $cur) : '';
 ?>
 <div class="page-head">
   <div class="t">
@@ -49,6 +53,38 @@ $taxPick = $v('tax', $own === null ? 'store' : ((int) $own === 0 ? 'none' : 'own
       <?php endif; ?>
       <div class="field"><label for="description">Description <span class="faint">(optional)</span></label>
         <textarea class="textarea" id="description" name="description" rows="4" maxlength="5000" placeholder="One or two lines: what it is and why it helps. Shown at checkout and in emails."><?= e($v('description', (string) $p['description'])) ?></textarea></div>
+    </section>
+
+    <section class="card pad stack">
+      <h3>How it's paid</h3>
+      <div class="choices cols-2" role="radiogroup">
+        <?php foreach (['once' => ['cash', 'Once', 'One payment, theirs for good'], 'repeat' => ['refresh', 'Again and again', 'Subscriptions, memberships, payment plans']] as $k => [$ic, $t, $s]): ?>
+          <label class="choice"><input type="radio" name="billing" value="<?= $k ?>"<?= $billing === $k ? ' checked' : '' ?> data-show-when="billing"><span class="ic"><?= icon($ic) ?></span><span class="txt"><b><?= $t ?></b><span><?= $s ?></span></span></label>
+        <?php endforeach; ?>
+      </div>
+      <div class="stack" data-when="billing=repeat">
+        <div class="form-grid">
+          <div class="field"><label for="every_n">The price above is paid every</label>
+            <div class="row tight"><input class="input num" id="every_n" name="every_n" inputmode="numeric" value="<?= e($v('every_n', (string) ($p['every_n'] ?? 1))) ?>" style="max-width:5.5em" aria-label="How many">
+              <select class="select" name="every_unit" aria-label="Days, weeks, months or years"><?php foreach (['day' => 'days', 'week' => 'weeks', 'month' => 'months', 'year' => 'years'] as $u => $l): ?>
+                <option value="<?= $u ?>"<?= $v('every_unit', $p['every_unit'] ?? 'month') === $u ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></div>
+            <span class="help">1 month: monthly. 12 months or 1 year: yearly.</span></div>
+          <div class="field"><label for="plan">For how long</label><select class="select" id="plan" name="plan" data-show-when="plan">
+              <option value="open"<?= $plan === 'open' ? ' selected' : '' ?>>Until cancelled (a subscription)</option>
+              <option value="set"<?= $plan === 'set' ? ' selected' : '' ?>>A set number of payments (a payment plan)</option></select></div>
+        </div>
+        <div class="field" data-when="plan=set"><label for="payments">Number of payments, the first included</label><input class="input num" id="payments" name="payments" inputmode="numeric" value="<?= e($v('payments', (string) (($p['payments'] ?? 0) ?: ''))) ?>" placeholder="6" style="max-width:8em">
+          <span class="help">Once paid off, the buyer keeps what they bought, members-only pages included.</span></div>
+        <div class="field"><label for="start">The first payment</label><select class="select" id="start" name="start" data-show-when="start">
+            <option value="now"<?= $start === 'now' ? ' selected' : '' ?>>The price, at the order form</option>
+            <option value="trial"<?= $start === 'trial' ? ' selected' : '' ?>>Free days first, then the price</option>
+            <option value="first"<?= $start === 'first' ? ' selected' : '' ?>>A different first payment (an intro price or a setup fee)</option></select></div>
+        <div class="field" data-when="start=trial"><label for="trial_days">Free days</label><input class="input num" id="trial_days" name="trial_days" inputmode="numeric" value="<?= e($v('trial_days', (string) (($p['trial_days'] ?? 0) ?: ''))) ?>" placeholder="7" style="max-width:8em">
+          <span class="help">The order form takes nothing today. The buyer gets a link to pay by email before the free days end.</span></div>
+        <div class="field" data-when="start=first"><label for="first">First payment</label>
+          <div class="affix" style="max-width:14em"><span><?= e(Money::symbol($cur)) ?></span><input class="input num" id="first" name="first" inputmode="decimal" value="<?= e($v('first', $first)) ?>" placeholder="<?= e(Money::major(100, $cur)) ?>"></div></div>
+        <p class="small muted">Renewals are charged by Venturi. A card saved with Stripe, CHIP, Paystack or Flutterwave is charged on the day; any other way to pay (FPX, e-wallets, bank transfer) gets an email with a link to pay, a few days before. Late payments, reminders and the grace days are in Settings › Store. Each renewal is an order of its own, with its receipt and invoice.</p>
+      </div>
     </section>
 
     <section class="card pad stack">

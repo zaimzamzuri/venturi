@@ -59,7 +59,8 @@ final class Module extends \Venturi\Module
         $this->post('/studio/modules/tiktok/test', fn() => $this->testEvent(), ['auth', 'role:admin']);
 
         $this->on('order.paid', function (array $o, array $store) {
-            if ($this->server($store)) {
+            // A subscription's renewal is paid without an ad click: not a new conversion.
+            if (empty($o['subscription_id']) && $this->server($store)) {
                 $this->queue('send', ['event' => 'Purchase', 'order' => (int) $o['id'], 'store' => (int) $store['id']]);
             }
         });

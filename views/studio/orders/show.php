@@ -193,6 +193,18 @@ usort($events, fn($x, $y) => strcmp($x['t'], $y['t']));
   </div>
 
   <aside class="stack">
+    <?php if (!empty($subs)): ?>
+    <section class="card">
+      <div class="card-head"><h2 class="h3"><?= !empty($o['subscription_id']) ? 'Renewal of' : 'Started' ?></h2></div>
+      <div class="rows">
+        <?php foreach ($subs as $sb): [$sl, $tone] = \Venturi\Subscriptions::STATUSES[$sb['status']] ?? [$sb['status'], 'plain']; ?>
+          <a class="r" href="<?= e(studio_url('subscriptions/' . $sb['id'])) ?>"><span class="thumb"><?= icon('refresh', 'sm') ?></span>
+            <span class="grow"><span class="title"><?= e($sb['name']) ?></span><span class="sub"><?= e(\Venturi\Subscriptions::label($sb)) ?> · <?= e(money((int) $sb['amount_minor'] * max(1, (int) $sb['qty']), $sb['currency'])) ?></span></span>
+            <span class="pill <?= e($tone) ?>"><?= e($sl) ?></span></a>
+        <?php endforeach; ?>
+      </div>
+    </section>
+    <?php endif; ?>
     <section class="card">
       <div class="card-head"><h2 class="h3">Buyer</h2><?php if ($customer): ?><a class="btn sm ghost" href="<?= e(studio_url('contacts/' . $customer['id'])) ?>">Contact<?= icon('chevron-right', 'sm') ?></a><?php endif; ?></div>
       <div class="card-body stack tight">

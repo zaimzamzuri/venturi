@@ -70,7 +70,7 @@ $prodOpts = function (?int $sel, bool $none = true) use ($products, $cur) {
         [$kl, $ki] = [Flow::KINDS[$s['kind']][0] ?? $s['kind'], Flow::KINDS[$s['kind']][1] ?? 'page']; ?>
         <article class="step" id="step-<?= (int) $s['id'] ?>">
           <a class="shot" href="<?= e(studio_url('steps/' . $s['id'] . '/edit')) ?>" aria-label="Edit <?= e($s['name']) ?>">
-            <span class="kind"><?= icon($ki) ?><?= e($kl) ?></span>
+            <span class="kind"><?= icon($ki) ?><?= e($kl) ?><?php if (\Venturi\Members::isMembersPage($s)): ?><?= icon('lock') ?>Members only<?php endif; ?></span>
             <?php if (count($vs) > 1): ?><span class="ab"><?= icon('split', 'sm') ?><?= count($vs) ?> versions</span><?php endif; ?>
             <?php if ($first): ?><iframe src="<?= e(studio_url('variants/' . $first['id'] . '/preview?thumb=1')) ?>" loading="lazy" tabindex="-1" title="" aria-hidden="true"></iframe><?php endif; ?>
             <span class="veil"></span>
@@ -205,6 +205,18 @@ $prodOpts = function (?int $sel, bool $none = true) use ($products, $cur) {
           <textarea class="textarea" id="em-<?= (int) $s['id'] ?>" name="email_text" rows="4" maxlength="4000" placeholder="Hi {name}, here is the guide you asked for: https://"><?= e($set['email_text'] ?? '') ?></textarea>
           <span class="help">Sent to each new sign-up. {name} and {store} are filled in for you. Empty sends nothing. The subject line is in Settings › Wording.</span></div>
         <?php if ($s['kind'] !== 'optin'): ?></details><?php endif; ?>
+        <?php if ($s['kind'] !== 'optin'): $mem = array_map('intval', (array) ($set['members'] ?? [])); ?>
+        <details class="signup-set"<?= $mem ? ' open' : '' ?>><summary>Members only</summary>
+        <div class="form-grid">
+          <div class="field full"><span class="flabel">Only buyers of</span>
+            <?php if (!$products): ?><p class="small muted">No products yet.</p><?php endif; ?>
+            <div class="checks"><?php foreach ($products as $p): ?><label class="check"><input type="checkbox" name="members[]" value="<?= (int) $p['id'] ?>"<?= in_array((int) $p['id'], $mem, true) ? ' checked' : '' ?>><span><?= e($p['name']) ?></span><?php if (\Venturi\Subscriptions::repeats($p)): ?><span class="faint"><?= e(\Venturi\Subscriptions::label($p)) ?></span><?php endif; ?></label><?php endforeach; ?></div>
+            <span class="help">Ticked: buyers sign in with the email they bought with (a link, no password) to open this page. A subscription opens it while it runs; a product bought once opens it for good. Nothing ticked: anyone can open it.</span></div>
+          <div class="field full"><label for="dr-<?= (int) $s['id'] ?>">Opens after <span class="faint">(days, optional)</span></label><input class="input num" id="dr-<?= (int) $s['id'] ?>" name="drip_days" inputmode="numeric" value="<?= e((string) (($set['drip_days'] ?? 0) ?: '')) ?>" placeholder="0" style="max-width:8em">
+            <span class="help">Release a course week by week: 7 opens this page a week after they bought.</span></div>
+        </div>
+        </details>
+        <?php endif; ?>
       <?php endif; ?>
 
       <?php if (!in_array($s['kind'], ['upsell', 'downsell', 'thankyou'], true)): ?>

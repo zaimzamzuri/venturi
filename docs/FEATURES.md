@@ -147,6 +147,29 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Product list at a glance.** See price, stock, how many sold and which products are hidden or sold out. <!-- src: views/studio/products/index.php:39 -->
 - **Delivery fee and free delivery.** Charge a flat delivery fee and give free delivery above an amount you choose, only on orders with something to ship. <!-- src: app/Checkout.php:159 -->
 
+## Subscriptions and memberships
+
+- **Sell it again and again.** Any product can be paid every day, week, month or year, or every few of them: memberships, monthly coaching, a course paid monthly, a subscription box. <!-- src: views/studio/products/form.php:59 -->
+- **Payment plans.** Split a big price into a set number of payments, such as 3 payments of RM 100. The buyer keeps what they bought once it's paid off. <!-- src: views/studio/products/form.php:74 -->
+- **Free days or an intro price.** Start with free days and take nothing today, or charge a different first payment such as RM 1 for the first month or a setup fee. <!-- src: views/studio/products/form.php:80 -->
+- **Buyers see what they agree to.** The order form shows how it's paid in the store's language, such as "7 free days, then RM 49.00 every month", and charges today's price only. <!-- src: app/Checkout.php:47 -->
+- **Works with every way to pay.** Venturi charges each renewal itself: a card saved with Stripe, CHIP, Paystack or Flutterwave is charged on the day; FPX, e-wallets and bank transfers get an email with a link to pay a few days before. <!-- src: app/Subscriptions.php:237 -->
+- **Each renewal is a real order.** Every payment is an order of its own, with its receipt, invoice, webhooks and place in your reports. Renewals don't count again as ad conversions. <!-- src: app/Subscriptions.php:341 -->
+- **Late payments chased for you.** A declined card is tried again 1, 3 and 5 days later, and the buyer is emailed a link to pay another way each time. Still unpaid after the grace days (7 by default), it ends. <!-- src: app/Subscriptions.php:38 -->
+- **Dates that land on the right day.** A subscription started on 31 January renews on 28 February (29 in a leap year), then 31 March. <!-- src: app/Subscriptions.php:104 -->
+- **The buyer's own page.** Each subscription has a private page with the next payment, past payments, Pay now and Cancel, linked from every email and receipt. <!-- src: app/Controllers/Account.php:98 -->
+- **Cancel without a support ticket.** Buyers can cancel for the end of what they paid for, and change their mind until then. You choose whether buyers may cancel themselves. <!-- src: app/Subscriptions.php:424 -->
+- **Your rules per store.** Set the grace days, how many days before a payment by link the buyer is reminded, and whether buyers can cancel, in Settings › Store. <!-- src: app/Subscriptions.php:126 -->
+- **A Subscriptions page in Studio.** See what comes in each month, how many run, which are late and what started and ended in the last 30 days, then open any one. <!-- src: views/studio/subscriptions/index.php:36 -->
+- **Change one in a click.** Charge the card now or email the link to pay, add free days, cancel at the end or cancel now. A full refund of the order ends it too. <!-- src: views/studio/subscriptions/show.php:64 -->
+- **Members-only pages.** Make any page open only to buyers of the products you tick. A running subscription opens it while it runs; a product bought once opens it for good. <!-- src: app/Members.php:131 -->
+- **Drip a course.** A page can open a number of days after the buyer first got access, so a course is released week by week. <!-- src: views/studio/flows/show.php:215 -->
+- **Sign in without a password.** Buyers sign in with a link emailed to the address they bought with. It works once, for 30 minutes, and only its fingerprint is kept. <!-- src: app/Members.php:25 -->
+- **Nobody learns who bought.** The sign-in form gives the same answer for every email, and tries are limited. <!-- src: app/Controllers/Account.php:54 -->
+- **Locked pages stay locked.** Members-only pages are never written as files a fast page server could hand out: each visit is checked, never cached and never indexed by search engines. <!-- src: app/Controllers/Pages.php:52 -->
+- **The buyer's account.** One page lists their subscriptions, the members-only pages they can open (and the date the next one opens), and their orders with downloads. <!-- src: app/Controllers/Account.php:19 -->
+- **Every word yours.** The subscription emails and the sign-in email are in Settings › Wording, in 7 languages. <!-- src: app/Words.php:49 -->
+
 ## Orders and fulfilment
 
 - **Order lists that match your work.** Switch between All sales, To confirm, To be paid, To send, Sent, Unfinished and Returned. <!-- src: app/Controllers/Orders.php:18 counted: 7 entries in Orders::VIEWS -->
@@ -413,7 +436,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Mark sent from your app.** Your app can mark an order as sent with a tracking number, just like Studio does. <!-- src: packages/api/module.php:214 -->
 - **Filters and pages.** Filter orders by status, number or date, search contacts, and page through long lists. <!-- src: packages/api/module.php:180 -->
 - **Works on picky hosts.** If a host drops the usual key header, the key can be sent in another header instead. <!-- src: packages/api/module.php:125 -->
-- **Webhooks.** Tell your other apps the moment there is a new order, a sale, an upsell, a status change, a refund, a new contact or a new lead. <!-- src: packages/webhooks/module.php:26 counted: 7 events in EVENTS -->
+- **Webhooks.** Tell your other apps the moment there is a new order, a sale, an upsell, a status change, a refund, a new contact, a new lead, or a subscription started, renewed, declined, cancelled or ended. <!-- src: packages/webhooks/module.php:26 counted: 12 events in EVENTS -->
 - **Signed deliveries.** Each webhook is signed with its own secret, so your app can prove it came from your store. <!-- src: packages/webhooks/module.php:213 -->
 - **Retries.** A failed delivery is tried again, six tries over about 9 hours. <!-- src: packages/webhooks/module.php:481 -->
 - **Test and resend.** Send a test to check a webhook, and send any delivery again from the log. <!-- src: packages/webhooks/module.php:340 -->
@@ -467,8 +490,8 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 ## Quality (tests)
 
-- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 40 T::section() calls -->
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings and ad spend, with stand-ins for the courier, MyInvois and ad platform services. <!-- src: tests/run.php:575 -->
+- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 41 T::section() calls -->
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services. <!-- src: tests/run.php:575 -->
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8. <!-- src: .github/workflows/tests.yml:1 -->
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:436 -->
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:449 -->

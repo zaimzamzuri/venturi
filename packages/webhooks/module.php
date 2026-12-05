@@ -19,6 +19,7 @@ use Venturi\Db;
 use Venturi\Http;
 use Venturi\Orders;
 use Venturi\Publisher;
+use Venturi\Subscriptions;
 
 final class Module extends \Venturi\Module
 {
@@ -31,6 +32,11 @@ final class Module extends \Venturi\Module
         'order.refunded' => 'Order refunded',
         'contact.created' => 'New contact',
         'lead.created' => 'Lead form sent',
+        'subscription.started' => 'Subscription or payment plan started',
+        'subscription.renewed' => 'Subscription renewed (paid)',
+        'subscription.failed' => 'Subscription payment declined or late',
+        'subscription.cancelled' => 'Subscription cancelled',
+        'subscription.ended' => 'Subscription ended',
     ];
 
     private const TRIES = 6;       // the job queue gives each job six tries
@@ -52,6 +58,12 @@ final class Module extends \Venturi\Module
         $this->on('contact.created', fn($c, $store = null) => $this->event('contact.created', $store, Orders::exportContact($c)));
         $this->on('optin', fn($c, $step = [], $store = null) => $this->event('lead.created', $store, Orders::exportContact($c) + ['form' => [
             'step_id' => isset($step['id']) ? (int) $step['id'] : null, 'flow_id' => isset($step['flow_id']) ? (int) $step['flow_id'] : null, 'name' => (string) ($step['name'] ?? '')]]));
+
+        foreach (['started', 'cancelled', 'ended'] as $k) {
+            $this->on('subscription.' . $k, fn($s, $store = null) => $this->event('subscription.' . $k, $store, ['subscription' => Subscriptions::export((array) $s, $store)]));
+        }
+        $this->on('subscription.renewed', fn($s, $o = [], $store = null) => $this->event('subscription.renewed', $store, ['subscription' => Subscriptions::export((array) $s, $store), 'order' => Orders::export((array) $o)]));
+        $this->on('subscription.failed', fn($s, $reason = '', $store = null) => $this->event('subscription.failed', $store, ['subscription' => Subscriptions::export((array) $s, $store), 'reason' => (string) $reason]));
 
         $this->handle('deliver', fn(array $p) => $this->deliver((int) ($p['id'] ?? 0), 'job'));
         $this->on('daily', fn() => self::prune());

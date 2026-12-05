@@ -29,9 +29,14 @@ $soldOut = empty($closed) && ($q['error'] ?? null) === 'gone';
 <?php if (!empty($closed)): ?>
   <h1><?= $t('This link has expired.') ?></h1>
   <p class="lead"><?= $t('Order') ?> #<?= (int) $order['number'] ?></p>
+<?php elseif (!empty($order['subscription_id'])): ?>
+  <h1><?= $t('Renew your subscription') ?></h1>
+  <p class="lead"><?= $t('Pay now and keep it without a break.') ?></p>
 <?php else: ?>
   <h1><?= $t('Finish your order') ?></h1>
   <p class="lead"><?= $t('Your order is saved. Pick how to pay and it\'s yours.') ?></p>
+<?php endif; ?>
+<?php if (empty($closed)): ?>
   <?php if ($alert !== ''): ?><p class="alert" role="alert"><?= e($alert) ?></p><?php endif; ?>
 
   <div class="box">

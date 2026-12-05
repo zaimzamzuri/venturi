@@ -20,6 +20,12 @@ final class Flow
         'page'     => ['Page', 'page', 'Any other page.', false],
     ];
 
+    /** True for a page made fresh on each visit: a thank-you page (the buyer's order), a members-only page. */
+    public static function dynamic(array $step): bool
+    {
+        return !empty(self::KINDS[$step['kind'] ?? ''][3]) || Members::isMembersPage($step);
+    }
+
     public static function kindLabel(string $kind): string
     {
         return self::KINDS[$kind][0] ?? ucfirst($kind);

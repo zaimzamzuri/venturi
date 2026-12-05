@@ -41,6 +41,13 @@ final class Checkout
         $taxOf = fn(array $p) => $tax['on'] ? ' data-tax="' . Tax::rate($store, $p) . '"' : '';
         $rates = array_unique(array_map(fn($p) => Tax::rate($store, $p), array_merge($products, $bump ? [$bump] : [])));
         $taxName = $tax['name'] . (count($rates) === 1 && (!$tax['shipping'] || reset($rates) === $tax['rate']) ? ' ' . Tax::pct((int) reset($rates)) : '');
+        // Repeating products: today's price in the total, and how it repeats under the name. Renewals
+        // are emailed, so an email is asked for.
+        $today = fn(array $p) => Subscriptions::todayPrice($p);
+        $every = fn(array $p) => Subscriptions::repeats($p) ? '<small class="every">' . e(Subscriptions::priceLine($p, $cur, $ctx)) . '</small>' : '';
+        if (array_filter(array_merge($products, $bump ? [$bump] : []), [Subscriptions::class, 'repeats'])) {
+            $s['email'] = 'required';
+        }
 
         $h = '<div class="w co-wrap">' . (($d['heading'] ?? '') !== '' ? '<h2>' . Blocks::inline($d['heading']) . '</h2>' : '')
             . '<form class="co" method="post" action="' . e(site_path('_v/checkout/' . (int) $step['id'])) . '" data-checkout data-busy'
@@ -57,18 +64,18 @@ final class Checkout
         if (count($products) > 1) {
             $h .= '<fieldset class="co-pick"><legend>' . $t('Choose your option') . '</legend>';
             foreach ($products as $i => $p) {
-                $h .= '<label class="pick"><input type="radio" name="product" value="' . (int) $p['id'] . '" data-price="' . (int) $p['price_minor'] . '" data-kind="' . e($p['kind']) . '"' . $taxOf($p) . ($i === 0 ? ' checked' : '') . '>'
+                $h .= '<label class="pick"><input type="radio" name="product" value="' . (int) $p['id'] . '" data-price="' . $today($p) . '" data-kind="' . e($p['kind']) . '"' . $taxOf($p) . ($i === 0 ? ' checked' : '') . '>'
                     . ($p['image'] ? '<img src="' . e(Media::url($p['image'], 480)) . '" alt="" loading="lazy">' : '<span class="dot"></span>')
-                    . '<span class="nm"><b>' . e($p['name']) . '</b>' . ($p['compare_minor'] ? '<small>' . e(Blocks::save($p)) . '</small>' : '') . '</span>'
-                    . '<span class="pr">' . $num((int) $p['price_minor']) . ($p['compare_minor'] ? '<s>' . e(money($p['compare_minor'], $cur)) . '</s>' : '') . '</span></label>';
+                    . '<span class="nm"><b>' . e($p['name']) . '</b>' . ($p['compare_minor'] ? '<small>' . e(Blocks::save($p)) . '</small>' : '') . $every($p) . '</span>'
+                    . '<span class="pr">' . $num($today($p)) . ($p['compare_minor'] ? '<s>' . e(money($p['compare_minor'], $cur)) . '</s>' : '') . '</span></label>';
             }
             $h .= '</fieldset>';
         } else {
             $p = $products[0];
-            $h .= '<input type="hidden" name="product" value="' . (int) $p['id'] . '" data-price="' . (int) $p['price_minor'] . '" data-kind="' . e($p['kind']) . '"' . $taxOf($p) . '>'
+            $h .= '<input type="hidden" name="product" value="' . (int) $p['id'] . '" data-price="' . $today($p) . '" data-kind="' . e($p['kind']) . '"' . $taxOf($p) . '>'
                 . '<div class="co-item">' . ($p['image'] ? '<img src="' . e(Media::url($p['image'], 480)) . '" alt="" loading="lazy">' : '')
-                . '<span class="nm"><b>' . e($p['name']) . '</b>' . ($p['description'] ? '<small>' . e(str_limit((string) $p['description'], 110)) . '</small>' : '') . '</span>'
-                . '<span class="pr">' . $num((int) $p['price_minor']) . ($p['compare_minor'] ? '<s>' . e(money($p['compare_minor'], $cur)) . '</s>' : '') . '</span></div>';
+                . '<span class="nm"><b>' . e($p['name']) . '</b>' . ($p['description'] ? '<small>' . e(str_limit((string) $p['description'], 110)) . '</small>' : '') . $every($p) . '</span>'
+                . '<span class="pr">' . $num($today($p)) . ($p['compare_minor'] ? '<s>' . e(money($p['compare_minor'], $cur)) . '</s>' : '') . '</span></div>';
         }
 
         // Who they are.
@@ -97,8 +104,8 @@ final class Checkout
 
         // The extra offer (order bump).
         if ($bump && $bump['active']) {
-            $h .= '<label class="co-bump"><input type="checkbox" name="bump" value="1" data-price="' . (int) $bump['price_minor'] . '" data-kind="' . e($bump['kind']) . '"' . $taxOf($bump) . '>'
-                . '<span class="box" aria-hidden="true"></span><span class="txt"><b>' . e(sprintf(Lang::t('Yes, add %s for %s', $ctx), $bump['name'], money($bump['price_minor'], $cur))) . '</b>'
+            $h .= '<label class="co-bump"><input type="checkbox" name="bump" value="1" data-price="' . $today($bump) . '" data-kind="' . e($bump['kind']) . '"' . $taxOf($bump) . '>'
+                . '<span class="box" aria-hidden="true"></span><span class="txt"><b>' . e(sprintf(Lang::t('Yes, add %s for %s', $ctx), $bump['name'], Subscriptions::repeats($bump) ? Subscriptions::priceLine($bump, $cur, $ctx) : money($bump['price_minor'], $cur))) . '</b>'
                 . (($s['bump_text'] ?? '') !== '' ? '<small>' . Blocks::inline((string) $s['bump_text']) . '</small>' : '') . '</span>'
                 . ($bump['image'] ? '<img src="' . e(Media::url($bump['image'], 480)) . '" alt="" loading="lazy">' : '') . '</label>';
         }
@@ -125,7 +132,7 @@ final class Checkout
             . '<div class="r" data-row="ship" hidden><span>' . $t('Delivery') . '</span><span data-sum="ship"></span></div>'
             . '<div class="r" data-row="disc" hidden><span>' . $t('Discount') . '</span><span data-sum="disc"></span></div>'
             . ($tax['on'] ? '<div class="r" data-row="tax" hidden><span>' . e($tax['included'] ? sprintf(Lang::t('Includes %s', $ctx), $taxName) : $taxName) . '</span><span data-sum="tax"></span></div>' : '')
-            . '<div class="r tot"><span>' . $t('Total') . '</span><span data-sum="total">' . e(money((int) $products[0]['price_minor'], $cur)) . '</span></div></div>'
+            . '<div class="r tot"><span>' . $t('Total') . '</span><span data-sum="total">' . e(money($today($products[0]), $cur)) . '</span></div></div>'
             . '<div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>'
             . '<button class="btn lg block" type="submit"' . (!$methods ? ' disabled' : '') . '><span>' . e(($d['button'] ?? '') ?: Lang::t('Complete my order', $ctx)) . '</span>'
             . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5.5L18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
@@ -154,13 +161,14 @@ final class Checkout
         if ($p['stock'] !== null && (int) $p['stock'] <= 0) {
             return ['error' => 'Sorry, this is sold out.'];
         }
-        $items = [['product_id' => (int) $p['id'], 'kind' => 'main', 'name' => $p['name'], 'qty' => 1, 'unit_minor' => (int) $p['price_minor'], 'total_minor' => (int) $p['price_minor'],
-            'tax_bp' => Tax::rate($store, $p), 'ptype' => $p['kind']]];
+        // A repeating product costs today what its first payment is (nothing during free days).
+        $items = [['product_id' => (int) $p['id'], 'kind' => 'main', 'name' => $p['name'], 'qty' => 1, 'unit_minor' => Subscriptions::todayPrice($p), 'total_minor' => Subscriptions::todayPrice($p),
+            'tax_bp' => Tax::rate($store, $p), 'ptype' => $p['kind'], 'repeats' => Subscriptions::repeats($p)]];
         if (!empty($in['bump']) && $s['bump']) {
             $b = Db::one('SELECT * FROM products WHERE id = ? AND store_id = ? AND deleted_at IS NULL AND active = 1', [(int) $s['bump'], $store['id']]);
             if ($b && ($b['stock'] === null || (int) $b['stock'] > 0)) {
-                $items[] = ['product_id' => (int) $b['id'], 'kind' => 'bump', 'name' => $b['name'], 'qty' => 1, 'unit_minor' => (int) $b['price_minor'], 'total_minor' => (int) $b['price_minor'],
-                    'tax_bp' => Tax::rate($store, $b), 'ptype' => $b['kind']];
+                $items[] = ['product_id' => (int) $b['id'], 'kind' => 'bump', 'name' => $b['name'], 'qty' => 1, 'unit_minor' => Subscriptions::todayPrice($b), 'total_minor' => Subscriptions::todayPrice($b),
+                    'tax_bp' => Tax::rate($store, $b), 'ptype' => $b['kind'], 'repeats' => Subscriptions::repeats($b)];
             }
         }
         $subtotal = array_sum(array_column($items, 'total_minor'));
@@ -179,7 +187,8 @@ final class Checkout
         $onShip = ($coupon['kind'] ?? '') === 'shipping';
         $tax = Tax::work($store, $items, $onShip ? 0 : $discount, $shipping, $onShip ? $discount : 0);
         return ['items' => $items, 'subtotal' => $subtotal, 'shipping' => $shipping, 'discount' => $discount, 'tax' => $tax['tax'], 'tax_detail' => $tax['detail'],
-            'total' => max(0, $subtotal + $shipping - $discount) + $tax['added'], 'physical' => $physical, 'coupon' => $coupon, 'error' => null];
+            'total' => max(0, $subtotal + $shipping - $discount) + $tax['added'], 'physical' => $physical, 'coupon' => $coupon, 'error' => null,
+            'repeats' => (bool) array_filter($items, fn($i) => $i['repeats'])];
     }
 
     /** A discount code: ['code', 'discount' (minor)] or the reason it doesn't apply. */

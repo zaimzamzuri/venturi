@@ -27,6 +27,9 @@ final class Publisher
         $written = [];
         $steps = Db::all("SELECT s.* FROM steps s JOIN flows f ON f.id = s.flow_id WHERE s.store_id = ? AND s.deleted_at IS NULL AND f.deleted_at IS NULL AND f.status = 'live'", [$storeId]);
         foreach ($steps as $step) {
+            if (Members::isMembersPage($step)) {
+                continue; // members only: checked on every visit, never a file the web server hands out
+            }
             foreach (Db::all('SELECT * FROM variants WHERE step_id = ? AND active = 1 AND published_doc IS NOT NULL', [$step['id']]) as $v) {
                 $ctx = self::context($step, $v, false, null, $store);
                 [$html, $csp] = self::html(json_col($v['published_doc']), $ctx);
@@ -63,17 +66,17 @@ final class Publisher
                 $map['root'] = (int) $s['id'];
             }
         }
-        $rows = Db::all("SELECT s.id step_id, s.store_id, s.slug, s.kind, v.id variant_id, v.weight, v.published_doc FROM steps s
+        $rows = Db::all("SELECT s.id step_id, s.store_id, s.slug, s.kind, s.settings, v.id variant_id, v.weight, v.published_doc FROM steps s
             JOIN flows f ON f.id = s.flow_id JOIN variants v ON v.step_id = s.id
             WHERE s.deleted_at IS NULL AND f.deleted_at IS NULL AND f.status = 'live' AND v.active = 1 AND v.published_doc IS NOT NULL ORDER BY v.id");
         foreach ($rows as $r) {
             $key = $r['store_id'] . '/' . $r['slug'];
             $file = $r['store_id'] . '/' . $r['variant_id'] . '.html';
-            $dynamic = !empty(Flow::KINDS[$r['kind']][3]);
+            $dynamic = Flow::dynamic($r);
             if (!$dynamic && !is_file(STORAGE . '/cache/pages/' . $file)) {
                 continue;
             }
-            $map['pages'][$key] ??= ['step' => (int) $r['step_id'], 'dynamic' => $dynamic, 'noindex' => (bool) (json_col($r['published_doc'])['meta']['noindex'] ?? false), 'variants' => []];
+            $map['pages'][$key] ??= ['step' => (int) $r['step_id'], 'dynamic' => $dynamic, 'noindex' => $dynamic && $r['kind'] !== 'thankyou' || (bool) (json_col($r['published_doc'])['meta']['noindex'] ?? false), 'variants' => []];
             $map['pages'][$key]['variants'][] = ['id' => (int) $r['variant_id'], 'weight' => max(1, (int) $r['weight']), 'file' => $file,
                 'csp' => (string) @file_get_contents(STORAGE . '/cache/pages/' . $r['store_id'] . '/' . $r['variant_id'] . '.csp') ?: self::cspFor([])];
         }

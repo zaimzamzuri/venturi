@@ -115,6 +115,21 @@ $major = fn($minor) => (int) $minor > 0 ? Money::major((int) $minor, $cur) : '';
     </div>
   </section>
 
+  <?php $subSet = \Venturi\Subscriptions::settings($store); ?>
+  <section class="set">
+    <div class="set-t"><h2 class="h3">Subscriptions and payment plans</h2><p>For products paid again and again. Saved cards are charged on the day; any other way to pay gets an email with a link.</p></div>
+    <div class="card card-body stack">
+      <div class="form-grid">
+        <div class="field"><label for="st-sremind">Email the link to pay</label><div class="affix right"><input class="input num" id="st-sremind" name="sub_remind" inputmode="numeric" value="<?= (int) $subSet['remind'] ?>"><span>days before</span></div>
+          <span class="help">For buyers who don't pay by saved card. 0: on the day only.</span></div>
+        <div class="field"><label for="st-sgrace">A late payment ends it after</label><div class="affix right"><input class="input num" id="st-sgrace" name="sub_grace" inputmode="numeric" value="<?= (int) $subSet['grace'] ?>"><span>days</span></div>
+          <span class="help">Until then they keep it, and get reminders (and card tries) on days 1, 3 and 5.</span></div>
+      </div>
+      <label class="row between toggle-row" for="st-scancel"><span><b>Buyers can cancel by themselves</b><span class="help">On their subscription page, for the end of what they paid for. Payment plans can't be cancelled by the buyer.</span></span>
+        <span class="switch"><input type="checkbox" id="st-scancel" name="sub_cancel" value="1"<?= $subSet['buyer_cancel'] ? ' checked' : '' ?>><span class="track"></span></span></label>
+    </div>
+  </section>
+
   <section class="set">
     <div class="set-t"><h2 class="h3">New-order emails</h2><p>An email to you for every order, with what to send and where.</p></div>
     <div class="card card-body stack">

@@ -62,7 +62,8 @@ final class Module extends \Venturi\Module
         // A sale: sent once the order counts (paid, or placed for cash on delivery). The job waits a
         // little after the payment when upsells follow, so the value includes them.
         $this->on('order.paid', function (array $o, array $store) {
-            if ($this->server($store)) {
+            // A subscription's renewal is paid without an ad click: not a new conversion.
+            if (empty($o['subscription_id']) && $this->server($store)) {
                 $this->queue('send', ['event' => 'Purchase', 'order' => (int) $o['id'], 'store' => (int) $store['id']]);
             }
         });

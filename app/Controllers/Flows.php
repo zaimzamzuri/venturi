@@ -198,6 +198,11 @@ final class Flows
                 $s['phone'] = in_array(input('phone'), ['required', 'optional', 'off'], true) ? input('phone') : 'off';
                 $s['tags'] = mb_substr(preg_replace('/[^\p{L}\p{N}, _-]/u', '', (string) input('tags')), 0, 200);
                 $s['email_text'] = mb_substr(str_replace("\r\n", "\n", (string) input('email_text')), 0, 4000);
+                if ($step['kind'] !== 'optin') {
+                    // Members only: buyers of these products, signed in; drip_days after they bought.
+                    $s['members'] = $only($ids($_POST['members'] ?? []));
+                    $s['drip_days'] = $s['members'] ? max(0, min(3650, input_int('drip_days'))) : 0;
+                }
                 break;
         }
         foreach (['next_to', 'accept_to', 'decline_to'] as $k) {

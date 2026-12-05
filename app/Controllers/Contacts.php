@@ -70,7 +70,7 @@ final class Contacts
         foreach (Db::all('SELECT s.id, s.name, f.name flow FROM steps s JOIN flows f ON f.id = s.flow_id WHERE s.store_id = ?', [$store['id']]) as $s) {
             $steps[(int) $s['id']] = $s;
         }
-        studio_page('studio/contacts/show', ['title' => $c['name'] ?: ($c['email'] ?: 'Contact'), 'nav' => 'contacts', 'store' => $store, 'c' => $c,
+        studio_page('studio/contacts/show', ['title' => $c['name'] ?: ($c['email'] ?: 'Contact'), 'nav' => 'contacts', 'store' => $store, 'c' => $c, 'subs' => Db::all('SELECT * FROM subscriptions WHERE customer_id = ? ORDER BY id DESC', [$c['id']]),
             'orders' => $orders, 'events' => $events, 'steps' => $steps, 'wa' => Countries::intl($c['phone'], $c['country'] ?: $store['country'])]);
     }
 
