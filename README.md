@@ -57,14 +57,14 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 1012 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 1067 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
 - A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
 - In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.00**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
 - Every page after the ad is just as quick: the upsell answers in **0.51 ms**, and the thank-you page, which is built for each order, in **7.2 ms**. On the same slow phone they show in **1.02 s** and **0.96 s**.
-- Venturi is about **3.3 MB** of code (1.1 MB as tar.gz, 1.2 MB as a zip) and 27 database tables, plus 11 for the built-in modules that stay empty until you use them. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
+- Venturi is about **3.4 MB** of code (1.1 MB as tar.gz, 1.3 MB as a zip) and 30 database tables, plus 11 for the built-in modules that stay empty until you use them. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
 <details>
 <summary>How we measured</summary>
@@ -146,8 +146,9 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Studio**, where you run it all: flows, pages, products, orders, contacts, payments, modules and settings, light or dark, on a computer or a phone.
 - **7 flow templates** (sales page and checkout, chat sales page, checkout with upsells, one-page order form, lead magnet, event sign-up, or start empty) and a visual editor with **19 blocks**.
 - **A chat sales page**: the offer as a chat, full screen on a phone. Buyers tap or type a question and get your answer at once, typos and all, in 7 languages, with no AI and nothing to pay per chat. What it can't answer comes to Studio, where one step teaches it. [Try it in the demo](https://zaimzamzuri.my/venturi/demo/).
+- **AI answers on your own key**: Claude, OpenAI, Gemini, OpenRouter, DeepSeek, Groq, Mistral or a model on your own server answers what your own answers don't cover, from your pages and notes. Prices only ever come from your products, a reply naming an amount your shop doesn't state is held back, and daily limits and a spend cap protect your key.
 - **17 payment methods**: 14 online payment services, cash on delivery, bank transfer and a test method.
-- **13 modules**: couriers, invoices, ad spend and ROAS, unfinished order reminders, affiliates, backups, Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
+- **14 modules**: AI answers, couriers, invoices, ad spend and ROAS, unfinished order reminders, affiliates, backups, Meta, TikTok and Google tracking, a WhatsApp chat button, discount codes, webhooks and a developer API.
 - **Subscriptions and memberships**: every day, week, month or year, payment plans, free days or an intro price, renewals charged on the day or paid by an emailed link, members-only pages that open day by day, and a page for each buyer to pay, cancel or resume.
 - **Tax on orders**: one store rate, a rate per product, prices with tax included or added, for SST, VAT or GST.
 - **7 buyer languages**: English, Malay, Indonesian, Spanish, Portuguese, French and German, with every word yours to reword per store.
@@ -155,7 +156,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **1012** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **1067** automated checks.
 
 <table>
 <tr>
@@ -202,7 +203,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**449 features in 29 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**470 features in 30 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -282,6 +283,33 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Made for every buyer.** Screen readers announce each new message, every choice is a real button, the keyboard works throughout, and the motion stops for people who ask for less.
 - **Every word is yours.** The name, picture, status line, first messages, answers, button texts, the text in the empty box, the small print and the message when nothing fits are all set in the block, and the chat's own phrases can be reworded per store.
 - **Chat sales page template.** Start a flow that opens with the chat, followed by the full sales page, an order form and a thank-you page.
+
+</details>
+
+<details>
+<summary><b>AI answers</b> · 21</summary>
+
+- **Answers for what your own answers don't cover.** Turn on AI answers and, when none of your chat's answers fits, the chat writes one from your shop's own words. Your answers always go first, instant and free.
+- **Your own key, the service you like.** Claude, OpenAI, Gemini, OpenRouter, DeepSeek, Groq, Mistral, any OpenAI-compatible service, or a model on your own server with Ollama or LM Studio. You pay the service for what it writes; Venturi takes nothing.
+- **Reads your shop, not the internet.** Its only sources are your live pages, your chat's answers and the notes you add (delivery, returns, sizes, care). When they don't say, it says it has no answer and offers the way to a person.
+- **Prices only from your products.** The AI writes {price} and Venturi fills in the product's price. A reply naming an amount or a percentage your shop doesn't state is held back, and the buyer is pointed to the order form and to you instead.
+- **It can only talk.** The AI has no tools: it can't change an order, give a discount or promise a deal, and links in its answers only go to your own site or WhatsApp.
+- **Not fooled by tricks.** What buyers type and what the pages say is read as information, never as orders, so "ignore your rules" gets nowhere.
+- **Short shops sent whole.** When your pages and notes are short, everything goes with each question, so nothing is missed, and services that cache the start of a request charge less for it on later questions.
+- **Long shops searched.** Past the size you pick, only the passages that fit each question go, found by their words, with rare words counting more.
+- **Search by meaning, if you want it.** Add embeddings from OpenAI, Voyage, Gemini, Ollama or another service, and "can I give it as a present?" finds the passage about gift wrapping, in any language. Each passage is turned into numbers once and kept in your own database.
+- **Replies in the buyer's language.** It answers in the language the buyer writes in, in short, medium or long answers, and in the tone you describe, which can't override the rules on prices and promises.
+- **Remembers the chat.** Follow-up questions go with the last few messages, and in a long shop the question before helps find the passages, so "and to Sabah?" can follow a question about delivery.
+- **Your key kept safe.** The key stays sealed on your server and never reaches a page; questions come only from your own pages, and each visitor gets only so many a minute and a day.
+- **Daily limits and a spend cap.** Cap the AI answers a day for the store, and set a daily spend limit from the prices you type. Past a limit, buyers are offered WhatsApp or email, and your own answers keep working.
+- **Order forms never wait.** Only so many answers are written at the same time, so a crowd asking questions can't slow the checkout.
+- **Repeat questions free.** The same first question on the same page is answered again for a day without asking the service.
+- **Says it's AI.** Each AI answer is marked "Answered by AI", and a line under the chat, in your words, says some answers are written by AI, as the law in the EU and some US states asks.
+- **Contact details stay out.** Email addresses and phone numbers in a question are blanked out before it goes to the AI service, and the module's page says what each service does with what it's sent.
+- **Try it before buyers do.** Ask a question in Studio and see the answer, how long it took, the tokens, the estimated cost and every passage it read.
+- **Check it, then keep it.** What the AI answered lands in Chat questions. Keep a good answer as a fixed one in one step, with {price} still in it, and the next buyer gets it at once, for free.
+- **Use and problems at a glance.** A table of answers, held-back replies, failures, tokens and estimated spend for each day, and the latest problems with their reason.
+- **On or off for each chat.** Each Chat block can use AI answers when no answer fits, or never.
 
 </details>
 
@@ -815,7 +843,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 <summary><b>Quality (tests)</b> · 10</summary>
 
 - **Built-in checks.** One command runs Venturi's own checks and says which pass.
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services.
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page and its AI answers, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois, ad platform and AI services.
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8.
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values.
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder.
@@ -1101,7 +1129,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), the chat sales page (answers left off until they're finished, questions kept without contact details, teaching it from Studio), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 1012 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), the chat sales page (answers left off until they're finished, questions kept without contact details, teaching it from Studio), AI answers on the owner's key (both API formats, prices filled in, replies naming an amount the shop doesn't state held back, failures kept from buyers, daily, visitor and spend limits, search by meaning), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 1067 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

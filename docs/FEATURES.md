@@ -74,6 +74,30 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Every word is yours.** The name, picture, status line, first messages, answers, button texts, the text in the empty box, the small print and the message when nothing fits are all set in the block, and the chat's own phrases can be reworded per store. <!-- src: app/Blocks.php:97 -->
 - **Chat sales page template.** Start a flow that opens with the chat, followed by the full sales page, an order form and a thank-you page. <!-- src: app/Templates.php:83 -->
 
+## AI answers
+
+- **Answers for what your own answers don't cover.** Turn on AI answers and, when none of your chat's answers fits, the chat writes one from your shop's own words. Your answers always go first, instant and free. <!-- src: public/assets/page.js:431 -->
+- **Your own key, the service you like.** Claude, OpenAI, Gemini, OpenRouter, DeepSeek, Groq, Mistral, any OpenAI-compatible service, or a model on your own server with Ollama or LM Studio. You pay the service for what it writes; Venturi takes nothing. <!-- src: app/Ai.php:37 -->
+- **Reads your shop, not the internet.** Its only sources are your live pages, your chat's answers and the notes you add (delivery, returns, sizes, care). When they don't say, it says it has no answer and offers the way to a person. <!-- src: app/Ai.php:382 -->
+- **Prices only from your products.** The AI writes {price} and Venturi fills in the product's price. A reply naming an amount or a percentage your shop doesn't state is held back, and the buyer is pointed to the order form and to you instead. <!-- src: app/Ai.php:847 -->
+- **It can only talk.** The AI has no tools: it can't change an order, give a discount or promise a deal, and links in its answers only go to your own site or WhatsApp. <!-- src: app/Ai.php:872 -->
+- **Not fooled by tricks.** What buyers type and what the pages say is read as information, never as orders, so "ignore your rules" gets nowhere. <!-- src: app/Ai.php:671 -->
+- **Short shops sent whole.** When your pages and notes are short, everything goes with each question, so nothing is missed, and services that cache the start of a request charge less for it on later questions. <!-- src: app/Ai.php:154 -->
+- **Long shops searched.** Past the size you pick, only the passages that fit each question go, found by their words, with rare words counting more. <!-- src: app/Ai.php:544 -->
+- **Search by meaning, if you want it.** Add embeddings from OpenAI, Voyage, Gemini, Ollama or another service, and "can I give it as a present?" finds the passage about gift wrapping, in any language. Each passage is turned into numbers once and kept in your own database. <!-- src: app/Ai.php:607 -->
+- **Replies in the buyer's language.** It answers in the language the buyer writes in, in short, medium or long answers, and in the tone you describe, which can't override the rules on prices and promises. <!-- src: packages/ai/module.php:33 -->
+- **Remembers the chat.** Follow-up questions go with the last few messages, and in a long shop the question before helps find the passages, so "and to Sabah?" can follow a question about delivery. <!-- src: app/Ai.php:224 -->
+- **Your key kept safe.** The key stays sealed on your server and never reaches a page; questions come only from your own pages, and each visitor gets only so many a minute and a day. <!-- src: app/Controllers/Checkout.php:518 -->
+- **Daily limits and a spend cap.** Cap the AI answers a day for the store, and set a daily spend limit from the prices you type. Past a limit, buyers are offered WhatsApp or email, and your own answers keep working. <!-- src: app/Ai.php:934 -->
+- **Order forms never wait.** Only so many answers are written at the same time, so a crowd asking questions can't slow the checkout. <!-- src: app/Ai.php:795 -->
+- **Repeat questions free.** The same first question on the same page is answered again for a day without asking the service. <!-- src: app/Ai.php:145 -->
+- **Says it's AI.** Each AI answer is marked "Answered by AI", and a line under the chat, in your words, says some answers are written by AI, as the law in the EU and some US states asks. <!-- src: app/Blocks.php:363 -->
+- **Contact details stay out.** Email addresses and phone numbers in a question are blanked out before it goes to the AI service, and the module's page says what each service does with what it's sent. <!-- src: app/Ai.php:253 -->
+- **Try it before buyers do.** Ask a question in Studio and see the answer, how long it took, the tokens, the estimated cost and every passage it read. <!-- src: packages/ai/module.php:250 -->
+- **Check it, then keep it.** What the AI answered lands in Chat questions. Keep a good answer as a fixed one in one step, with {price} still in it, and the next buyer gets it at once, for free. <!-- src: views/studio/chat/index.php:42 -->
+- **Use and problems at a glance.** A table of answers, held-back replies, failures, tokens and estimated spend for each day, and the latest problems with their reason. <!-- src: packages/ai/module.php:296 -->
+- **On or off for each chat.** Each Chat block can use AI answers when no answer fits, or never. <!-- src: app/Blocks.php:126 -->
+
 ## Look and branding
 
 - **Accent colour.** Pick one of 7 ready colours or your own, and buttons, marks and highlights follow it. <!-- src: app/Theme.php:11 counted: 7 entries in Theme::PRESETS -->
@@ -527,8 +551,8 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 ## Quality (tests)
 
-- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 50 T::section() calls -->
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services. <!-- src: tests/run.php:575 -->
+- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 52 T::section() calls -->
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page and its AI answers, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois, ad platform and AI services. <!-- src: tests/run.php:575 -->
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8. <!-- src: .github/workflows/tests.yml:1 -->
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:436 -->
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:449 -->

@@ -143,6 +143,7 @@ R::post('/_v/pay/{gateway}/page', [C\Checkout::class, 'paymentPage']);
 R::post('/_v/offer/{step_id}', [C\Checkout::class, 'offer']);
 R::post('/_v/optin/{step_id}', [C\Checkout::class, 'optin']);
 R::post('/_v/chat/{step_id}', [C\Checkout::class, 'chat']);
+R::post('/_v/chat/{step_id}/ai', [C\Checkout::class, 'chatAi']);
 R::get('/_v/download/{token}', [C\Checkout::class, 'download']);
 R::get('/_v/finish/{token}', [C\Checkout::class, 'finish']);
 R::post('/_v/finish/{token}', [C\Checkout::class, 'finishPay']);

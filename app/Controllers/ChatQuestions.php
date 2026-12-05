@@ -25,7 +25,10 @@ final class ChatQuestions
                 . (Chat::unfinished((string) ($r['answer'] ?? '')) ? ' (not finished)' : ''), $a[2]) : [];
         }
         $done = (int) Db::value("SELECT COUNT(*) FROM chat_questions WHERE store_id = ? AND status = 'done'", [$store['id']]);
-        studio_page('studio/chat/index', ['title' => 'Chat questions', 'nav' => 'chat', 'store' => $store, 'open' => $open, 'answers' => $answers, 'done' => $done]);
+        // What the AI answered is listed apart: to check, and to keep as a fixed answer (instant and free next time).
+        $ai = array_values(array_filter($open, fn($q) => $q['kind'] === 'ai'));
+        $open = array_values(array_filter($open, fn($q) => $q['kind'] !== 'ai'));
+        studio_page('studio/chat/index', ['title' => 'Chat questions', 'nav' => 'chat', 'store' => $store, 'open' => $open, 'ai' => $ai, 'answers' => $answers, 'done' => $done]);
     }
 
     /** teach (add words to an answer, or a new answer), done, or delete. */
@@ -71,7 +74,7 @@ final class ChatQuestions
                 default => 'Learned. Publish the page to put it live.',
             });
         } else {
-            flash('success', 'Marked as answered.');
+            flash('success', $q['kind'] === 'ai' ? 'Checked.' : 'Marked as answered.');
         }
         Db::update('chat_questions', ['status' => 'done'], 'id = ?', [$q['id']]);
         redirect(studio_url('chat'));

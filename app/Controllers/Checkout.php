@@ -508,6 +508,25 @@ final class Checkout
         exit;
     }
 
+    /**
+     * A question none of the chat's own answers fits, for the AI (the AI answers module, on the
+     * owner's key). Only from a page of this site, only when the module is set up and that chat
+     * has AI answers on, within the visitor's and the store's limits. Answers JSON:
+     * {a, t} an answer (HTML, plain text); {a, t, reach} a reply held back, with the way to a person;
+     * {miss} no answer (already saved for Studio); {reach} a limit reached.
+     */
+    public function chatAi(string $stepId): void
+    {
+        // Each answer costs the owner money: the request must say it comes from this site.
+        $from = (string) ($_SERVER['HTTP_ORIGIN'] ?? '') ?: (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        if ($from === '' || strtolower((string) parse_url($from, PHP_URL_HOST)) !== (string) preg_replace('/:\d+$/', '', host())) {
+            json_out(['miss' => 1], 403);
+        }
+        [$step, $store] = self::step((int) $stepId, array_keys(\Venturi\Flow::KINDS));
+        $in = json_decode((string) file_get_contents('php://input'), true);
+        json_out(\Venturi\Ai::reply($step, $store, is_array($in) ? $in : $_POST, client_ip()));
+    }
+
     // ---- Digital downloads -------------------------------------------------------------------------
 
     public function download(string $token): void

@@ -25,7 +25,8 @@ if ($store && (Db::value('SELECT id FROM subscriptions WHERE store_id = ? LIMIT 
     array_splice($items, 4, 0, [['subscriptions', 'Subscriptions', 'studio/subscriptions', 'refresh']]);
 }
 // Chat questions: once a page has a chat (or buyers asked it something).
-$chatOpen = $store ? (int) Db::value("SELECT COUNT(*) FROM chat_questions WHERE store_id = ? AND status = 'open'", [$store['id']]) : 0;
+// The same questions Chat questions lists (not those of deleted pages), without what the AI answered.
+$chatOpen = $store ? (int) Db::value("SELECT COUNT(*) FROM chat_questions q JOIN steps s ON s.id = q.step_id WHERE q.store_id = ? AND q.status = 'open' AND q.kind <> 'ai' AND s.deleted_at IS NULL", [$store['id']]) : 0;
 if ($store && ($chatOpen || Db::value("SELECT v.id FROM variants v JOIN steps s ON s.id = v.step_id WHERE s.store_id = ? AND s.deleted_at IS NULL AND v.doc LIKE '%\"t\":\"chat\"%' LIMIT 1", [$store['id']]))) {
     $items[] = ['chat', 'Chat questions', 'studio/chat', 'chat'];
 }

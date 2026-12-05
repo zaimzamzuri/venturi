@@ -1,0 +1,10 @@
+{
+  "id": "ai",
+  "type": "module",
+  "name": "AI answers",
+  "version": "1.0.0",
+  "group": "Selling",
+  "scope": "store",
+  "description": "Your chat answers the questions your own answers don't cover, with your own AI key (Claude, OpenAI, Gemini, OpenRouter, DeepSeek, Groq, Mistral, or a model on your server), from what your pages and notes say. Prices always come from your products, never from the AI.",
+  "author": "Venturi"
+}

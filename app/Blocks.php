@@ -123,7 +123,9 @@ final class Blocks
                 ['k' => 'placeholder', 't' => 'text', 'l' => 'Text in the empty box', 'p' => 'Type your question…'],
                 ['k' => 'fine', 't' => 'text', 'l' => 'Small print under the box', 'p' => 'Questions you type are saved to improve the answers.',
                     'h' => 'Questions the chat couldn\'t answer are listed in Studio › Chat questions. A link works here: [Privacy](https://…).'],
-            ], 'hint' => 'Answers run in the buyer\'s browser: instant, no AI, nothing to pay per chat.'],
+                ['k' => 'ai', 't' => 'seg', 'l' => 'AI answers', 'o' => ['on' => 'When no answer fits', 'off' => 'Never'],
+                    'h' => 'With the AI answers module on (Studio › Modules), a question none of your answers fits is answered by AI on your own key, from what your pages say. Prices only ever come from your products.'],
+            ], 'hint' => 'Your answers run in the buyer\'s browser: instant, nothing to pay per chat. AI answers, on your own key, are optional.'],
             'html' => ['Custom code', 'code', 'Layout', [
                 ['k' => 'code', 't' => 'code', 'l' => 'HTML', 'rows' => 12, 'p' => '<div class="my-box">…</div>',
                     'h' => 'Any HTML, CSS (<style>) or script. Scripts run on the live page, not in this preview.'],
@@ -357,6 +359,8 @@ final class Blocks
             . ($todo === 1 ? 'it stays' : 'they stay') . ' off the live page until it\'s written.</p>' : '';
         $id = 'chat-q-' . preg_replace('/[^a-z0-9]/', '', (string) ($b['id'] ?? 'x'));
         $fine = trim((string) ($d['fine'] ?? ''));
+        // With AI answers on, buyers are told, in the owner's words or ours (it can be reworded, not removed).
+        $aiNote = !empty($cfg['ai']) ? (trim((string) (Ai::conf($ctx['store'])['note'] ?? '')) ?: $t('Some answers are written by AI and may be wrong.')) : '';
         $ph = trim((string) ($d['placeholder'] ?? '')) ?: $t('Type your question…');
         return '<div class="w chat-w">' . $hint . '<div class="chat' . ($full ? ' full' : '') . '" data-chat="' . e((string) json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '">'
             . '<div class="chat-top">' . $av . '<div class="chat-who"><b>' . e($name) . '</b><small>' . e(trim((string) ($d['status'] ?? '')) ?: $t('Automated replies')) . '</small></div>'
@@ -365,7 +369,7 @@ final class Blocks
             . '<form class="chat-in" hidden><label class="sr" for="' . $id . '">' . e($t('Your question')) . '</label>'
             . '<input id="' . $id . '" type="text" name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="' . e($ph) . '">'
             . '<button type="submit" aria-label="' . e($t('Send')) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>'
-            . ($fine !== '' ? '<p class="chat-fine">' . self::inline($fine) . '</p>' : '')
+            . ($fine !== '' || $aiNote !== '' ? '<p class="chat-fine">' . ($aiNote !== '' ? '<span class="chat-ai">' . e($aiNote) . '</span>' . ($fine !== '' ? ' ' : '') : '') . ($fine !== '' ? self::inline($fine) : '') . '</p>' : '')
             . '</div></div>';
     }
 

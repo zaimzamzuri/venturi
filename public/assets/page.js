@@ -200,15 +200,20 @@
   }
 
   // The chat: answers the owner wrote, matched here in the browser (nothing to wait for, no AI).
-  // Only questions it can't answer go to the server, for the owner's list in Studio.
+  // Only questions it can't answer go to the server, for the owner's list in Studio, and, with the
+  // AI answers module on, to the owner's AI (cfg.ai), which answers from what the shop's pages say.
   function chat(box) {
     const cfg = JSON.parse(box.dataset.chat || '{}');
     const rules = cfg.rules || [], txt = cfg.txt || {}, same = cfg.same || [], person = cfg.person || [];
     const log = $('.chat-log', box), form = $('.chat-in', box), input = $('input', form), all = $('[data-chat-all]', box);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const root = document.documentElement;
-    let misses = 0, started = false, contacted = false, choices = [], queue = Promise.resolve();
-    const asked = new Set();
+    let misses = 0, started = false, contacted = false, choices = [], queue = Promise.resolve(), aiLeft = 12;
+    const asked = new Set(), hist = [];
+    // The chat so far, for the AI's follow-ups ("and to Sabah?"): the newest few lines, as text.
+    const remember = (r, t) => { t = String(t || '').trim(); if (t) { hist.push({ r, t: t.slice(0, 500) }); if (hist.length > 8) hist.shift(); } };
+    const textOf = html => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; };
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     form.hidden = false;
 
     // Text as the matcher reads it (the same as Chat::plain on the server).
@@ -304,7 +309,7 @@
       $$('.chips', log).forEach(c => { if (c.contains(document.activeElement)) log.focus({ preventScroll: true }); c.remove(); });
       choices = [];
     };
-    const say = text => { clearChoices(); const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; row('me', b); scroll(); };
+    const say = text => { clearChoices(); remember('u', text); const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; row('me', b); scroll(); };
     const chips = (list, focus) => {
       const wrap = document.createElement('div');
       wrap.className = 'chips';
@@ -313,21 +318,27 @@
       if (focus && choices[0]) setTimeout(() => choices[0].focus(), 30);
       return choices.length ? wrap : null;
     };
-    const bot = (html, list, focus) => {
+    const typing = () => {
+      const dots = row('typing', null, false);
+      dots.setAttribute('aria-hidden', 'true');
+      dots.innerHTML = '<span></span><span></span><span></span>';
+      scroll();
+      return dots;
+    };
+    // A message from the chat, after a short "typing" (none when the answer already took its time: wait 0).
+    const bot = (html, list, focus, wait) => {
       queue = queue.then(() => new Promise(done => {
-        const dots = row('typing', null, false);
-        dots.setAttribute('aria-hidden', 'true');
-        dots.innerHTML = '<span></span><span></span><span></span>';
-        scroll();
-        setTimeout(() => {
-          dots.remove();
+        const show = () => {
           const b = document.createElement('div'); b.className = 'bub'; b.innerHTML = html;
           const m = row('bot', b);
           const c = chips(list || [], focus);
           if (c) m.appendChild(c);
           scroll(m);
           done();
-        }, reduce ? 120 : Math.min(1100, 420 + html.length * 1.4));
+        };
+        if (wait === 0) { show(); return; }
+        const dots = typing();
+        setTimeout(() => { dots.remove(); show(); }, reduce ? 120 : Math.min(1100, 420 + html.length * 1.4));
       }));
     };
     const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5.5L18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -350,24 +361,57 @@
     const reply = (i, focus) => {
       const r = rules[i];
       asked.add(i); misses = 0;
+      remember('a', textOf(r.a));
       track('ChatAnswer', { answer: r.t || '#' + (i + 1) });
       const own = link(r.l);
       bot(r.a, [own, ...more().map(ruleChip), own && cfg.order && r.l.h === cfg.order.h ? null : order()], focus);
     };
-    const reach = (text, stuck) => {
+    // WhatsApp and email, with the question typed in.
+    const contacts = text => {
       const about = cfg.product || cfg.name || '';
       const wa = cfg.wa ? link({ h: 'https://wa.me/' + cfg.wa + '?text=' + encodeURIComponent((txt.hello || '%s').replace('%s', about) + '\n' + text), x: txt.wa }, 'go contact') : null;
       const mail = cfg.email ? link({ h: 'mailto:' + cfg.email + '?subject=' + encodeURIComponent(about) + '&body=' + encodeURIComponent(text), x: txt.mail }, 'contact') : null;
-      if (!wa && !mail) { bot(cfg.miss, [...more().map(ruleChip), order()]); return; }
-      bot(stuck ? txt.stuck : txt.person, [wa, mail, order()]);
+      return [wa, mail].filter(Boolean);
     };
-    const miss = (text, near) => {
+    const reach = (text, stuck) => {
+      const c = contacts(text);
+      if (!c.length) { bot(cfg.miss, [...more().map(ruleChip), order()]); return; }
+      bot(stuck ? txt.stuck : txt.person, [...c, order()]);
+    };
+    const miss = (text, near, saved) => {
       misses++;
-      post(text, 'miss');
+      if (!saved) post(text, 'miss');
       if (misses >= 3 && (cfg.wa || cfg.email)) { reach(text, true); return; }
       // The closest answers, else ones not asked yet, else the first ones again.
       const list = near.length ? near : more().length ? more() : rules.map((r, i) => i).filter(i => rules[i].t).slice(0, 3);
       bot(cfg.miss, [...list.map(ruleChip), misses >= 2 ? order() : null]);
+    };
+    // No answer of the owner's fits: their AI answers from the shop's own words (the server checks
+    // every amount in it first). Anything that goes wrong ends as an ordinary "no answer".
+    const askAi = text => {
+      if (!cfg.ai || aiLeft <= 0) return false;
+      aiLeft--;
+      const h = hist.slice(0, -1);
+      queue = queue.then(() => new Promise(done => {
+        const dots = typing();
+        const ctl = window.AbortController ? new AbortController() : null;
+        const stop = setTimeout(() => { if (ctl) ctl.abort(); }, 30000);
+        fetch(cfg.ai, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text, h, v: cfg.v || 0 }), credentials: 'same-origin', signal: ctl ? ctl.signal : undefined })
+          .then(r => r.json()).catch(() => ({}))
+          .then(j => {
+            clearTimeout(stop); dots.remove(); done();
+            j = j || {};
+            if (j.a && !j.reach) {
+              misses = 0;
+              remember('a', j.t);
+              track('ChatAnswer', { answer: 'AI' });
+              bot(j.a + '<small class="ai-tag">' + esc(txt.ai || 'AI') + '</small>', [...more().map(ruleChip), order()], false, 0);
+            } else if (j.a) bot(j.a, [...contacts(text), order()], false, 0);
+            else if (j.reach) reach(text, true);
+            else miss(text, [], !!j.saved);
+          });
+      }));
+      return true;
     };
     const ask = (text, viaKeys) => {
       const line = plain(text);
@@ -384,7 +428,7 @@
       if (asksPerson(line) && !(a && a.s >= 0.75 && (rules[a.i].k || []).some(k => person.includes(k)))) { post(text, 'person'); reach(text, false); return; }
       if (a && a.s >= 0.75 && (!b || b.s < a.s * 0.75)) { reply(a.i, viaKeys); return; }
       if (a && a.s >= 0.4) { bot(txt.mean, ranked.filter(r => r.s >= Math.max(0.4, a.s * 0.5)).slice(0, 3).map(r => ruleChip(r.i)).concat(order()), viaKeys); return; }
-      miss(text, []);
+      if (!askAi(text)) miss(text, []);
     };
 
     form.addEventListener('submit', e => { e.preventDefault(); const t = input.value.trim().slice(0, 300); input.value = ''; ask(t, false); input.focus(); });

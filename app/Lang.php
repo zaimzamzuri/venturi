@@ -50,7 +50,7 @@ final class Lang
             'That code needs an order of at least %s.', 'Too many tries. Wait a minute, then try again.',
             'Cash on delivery isn\'t available for this order. Please pick another way to pay.'],
         'Ways to pay' => ['%s or %s', 'Paid securely through %s', 'Card', 'Bank account', 'Online banking', 'E-wallet', 'Bank transfer', 'Pay later', 'QR code', 'Mobile money'],
-        'Chat' => ['Chat', 'Automated replies', 'See the whole page', 'Back to the chat', 'Your question', 'Type your question…', 'Send', 'You said', '%s said', 'Did you mean one of these?', 'Of course. A person can help you here:', 'I can\'t answer that one, but a person can:', 'Chat on WhatsApp', 'Send an email', 'Hello, I have a question about %s:', 'Sorry, I don\'t have an answer for that yet. Try other words, or tap a question below.', 'Price', 'Ways to pay', 'Returns', 'Can I trust you?', 'Order now', '**{product}** is **{price}**.', '[How long delivery takes, where you deliver, and what it costs.]', 'You can pay by {pay}.', '[Your return or money-back promise, in a line or two.]', '[Who you are, how long you have been selling, and where buyers can see reviews.]', 'Hi! Ask me anything about {product}, or tap a question below.', 'Hi! I can tell you all about {product}. Ask me anything, or tap a question below.', 'Tap the button below to order.'],
+        'Chat' => ['Chat', 'Automated replies', 'See the whole page', 'Back to the chat', 'Your question', 'Type your question…', 'Send', 'You said', '%s said', 'Did you mean one of these?', 'Of course. A person can help you here:', 'I can\'t answer that one, but a person can:', 'Chat on WhatsApp', 'Send an email', 'Hello, I have a question about %s:', 'Sorry, I don\'t have an answer for that yet. Try other words, or tap a question below.', 'Price', 'Ways to pay', 'Returns', 'Can I trust you?', 'Order now', '**{product}** is **{price}**.', '[How long delivery takes, where you deliver, and what it costs.]', 'You can pay by {pay}.', '[Your return or money-back promise, in a line or two.]', '[Who you are, how long you have been selling, and where buyers can see reviews.]', 'Hi! Ask me anything about {product}, or tap a question below.', 'Hi! I can tell you all about {product}. Ask me anything, or tap a question below.', 'Tap the button below to order.', 'Answered by AI', 'Some answers are written by AI and may be wrong.', 'I can\'t confirm that amount here. The order form always shows the exact price.'],
         'Finishing an unfinished order' => ['Finish your order', 'Your order is saved. Pick how to pay and it\'s yours.'],
         'Confirming a cash-on-delivery order' => ['Confirm your order', 'Please check your order. If it\'s right, confirm it and we\'ll send it.', 'Yes, send my order', 'Cancel my order', 'Thank you! Your order is confirmed.', 'Your order is cancelled.'],
         'Upsells and lead forms' => ['Yes, add it to my order', 'No thanks', 'Name', 'Send it to me'],
@@ -334,6 +334,9 @@ final class Lang
             'Hi! Ask me anything about {product}, or tap a question below.' => 'Hai! Tanya apa sahaja tentang {product}, atau tekan soalan di bawah.',
             'Hi! I can tell you all about {product}. Ask me anything, or tap a question below.' => 'Hai! Saya boleh terangkan semua tentang {product}. Tanya apa sahaja, atau tekan soalan di bawah.',
             'Tap the button below to order.' => 'Tekan butang di bawah untuk membuat pesanan.',
+            'Answered by AI' => 'Dijawab oleh AI',
+            'Some answers are written by AI and may be wrong.' => 'Sesetengah jawapan ditulis oleh AI dan mungkin salah.',
+            'I can\'t confirm that amount here. The order form always shows the exact price.' => 'Saya tidak dapat mengesahkan jumlah itu di sini. Borang pesanan sentiasa menunjukkan harga yang tepat.',
         ],
         'id' => [
             'Become an affiliate' => 'Jadi afiliasi kami',
@@ -586,6 +589,9 @@ final class Lang
             'Hi! Ask me anything about {product}, or tap a question below.' => 'Hai! Tanyakan apa saja tentang {product}, atau ketuk pertanyaan di bawah.',
             'Hi! I can tell you all about {product}. Ask me anything, or tap a question below.' => 'Hai! Saya bisa menjelaskan semua tentang {product}. Tanyakan apa saja, atau ketuk pertanyaan di bawah.',
             'Tap the button below to order.' => 'Ketuk tombol di bawah untuk memesan.',
+            'Answered by AI' => 'Dijawab oleh AI',
+            'Some answers are written by AI and may be wrong.' => 'Beberapa jawaban ditulis oleh AI dan bisa saja keliru.',
+            'I can\'t confirm that amount here. The order form always shows the exact price.' => 'Saya tidak bisa memastikan jumlah itu di sini. Formulir pesanan selalu menampilkan harga yang tepat.',
         ],
         'es' => [
             'Become an affiliate' => 'Hazte afiliado',
@@ -837,6 +843,9 @@ final class Lang
             'Hi! Ask me anything about {product}, or tap a question below.' => '¡Hola! Pregúntame lo que quieras sobre {product} o toca una pregunta de abajo.',
             'Hi! I can tell you all about {product}. Ask me anything, or tap a question below.' => '¡Hola! Puedo contarte todo sobre {product}. Pregúntame lo que quieras o toca una pregunta de abajo.',
             'Tap the button below to order.' => 'Toca el botón de abajo para hacer tu pedido.',
+            'Answered by AI' => 'Respondido por IA',
+            'Some answers are written by AI and may be wrong.' => 'Algunas respuestas las escribe una IA y pueden contener errores.',
+            'I can\'t confirm that amount here. The order form always shows the exact price.' => 'No puedo confirmar ese importe aquí. El formulario de pedido siempre muestra el precio exacto.',
         ],
         'pt' => [
             'Become an affiliate' => 'Seja um afiliado',
@@ -1087,6 +1096,9 @@ final class Lang
             'Hi! Ask me anything about {product}, or tap a question below.' => 'Olá! Pergunte o que quiser sobre {product} ou toque em uma pergunta abaixo.',
             'Hi! I can tell you all about {product}. Ask me anything, or tap a question below.' => 'Olá! Posso contar tudo sobre {product}. Pergunte o que quiser ou toque em uma pergunta abaixo.',
             'Tap the button below to order.' => 'Toque no botão abaixo para fazer seu pedido.',
+            'Answered by AI' => 'Respondido por IA',
+            'Some answers are written by AI and may be wrong.' => 'Algumas respostas são escritas por IA e podem conter erros.',
+            'I can\'t confirm that amount here. The order form always shows the exact price.' => 'Não consigo confirmar esse valor aqui. O formulário de pedido sempre mostra o preço exato.',
         ],
         'fr' => [
             'Become an affiliate' => 'Devenez affilié',
@@ -1339,6 +1351,9 @@ final class Lang
             'Hi! Ask me anything about {product}, or tap a question below.' => 'Bonjour ! Posez-moi vos questions sur {product}, ou touchez une question ci-dessous.',
             'Hi! I can tell you all about {product}. Ask me anything, or tap a question below.' => 'Bonjour ! Je peux tout vous dire sur {product}. Posez-moi vos questions, ou touchez une question ci-dessous.',
             'Tap the button below to order.' => 'Touchez le bouton ci-dessous pour commander.',
+            'Answered by AI' => 'Réponse rédigée par une IA',
+            'Some answers are written by AI and may be wrong.' => 'Certaines réponses sont rédigées par une IA et peuvent être erronées.',
+            'I can\'t confirm that amount here. The order form always shows the exact price.' => 'Je ne peux pas confirmer ce montant ici. Le formulaire de commande indique toujours le prix exact.',
         ],
         'de' => [
             'Become an affiliate' => 'Werden Sie Affiliate',
@@ -1590,6 +1605,9 @@ final class Lang
             'Hi! Ask me anything about {product}, or tap a question below.' => 'Hallo! Fragen Sie mich alles zu {product}, oder tippen Sie unten auf eine Frage.',
             'Hi! I can tell you all about {product}. Ask me anything, or tap a question below.' => 'Hallo! Ich erzähle Ihnen alles über {product}. Fragen Sie mich, oder tippen Sie unten auf eine Frage.',
             'Tap the button below to order.' => 'Tippen Sie unten auf den Button, um zu bestellen.',
+            'Answered by AI' => 'Antwort von einer KI',
+            'Some answers are written by AI and may be wrong.' => 'Manche Antworten schreibt eine KI, sie können falsch sein.',
+            'I can\'t confirm that amount here. The order form always shows the exact price.' => 'Diesen Betrag kann ich hier nicht bestätigen. Das Bestellformular zeigt immer den genauen Preis.',
         ],
     ];
 }

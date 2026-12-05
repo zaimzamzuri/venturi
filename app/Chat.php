@@ -97,8 +97,11 @@ final class Chat
         $email = trim((string) ($d['email'] ?? ''));
         $name = trim((string) ($d['name'] ?? '')) ?: (string) $store['name'];
         $order = trim((string) ($d['button'] ?? ''));
+        // AI answers: the live page asks the server when no answer fits (the module on and set up, and this chat's switch on).
+        $ai = !$preview && ($d['ai'] ?? 'on') !== 'off' && Ai::conf($store) !== null;
         return array_filter([
             'post' => $preview ? '' : site_path('_v/chat/' . (int) $ctx['step']['id']),
+            'ai' => $ai ? site_path('_v/chat/' . (int) $ctx['step']['id'] . '/ai') : '',
             'v' => (int) ($ctx['variant_id'] ?? 0),
             'pv' => $preview ? 1 : 0,
             'rules' => $rules,
@@ -116,7 +119,7 @@ final class Chat
                 'mean' => '<p>' . e($t('Did you mean one of these?')) . '</p>',
                 'person' => '<p>' . e($t('Of course. A person can help you here:')) . '</p>',
                 'stuck' => '<p>' . e($t('I can\'t answer that one, but a person can:')) . '</p>',
-            ],
+            ] + ($ai ? ['ai' => $t('Answered by AI')] : []),
             'product' => $p ? (string) $p['name'] : '',
         ], fn($v) => $v !== null && $v !== '');
     }
@@ -193,22 +196,21 @@ final class Chat
      * A question the chat could not answer (or a buyer who asked for a person), kept for the owner.
      * Email addresses and long numbers are blanked out first: the list is for answers, not contacts.
      */
-    public static function record(array $step, int $variantId, string $question, string $kind): void
+    public static function record(array $step, int $variantId, string $question, string $kind, string $answer = ''): void
     {
-        $q = trim((string) preg_replace('/\s+/u', ' ', $question));
-        $q = (string) preg_replace('/[^\s@]+@[^\s@]+\.[^\s@]+/u', '[email]', $q);
-        $q = (string) preg_replace('/\+?\d[\d\s().-]{6,}\d/u', '[number]', $q);
-        $q = mb_substr($q, 0, 300);
+        $q = mb_substr(Ai::redact(trim((string) preg_replace('/\s+/u', ' ', $question))), 0, 300);
         $norm = mb_substr(self::plain($q), 0, 190);
         // A lone number or letter (a button picked by typing "2") is not a question.
         if (!preg_match('/\p{L}\p{L}/u', $norm)) {
             return;
         }
-        $kind = $kind === 'person' ? 'person' : 'miss';
+        // kind: miss, person (asked for one: stays so), or ai (the AI answered it: the answer is kept beside it).
+        $kind = in_array($kind, ['person', 'ai'], true) ? $kind : 'miss';
         $now = now();
-        Db::run('INSERT INTO chat_questions (store_id, step_id, variant_id, question, norm, kind, times, status, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, 1, \'open\', ?, ?)'
-            . ' ON DUPLICATE KEY UPDATE times = times + 1, last_at = VALUES(last_at), status = \'open\', question = VALUES(question), kind = IF(VALUES(kind) = \'person\', \'person\', kind)',
-            [(int) $step['store_id'], (int) $step['id'], $variantId ?: null, $q, $norm, $kind, $now, $now]);
+        Db::run('INSERT INTO chat_questions (store_id, step_id, variant_id, question, norm, kind, answer, times, status, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, \'open\', ?, ?)'
+            . ' ON DUPLICATE KEY UPDATE times = times + 1, last_at = VALUES(last_at), status = \'open\', question = VALUES(question),'
+            . ' answer = IF(VALUES(kind) = \'ai\', VALUES(answer), answer), kind = IF(kind = \'person\' OR VALUES(kind) = \'person\', \'person\', VALUES(kind))',
+            [(int) $step['store_id'], (int) $step['id'], $variantId ?: null, $q, $norm, $kind, $kind === 'ai' ? mb_substr($answer, 0, 4000) : null, $now, $now]);
     }
 
     /** Open questions of a store (Studio's list), most asked first. */
