@@ -51,16 +51,22 @@ final class Archive
         return preg_match($type === 'db' ? '/^[\w.-]+\.sql$/' : '/^[\w.-]+\.zip$/', $name) ? $name : null;
     }
 
-    /** venturi_2026-12-05_10-00-00.sql (UTC), with an optional word after the time; -2, -3... when that name is taken. */
+    /**
+     * venturi_2026-12-05_10-00-00.sql (UTC), with an optional word after the time; -2, -3... for more in the same
+     * second. The number is always above every copy of that second, even one since removed and its name free
+     * again, so the newest always sorts first and is never the one pruned.
+     */
     public static function newName(string $type, string $word = ''): string
     {
         $base = 'venturi_' . gmdate('Y-m-d_H-i-s') . ($word !== '' ? '_' . $word : '');
         $ext = $type === 'db' ? '.sql' : '.zip';
-        $name = $base . $ext;
-        for ($i = 2; is_file(self::dir($type) . '/' . $name); $i++) {
-            $name = $base . '-' . $i . $ext;
+        $top = 0;
+        foreach (glob(self::dir($type) . '/' . $base . '*') ?: [] as $f) {
+            if (preg_match('/^' . preg_quote($base, '/') . '(?:-\d+)?' . preg_quote($ext, '/') . '$/', basename($f))) {
+                $top = max($top, self::copyNumber(basename($f)));
+            }
         }
-        return $name;
+        return $top === 0 ? $base . $ext : $base . '-' . ($top + 1) . $ext;
     }
 
     /** When a backup was made, from its name, or null. */

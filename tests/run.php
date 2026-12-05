@@ -1998,6 +1998,18 @@ PHP);
         }
         T::same('... so the newest of one second is listed first', array_slice(array_column($A::list('db'), 'name'), 0, 3), ['venturi_2030-01-01_00-00-07-3.sql', 'venturi_2030-01-01_00-00-07-2.sql', 'venturi_2030-01-01_00-00-07.sql']);
         array_map('unlink', glob("$dir/venturi_2030-*"));
+        // The first of this second was removed (pruned, restored over), -2 and -3 are still here: a new one is -4, not the free plain name.
+        for ($try = 0; $try < 3; $try++) {
+            $sec = gmdate('Y-m-d_H-i-s');
+            file_put_contents("$dir/venturi_{$sec}-2.sql", '-- test');
+            file_put_contents("$dir/venturi_{$sec}-3.sql", '-- test');
+            $new = $A::newName('db');
+            array_map('unlink', glob("$dir/venturi_{$sec}*"));
+            if (gmdate('Y-m-d_H-i-s') === $sec) {
+                break;
+            }
+        }
+        T::same('... and a new one in that second comes after every copy of it, even when the first name is free again', $new, "venturi_{$sec}-4.sql");
         T::ok('the module loads, ready with backups on this server only', $bk !== null && $bk->ready() === null);
         $A::$media = STORAGE . '/media-test';
         @mkdir(STORAGE . '/media-test/' . $sid, 0775, true);
