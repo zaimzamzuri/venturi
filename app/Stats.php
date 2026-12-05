@@ -15,22 +15,31 @@ final class Stats
      * The store's local days as UTC bounds. $days days ending today (minus $offset days).
      * Returns [startUtc, endUtc, firstDay 'Y-m-d', lastDay 'Y-m-d'].
      */
-    public static function bounds(array $store, int $days, int $offset = 0): array
+    public static function bounds(array $store, int $days, int $offset = 0, ?int $at = null): array
     {
         $tz = new \DateTimeZone($store['timezone'] ?: 'UTC');
-        $end = (new \DateTimeImmutable('tomorrow', $tz))->modify("-$offset days");
+        $end = (new \DateTimeImmutable('@' . ($at ?? time())))->setTimezone($tz)->modify('tomorrow')->modify("-$offset days");
         $start = $end->modify("-$days days");
         $utc = new \DateTimeZone('UTC');
         return [$start->setTimezone($utc)->format('Y-m-d H:i:s'), $end->setTimezone($utc)->format('Y-m-d H:i:s'),
             $start->format('Y-m-d'), $end->modify('-1 day')->format('Y-m-d')];
     }
 
-    /** Sales, orders, visitors, conversion for $days days (and the same for the days before, to compare). */
-    public static function summary(array $store, int $days): array
+    /**
+     * Sales, orders, visitors, conversion for $days days (and the same for the days before, to compare).
+     * Today is compared with yesterday up to the same time, not with the whole of yesterday (at 9 in the
+     * morning, a whole day before would always look better). Visits are counted per day, so today's visitors
+     * have nothing fair to compare with: 'visitors' before is null, and 'visitors_day' holds yesterday's.
+     */
+    public static function summary(array $store, int $days, ?int $at = null): array
     {
         $out = [];
+        $at ??= time();
         foreach (['now' => 0, 'before' => $days] as $k => $offset) {
-            [$from, $to, $d1, $d2] = self::bounds($store, $days, $offset);
+            [$from, $to, $d1, $d2] = self::bounds($store, $days, $offset, $at);
+            if ($k === 'before' && $days === 1) {
+                $to = gmdate('Y-m-d H:i:s', strtotime($from . ' UTC') + max(0, $at - strtotime(self::bounds($store, 1, 0, $at)[0] . ' UTC')));
+            }
             $o = Db::one('SELECT COUNT(*) n, COALESCE(SUM(total_minor), 0) sales FROM orders WHERE store_id = ? AND status IN ' . self::SOLD . ' AND created_at >= ? AND created_at < ?',
                 [$store['id'], $from, $to]);
             $visitors = (int) Db::value('SELECT COALESCE(SUM(sd.uniques), 0) FROM stats_daily sd JOIN steps s ON s.id = sd.step_id
@@ -38,6 +47,9 @@ final class Stats
                 [$store['id'], $d1, $d2]);
             $out[$k] = ['sales' => (int) $o['sales'], 'orders' => (int) $o['n'], 'visitors' => $visitors,
                 'conversion' => $visitors > 0 ? $o['n'] / $visitors : null];
+        }
+        if ($days === 1) {
+            $out['before'] = ['visitors_day' => $out['before']['visitors'], 'visitors' => null, 'conversion' => null] + $out['before'];
         }
         return $out;
     }

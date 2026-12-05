@@ -29,6 +29,9 @@ final class Mailer
     /** Send one HTML email. Returns true, or the reason it failed. $cfg overrides saved settings (for the test button). */
     public static function send(string $to, string $subject, string $html, array $from = [], array $cfg = []): bool|string
     {
+        if (Demo::on()) {
+            return true; // the public demo sends no emails (its buyers are made up)
+        }
         $get = fn(string $k, string $d = '') => (string) ($cfg[$k] ?? Settings::get('mail_' . $k, $d));
         $mailer = $get('mailer', 'mail');
         $fromEmail = trim((string) ($from['email'] ?? '')) ?: $get('from_email');

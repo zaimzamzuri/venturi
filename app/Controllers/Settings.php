@@ -48,7 +48,8 @@ final class Settings
         $pages = Db::all('SELECT s.slug, s.name, f.name flow FROM steps s JOIN flows f ON f.id = s.flow_id
             WHERE s.store_id = ? AND s.deleted_at IS NULL AND f.deleted_at IS NULL ORDER BY f.name, s.position', [$store['id']]);
         self::page('store', [
-            'stores' => Db::all('SELECT id, name, domain, prefix, currency FROM stores WHERE deleted_at IS NULL ORDER BY id'),
+            'stores' => \Venturi\Demo::on() ? Db::all('SELECT id, name, domain, prefix, currency FROM stores WHERE id = ?', [$store['id']])
+                : Db::all('SELECT id, name, domain, prefix, currency FROM stores WHERE deleted_at IS NULL ORDER BY id'),
             'pages' => $pages,
             'priced' => (int) Db::value('SELECT COUNT(*) FROM products WHERE store_id = ? AND deleted_at IS NULL', [$store['id']])
                 + (int) Db::value('SELECT COUNT(*) FROM orders WHERE store_id = ?', [$store['id']]) > 0,
@@ -113,6 +114,10 @@ final class Settings
         if ($prefix === '' && $domain === '' && Db::value("SELECT id FROM stores WHERE prefix = '' AND (domain IS NULL OR domain = '') AND id <> ? AND deleted_at IS NULL", [$store['id']])) {
             $err[] = 'Only one store can sit at the top of this site. Give this one a folder name or its own domain.';
             $prefix = $store['prefix'] !== '' ? $store['prefix'] : slugify($name ?: $store['name'], 40);
+        }
+        if (\Venturi\Demo::on()) {
+            // The public demo: a demo store keeps its address (they share this site).
+            [$domain, $prefix] = [(string) $store['domain'], (string) $store['prefix']];
         }
 
         $settings = $store['settings'];
@@ -467,7 +472,7 @@ final class Settings
         self::page('system', [
             'version' => VENTURI_VERSION, 'php' => PHP_VERSION, 'db' => (string) Db::value('SELECT VERSION()'),
             'checks' => $checks, 'writable' => $writable, 'jobs' => $jobs,
-            'failed' => Db::all('SELECT id, type, attempts, last_error, failed_at FROM jobs WHERE failed_at IS NOT NULL ORDER BY id DESC LIMIT 20'),
+            'failed' => \Venturi\Demo::on() ? [] : Db::all('SELECT id, type, attempts, last_error, failed_at FROM jobs WHERE failed_at IS NOT NULL ORDER BY id DESC LIMIT 20'),
             'lastRun' => (string) Db::value('SELECT MAX(done_at) FROM jobs'),
             'problems' => Packages::problems(), 'mailer' => (string) S::get('mail_mailer', 'mail'),
             'cron' => '* * * * * php ' . ROOT . '/venturi worker >/dev/null 2>&1',
@@ -475,7 +480,7 @@ final class Settings
             'here' => rtrim(url(), '/'), 'workerSeen' => (int) S::get('worker_seen', '0'), 'recovery' => Packages::on('recovery'),
             'litespeed' => PHP_SAPI === 'litespeed' || stripos((string) ($_SERVER['SERVER_SOFTWARE'] ?? ''), 'litespeed') !== false,
             'forced' => defined('FORCE_HTTPS') && FORCE_HTTPS, 'appUrl' => defined('APP_URL') ? (string) APP_URL : '',
-            'activity' => Db::all('SELECT a.action, a.subject, a.data, a.created_at, u.name AS who FROM activity a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 15'),
+            'activity' => \Venturi\Demo::on() ? [] : Db::all('SELECT a.action, a.subject, a.data, a.created_at, u.name AS who FROM activity a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 15'),
         ]);
     }
 
@@ -533,7 +538,7 @@ final class Settings
     public function account(): void
     {
         studio_page('studio/settings/account', ['title' => 'Your account', 'nav' => '', 'me' => Db::one('SELECT * FROM users WHERE id = ?', [user()['id']]),
-            'recent' => Db::all('SELECT action, subject, data, created_at FROM activity WHERE user_id = ? ORDER BY id DESC LIMIT 8', [user()['id']])]);
+            'recent' => \Venturi\Demo::on() ? [] : Db::all('SELECT action, subject, data, created_at FROM activity WHERE user_id = ? ORDER BY id DESC LIMIT 8', [user()['id']])]);
     }
 
     public function saveAccount(): void

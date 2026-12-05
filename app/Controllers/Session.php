@@ -6,6 +6,7 @@ declare(strict_types=1);
 namespace Venturi\Controllers;
 
 use Venturi\Auth;
+use Venturi\Demo;
 use Venturi\Throttle;
 use Venturi\TwoStep;
 
@@ -16,7 +17,23 @@ final class Session
         if (Auth::user()) {
             redirect('studio');
         }
-        echo render('layout/gate', ['title' => 'Sign in · Venturi', 'content' => render('studio/login', ['error' => null])]);
+        echo render('layout/gate', ['title' => Demo::on() ? 'Try Venturi Studio' : 'Sign in · Venturi', 'content' => render('studio/login', ['error' => null])]);
+    }
+
+    /** The public demo: "Open my demo store" makes the visitor a store of their own and signs them in. */
+    public function demo(): void
+    {
+        if (!Demo::on()) {
+            abort(404);
+        }
+        try {
+            Demo::start();
+        } catch (\RuntimeException $e) {
+            flash('error', $e->getMessage());
+            redirect('studio/login');
+        }
+        flash('ok', 'Your demo store is ready. It\'s yours alone for the next ' . Demo::minutes() . ' minutes: change anything.');
+        redirect('studio');
     }
 
     public function login(): void

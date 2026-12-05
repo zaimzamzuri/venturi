@@ -319,6 +319,9 @@ final class Blocks
         if (!empty($ctx['preview'])) {
             // Scripts don't run in the editor's preview: a broken one could stop the editor.
             $code = (string) preg_replace('#<script\b[^>]*>.*?</script>#is', '', $code);
+        } elseif (Demo::on()) {
+            // The public demo runs nobody's code on a page others open.
+            return '<div class="w code"><p class="demo-code">' . 'Custom code goes here. The public demo shows this note instead of running it.' . '</p></div>';
         }
         return ($d['frame'] ?? 'page') === 'none' ? $code : '<div class="w code">' . $code . '</div>';
     }

@@ -10,7 +10,7 @@ $hour = (int) (new DateTimeImmutable('now', $tz))->format('G');
 $hello = $hour < 5 ? 'Up late' : ($hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening'));
 $first = explode(' ', trim($u['name'] ?? ''))[0];
 $label = [1 => 'today', 7 => 'the last 7 days', 30 => 'the last 30 days'][$range];
-$vs = [1 => 'yesterday', 7 => 'the 7 days before', 30 => 'the 30 days before'][$range];
+$vs = [1 => 'this time yesterday', 7 => 'the 7 days before', 30 => 'the 30 days before'][$range];
 $now = $summary['now'];
 $before = $summary['before'];
 $delta = function ($a, $b) use ($vs) {
@@ -60,7 +60,7 @@ $anySales = array_sum(array_column($days, 'sales')) > 0;
 <section class="kpis" aria-label="Numbers for <?= e($label) ?>">
   <div class="kpi"><span class="label">Sales</span><span class="v"><?= e(money($now['sales'], $cur)) ?></span><span class="d"><?= $delta($now['sales'], $before['sales']) ?></span></div>
   <div class="kpi"><span class="label">Orders</span><span class="v"><?= number_format($now['orders']) ?></span><span class="d"><?= $delta($now['orders'], $before['orders']) ?></span></div>
-  <div class="kpi"><span class="label">Visitors</span><span class="v"><?= e(Stats::short($now['visitors'])) ?></span><span class="d"><?= $delta($now['visitors'], $before['visitors']) ?></span></div>
+  <div class="kpi"><span class="label">Visitors</span><span class="v"><?= e(Stats::short($now['visitors'])) ?></span><span class="d"><?= $before['visitors'] === null ? '<span class="faint">' . e(Stats::short((int) ($before['visitors_day'] ?? 0))) . ' yesterday, all day</span>' : $delta($now['visitors'], $before['visitors']) ?></span></div>
   <div class="kpi"><span class="label">Conversion</span><span class="v"><?= $now['conversion'] === null ? '—' : e(number_format($now['conversion'] * 100, 1)) . '%' ?></span>
     <span class="d"><?= $now['conversion'] === null ? '<span class="faint">needs visitors first</span>' : 'orders per visitor' ?></span></div>
 </section>

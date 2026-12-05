@@ -195,7 +195,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**415 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**416 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -469,7 +469,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Pick a winner.** End a test with one click: the winning version stays and gets every visitor.
 - **Flow numbers.** See visitors, sales, conversion, revenue and revenue per visitor for each flow.
 - **Pick the period.** View a flow's numbers for 1, 7, 30 or 90 days.
-- **Today page.** Start each day with sales, orders, visitors and conversion, compared with the period before.
+- **Today page.** Start each day with sales, orders, visitors and conversion. Today is compared with this time yesterday, not the whole of yesterday, so a quiet morning doesn't look like a bad day; a week or a month with the one before.
 - **Sales chart.** See the last 14 days of sales as a chart, with a table for screen readers.
 - **Your time zone.** Days in every report follow your store's time zone.
 - **Real visitors only.** Unique visitors are counted per day, and bots and link previews are left out.
@@ -743,7 +743,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Install, update and command line</b> · 16</summary>
+<summary><b>Install, update and command line</b> · 17</summary>
 
 - **Browser installer.** Open your site and a one-page installer checks the server, creates the database tables, your account and your first store, and writes the config file.
 - **Server check first.** The installer tells you what your server is missing before you start.
@@ -754,11 +754,12 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive.
 - **Keep your address.** The site address is set at install and can be kept, so signing in from an IP address or another name never changes your links.
 - **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database.
-- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, or make and restore backups.
+- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, or run the public demo.
 - **Clear upload limits.** A file bigger than the server takes is told plainly, with the PHP settings to raise, not shown as an expired page.
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.
 - **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load.
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button.
+- **Public demo mode.** Run a demo where each visitor gets a store of their own, full of a month of sales, for an hour. It refuses shared settings, runs nobody's code, sends no email, calls no outside service, and removes each store with every row and picture when its time is up. See [docs/DEMO.md](docs/DEMO.md).
 - **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day.
 - **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download.
 
@@ -995,6 +996,7 @@ php venturi key               a new random APP_KEY
 php venturi check FILE.zip    check a package before uploading it
 php venturi backup [--files]  make a backup now (with the Backups module on)
 php venturi restore FILE --yes  put a backup back: a database .sql or a pictures-and-files .zip
+php venturi demo setup|status|sweep|new|reset --yes  the public demo (docs/DEMO.md)
 ```
 
 ## Checks
@@ -1004,7 +1006,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, and subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), against stand-ins for those services, in an empty database of its own: 910 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 939 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

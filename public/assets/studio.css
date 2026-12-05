@@ -800,3 +800,9 @@ form.dirty .savebar { position: sticky; bottom: 12px; z-index: 20; padding: 10px
 .rows.activity .r { gap: 12px; padding-top: 10px; padding-bottom: 10px; }
 .rows.activity .grow { display: block; }
 .rows.activity b { display: inline; font-weight: 600; }
+
+/* The public demo's note at the top of Studio: ink on paper turned round, in both themes */
+.demo-bar { display: flex; align-items: center; gap: 10px; padding: 10px 40px; background: var(--ink); color: var(--bg); font-size: 13.5px; line-height: 1.4; }
+.demo-bar span { flex: 1; }
+.demo-bar .btn { flex: none; background: var(--bg); color: var(--ink); border-color: transparent; }
+@media (max-width: 760px) { .demo-bar { padding: 10px 16px; flex-wrap: wrap; } }

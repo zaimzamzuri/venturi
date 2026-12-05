@@ -183,6 +183,9 @@ final class Module extends \Venturi\Module
         $headers = ['Content-Type: application/json', 'User-Agent: Venturi-Webhooks/' . VENTURI_VERSION, 'Expect:',
             'webhook-id: ' . $msgId, 'webhook-timestamp: ' . $ts, 'webhook-signature: ' . self::sign($secret, $msgId, $ts, $body)];
 
+        if (\Venturi\Demo::on()) {
+            return ['error' => 'The public demo sends no webhooks.'] + $out;
+        }
         if (!empty($t['mapped'])) {
             // A test install sends this address to a local stand-in (HTTP_TEST_MAP in config.php).
             try {

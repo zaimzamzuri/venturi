@@ -17,6 +17,14 @@ R::get('/studio/login/code', [C\Session::class, 'codeForm']);
 R::post('/studio/login/code', [C\Session::class, 'code'], ['csrf']);
 R::post('/studio/login/cancel', [C\Session::class, 'cancelCode'], ['csrf']);
 R::post('/studio/logout', [C\Session::class, 'logout'], $auth);
+R::post('/studio/demo', [C\Session::class, 'demo'], ['csrf']);
+if (Venturi\Demo::on()) {
+    // The public demo is for people, not search engines.
+    R::get('/robots.txt', function () {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "User-agent: *\nDisallow: /\n";
+    });
+}
 
 // ---- Studio ---------------------------------------------------------------------------------------
 R::get('/studio', [C\Home::class, 'index'], $auth);

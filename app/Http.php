@@ -16,6 +16,9 @@ final class Http
      */
     public static function request(string $method, string $url, array $headers = [], array|string|null $body = null, int $timeout = 30): array
     {
+        if (Demo::on()) {
+            throw new \RuntimeException('The public demo calls no outside services: on your own copy, this works.');
+        }
         $url = self::mapped($url);
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         $local = in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);

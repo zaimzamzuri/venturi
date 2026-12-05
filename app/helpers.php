@@ -426,8 +426,16 @@ function current_store(): ?array
     }
     session_start_once();
     $id = (int) ($_SESSION['store_id'] ?? 0);
-    $store = $id ? Db::one('SELECT * FROM stores WHERE id = ? AND deleted_at IS NULL', [$id]) : null;
-    $store ??= Db::one('SELECT * FROM stores WHERE deleted_at IS NULL ORDER BY id LIMIT 1');
+    if (Venturi\Demo::on() && Venturi\Demo::isDemoUser(Venturi\Auth::user())) {
+        $id = (int) ($_SESSION['demo_store'] ?? 0); // the public demo: a visitor sees their own demo store, and only it
+        $store = $id ? Db::one('SELECT * FROM stores WHERE id = ? AND deleted_at IS NULL', [$id]) : null;
+        if (!$store) {
+            return $store = null;
+        }
+    } else {
+        $store = $id ? Db::one('SELECT * FROM stores WHERE id = ? AND deleted_at IS NULL', [$id]) : null;
+        $store ??= Db::one('SELECT * FROM stores WHERE deleted_at IS NULL ORDER BY id LIMIT 1');
+    }
     if ($store) {
         $_SESSION['store_id'] = (int) $store['id'];
         $store['theme'] = json_decode((string) $store['theme'], true) ?: [];

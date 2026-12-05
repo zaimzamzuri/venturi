@@ -16,6 +16,7 @@ use Venturi\Checkout;
 use Venturi\Countries;
 use Venturi\Crypto;
 use Venturi\Db;
+use Venturi\Demo;
 use Venturi\Flow;
 use Venturi\Hooks;
 use Venturi\Jobs;
@@ -578,6 +579,42 @@ T::section('Split tests: how sure we can be', function () {
 T::section('One phone number, however it is written', function () {
     T::same('+60 12-345 6789, 012 345 6789 and 60123456789 match', [Orders::phoneKey('+60 12-345 6789'), Orders::phoneKey('012 345 6789'), Orders::phoneKey('60123456789')], ['123456789', '123456789', '123456789']);
     T::same('too short to tell', Orders::phoneKey('12-345'), '');
+});
+
+T::section('The public demo: what it takes, what it refuses', function () {
+    T::ok('off unless config.php turns it on', !Demo::on());
+    Demo::$force = true;
+    try {
+        $refused = ['/studio/payments/stripe', '/studio/packages/upload', '/studio/packages/cod/toggle', '/studio/packages/cod/remove', '/studio/modules/affiliates',
+            '/studio/modules/api/keys', '/studio/modules/backups/run', '/studio/modules/adspend/tiktok/disconnect', '/studio/modules/couriers/disconnect',
+            '/studio/store/switch', '/studio/settings/stores', '/studio/settings/stores/2/delete', '/studio/settings/team', '/studio/settings/team/3/remove',
+            '/studio/settings/email', '/studio/settings/email/test', '/studio/settings/code', '/studio/settings/system/address', '/studio/settings/system/clear',
+            '/studio/account', '/studio/account/two-step'];
+        T::same("what's shared by everyone is refused: payment keys, modules, the team, email, custom code, the account", array_values(array_filter($refused, fn($p) => Demo::refusal($p) === null)), []);
+        T::ok('... each time saying why, and what your own copy does', !array_filter($refused, fn($p) => !preg_match('/demo/i', (string) Demo::refusal($p))));
+        $taken = ['/studio/flows', '/studio/flows/4/steps', '/studio/variants/9/doc', '/studio/variants/9/publish', '/studio/steps/4/variants', '/studio/products', '/studio/products/7',
+            '/studio/settings', '/studio/settings/wording', '/studio/modules/coupons/add', '/studio/modules/coupons/5', '/studio/modules/affiliates/add', '/studio/modules/affiliates/5/pay',
+            '/studio/modules/invoices/issue', '/studio/ads/import', '/studio/ads/match', '/studio/orders/3/fulfill', '/studio/subscriptions/2/cancel', '/studio/media'];
+        T::same("the visitor's own store takes everything else", array_values(array_filter($taken, fn($p) => Demo::refusal($p) !== null)), []);
+        $why = '';
+        try {
+            Venturi\Http::request('GET', 'https://example.com/');
+        } catch (\RuntimeException $e) {
+            $why = $e->getMessage();
+        }
+        T::ok('no call goes out to another service', str_contains($why, 'public demo'));
+        T::ok('... no email is sent', Venturi\Mailer::send('someone@example.com', 'Hello', '<p>Hello</p>') === true);
+        $why = '';
+        try {
+            Venturi\Media::privateFile(['name' => 'guide.pdf', 'tmp_name' => '/nonexistent', 'size' => 10, 'error' => 0]);
+        } catch (\RuntimeException $e) {
+            $why = $e->getMessage();
+        }
+        T::ok('... and no file for sale is uploaded', str_contains($why, 'public demo'));
+        T::ok('a demo store lives an hour unless config.php says otherwise', Demo::minutes() === 60 && Demo::limit() === 200);
+    } finally {
+        Demo::$force = null;
+    }
 });
 
 // =================================================================================================
@@ -2497,6 +2534,112 @@ PHP);
         Settings::set('two_step_required', null);
         T::ok('the owner can ask everyone to use it', $req && !TwoStep::required());
         Db::run('DELETE FROM users WHERE id = ?', [$uid]);
+    });
+
+    T::section('Today, compared with this time yesterday', function () {
+        $tz = new DateTimeZone('Asia/Kuala_Lumpur');
+        $sid = Db::insert('stores', ['name' => 'Clock', 'slug' => 'clock', 'currency' => 'MYR', 'locale' => 'en', 'country' => 'MY', 'timezone' => 'Asia/Kuala_Lumpur',
+            'email' => 'clock@example.com', 'theme' => '{}', 'settings' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+        $n = 0;
+        $order = function (string $local, int $total) use ($sid, $tz, &$n) {
+            $utc = (new DateTimeImmutable($local, $tz))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            Db::insert('orders', ['store_id' => $sid, 'number' => 5000 + ++$n, 'token' => token(32), 'status' => 'paid', 'currency' => 'MYR', 'total_minor' => $total,
+                'created_at' => $utc, 'updated_at' => $utc]);
+        };
+        $order('2026-03-08 09:00', 9000); // two days ago: in neither
+        $order('2026-03-09 08:00', 1000); // yesterday, before this time of day
+        $order('2026-03-09 09:59', 2000);
+        $order('2026-03-09 20:00', 4000); // yesterday evening: later than now
+        $order('2026-03-10 08:30', 3000); // today
+        $at = (new DateTimeImmutable('2026-03-10 10:00', $tz))->getTimestamp();
+        $store = Publisher::loadStore($sid);
+        $s = Stats::summary($store, 1, $at);
+        T::same('at 10 in the morning, today so far against yesterday up to 10', [$s['now']['orders'], $s['now']['sales'], $s['before']['orders'], $s['before']['sales']], [1, 3000, 2, 3000]);
+        T::same("... visitors aren't compared (they're counted per day): yesterday's whole day is given instead", [$s['before']['visitors'], $s['before']['visitors_day'], $s['before']['conversion']], [null, 0, null]);
+        $w = Stats::summary($store, 7, $at);
+        T::same('a week still compares with the whole week before', [$w['now']['orders'], $w['now']['sales'], $w['before']['orders']], [5, 19000, 0]);
+        Db::run('DELETE FROM orders WHERE store_id = ?', [$sid]);
+        Db::run('DELETE FROM stores WHERE id = ?', [$sid]);
+    });
+
+    T::section('The public demo', function () use (&$W) {
+        Demo::$force = true;
+        Demo::$media = STORAGE . '/media';
+        $count = fn(string $sql, array $p = []) => (int) Db::value($sql, $p);
+        $orphans = fn() => $count('SELECT COUNT(*) FROM order_items i LEFT JOIN orders o ON o.id = i.order_id WHERE o.id IS NULL')
+            + $count('SELECT COUNT(*) FROM payments p LEFT JOIN orders o ON o.id = p.order_id WHERE o.id IS NULL')
+            + $count('SELECT COUNT(*) FROM variants v LEFT JOIN steps s ON s.id = v.step_id WHERE s.id IS NULL')
+            + $count('SELECT COUNT(*) FROM steps s LEFT JOIN flows f ON f.id = s.flow_id WHERE f.id IS NULL')
+            + $count('SELECT COUNT(*) FROM stats_daily d LEFT JOIN variants v ON v.id = d.variant_id WHERE v.id IS NULL')
+            + $count('SELECT COUNT(*) FROM contact_events e LEFT JOIN customers c ON c.id = e.customer_id WHERE c.id IS NULL')
+            + $count('SELECT COUNT(*) FROM affiliate_clicks a LEFT JOIN affiliates f ON f.id = a.affiliate_id WHERE f.id IS NULL');
+        $rowsOf = function (int $sid) use ($count): int {
+            $n = $count('SELECT COUNT(*) FROM stores WHERE id = ?', [$sid]);
+            foreach (Db::all("SELECT table_name t FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'store_id'") as $r) {
+                $n += $count('SELECT COUNT(*) FROM `' . ($r['t'] ?? $r['TABLE_NAME']) . '` WHERE store_id = ?', [$sid]);
+            }
+            return $n;
+        };
+        try {
+            $sid = Demo::build(time() + 3600);
+            $store = Db::one('SELECT * FROM stores WHERE id = ?', [$sid]);
+            $left = Demo::until($store) - time();
+            T::ok('a demo store of its own, for an hour', $left > 3500 && $left <= 3600 && str_starts_with((string) $store['prefix'], 'try-') && Demo::alive($sid));
+            T::same('... with the kit: products, discount codes, four live flows', [$count('SELECT COUNT(*) FROM products WHERE store_id = ?', [$sid]),
+                $count('SELECT COUNT(*) FROM coupons WHERE store_id = ?', [$sid]), $count("SELECT COUNT(*) FROM flows WHERE store_id = ? AND status = 'live'", [$sid]),
+                $count('SELECT COUNT(*) FROM flows WHERE store_id = ?', [$sid])], [5, 2, 4, 4]);
+            $o = Db::one('SELECT COUNT(*) n, MIN(number) lo, MAX(number) hi FROM orders WHERE store_id = ?', [$sid]);
+            T::ok('a month of orders, numbered from 1001 with no gaps, the next one after them', (int) $o['n'] > 50 && (int) $o['lo'] === 1001 && (int) $o['hi'] === 1000 + (int) $o['n']
+                && $count('SELECT next_order FROM stores WHERE id = ?', [$sid]) === (int) $o['hi'] + 1);
+            T::same('... in the order they came in', $count('SELECT COUNT(*) FROM orders a JOIN orders b ON b.store_id = a.store_id AND b.number > a.number AND b.created_at < a.created_at WHERE a.store_id = ?', [$sid]), 0);
+            T::ok('subscriptions in trial, running, behind on payment and ended', count(array_intersect(array_column(Db::all('SELECT DISTINCT status FROM subscriptions WHERE store_id = ?', [$sid]), 'status'),
+                ['trial', 'active', 'past_due', 'cancelled'])) === 4);
+            T::ok('... ad spend matched to its orders, visits, contacts and affiliates', $count('SELECT COUNT(*) FROM ad_spend WHERE store_id = ?', [$sid]) > 0
+                && $count('SELECT COUNT(*) FROM stats_daily d JOIN steps s ON s.id = d.step_id WHERE s.store_id = ?', [$sid]) > 0
+                && $count('SELECT COUNT(*) FROM contact_events e JOIN customers c ON c.id = e.customer_id WHERE c.store_id = ?', [$sid]) > 0 && $count('SELECT COUNT(*) FROM affiliates WHERE store_id = ?', [$sid]) > 0);
+            T::ok('its pictures are copied into its own folder', count(glob(STORAGE . '/media/' . $sid . '/*.webp') ?: []) >= 5 && $count('SELECT COUNT(*) FROM uploads WHERE store_id = ?', [$sid]) >= 5);
+
+            $sales = Db::one("SELECT s.* FROM steps s WHERE s.store_id = ? AND s.slug = 'glow-serum'", [$sid]);
+            $variant = Db::one('SELECT * FROM variants WHERE step_id = ? ORDER BY id LIMIT 1', [$sales['id']]);
+            $page = (string) @file_get_contents(STORAGE . '/cache/pages/' . $sid . '/' . $variant['id'] . '.html');
+            T::ok("its pages are published, with a ribbon saying it's a demo store, and never indexed", str_contains($page, "don't enter real details") && str_contains($page, 'content="noindex, nofollow"'));
+            $st = Publisher::loadStore($sid);
+            $st['settings']['code'] = ['head' => '<script>window.h=1</script>', 'end' => '<script>window.e=1</script>', 'css' => '.x{color:red}'];
+            $doc = ['blocks' => [['t' => 'html', 'id' => 'x1', 'tone' => 'plain', 'd' => ['code' => '<script>window.b=1</script>', 'frame' => 'page']]],
+                'meta' => ['head' => '<script src="https://evil.example/x.js"></script>', 'end' => '<script>window.f=1</script>']];
+            [$html, $csp] = Publisher::html($doc, Publisher::context($sales, $variant, false, null, $st));
+            T::ok("nobody's code runs on a demo page: the code block shows a note instead", str_contains($html, 'public demo shows this note') && !preg_match('/window\.[hebf]=1|evil\.example/', $html . $csp));
+            Demo::$force = false;
+            [$html] = Publisher::html($doc, Publisher::context($sales, $variant, false, null, $st));
+            Demo::$force = true;
+            T::ok('... while on your own copy it does', str_contains($html, 'window.b=1') && str_contains($html, 'window.h=1') && !str_contains($html, "don't enter real details"));
+
+            $u = Demo::user();
+            T::ok('one demo account, with a password nobody knows', $u['email'] === Demo::EMAIL && (int) Demo::user()['id'] === (int) $u['id'] && Demo::isDemoUser($u)
+                && !Demo::isDemoUser(['email' => 'owner@example.com']) && !password_verify('', (string) $u['password']));
+
+            $over = Demo::build(time() - 5);
+            $before = $orphans();
+            T::same('the worker removes only the stores whose time is up', [Demo::sweep(), Demo::alive($sid), $count('SELECT COUNT(*) FROM stores WHERE id = ?', [$over])], [1, true, 0]);
+            T::same('... every row of it, in every table, leaving nothing behind, its pages and pictures too', [$rowsOf($over), $orphans() - $before,
+                is_dir(STORAGE . '/media/' . $over), is_dir(STORAGE . '/cache/pages/' . $over)], [0, 0, false, false]);
+            $real = (int) $W['store']['id'];
+            $had = $rowsOf($real);
+            Demo::purge($real);
+            T::ok('a store that is not a demo store is never removed this way', $had > 10 && $rowsOf($real) === $had);
+            T::same('demo reset removes every demo store', [Demo::reset(), Demo::stores(), $rowsOf($sid)], [1, [], 0]);
+
+            Packages::forget();
+            $lines = Demo::setup();
+            Packages::forget();
+            $on = fn(string $p) => !empty(Packages::get($p)['enabled']);
+            T::ok('setup: test payments, cash on delivery and bank transfer on, other payment methods off', $lines && $on('test-pay') && $on('cod') && $on('bank-transfer') && !$on('stripe') && !$on('chip'));
+            T::ok("... the modules worth trying on; backups, webhooks and the API off", $on('coupons') && $on('affiliates') && $on('adspend') && !$on('backups') && !$on('webhooks') && !$on('api'));
+        } finally {
+            Demo::$force = null;
+            Demo::$media = null;
+            Packages::forget();
+        }
     });
 
     drop_all(Db::pdo());

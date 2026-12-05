@@ -16,6 +16,15 @@ final class Media
     /** Store an uploaded picture ($_FILES entry). Returns the uploads row. Throws with a message for people. */
     public static function image(array $file, int $storeId): array
     {
+        if (Demo::on()) {
+            // The public demo: small pictures, and not too many of them.
+            if ((int) ($file['size'] ?? 0) > 3 * 1024 * 1024) {
+                throw new \RuntimeException('Pictures up to 3 MB in the public demo, please.');
+            }
+            if ((int) Db::value('SELECT COUNT(*) FROM uploads WHERE store_id = ?', [$storeId]) >= 40) {
+                throw new \RuntimeException('That\'s 40 pictures, as many as a demo store takes.');
+            }
+        }
         self::checkUpload($file, 15 * 1024 * 1024);
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) ?: '';
         if (!isset(self::IMAGE_TYPES[$mime])) {
@@ -80,6 +89,9 @@ final class Media
     /** Store a file sold as a digital product. Returns its private path. */
     public static function privateFile(array $file): string
     {
+        if (Demo::on()) {
+            throw new \RuntimeException('Files for download can\'t be uploaded in the public demo. On your own copy, sell any file here.');
+        }
         self::checkUpload($file, 1024 * 1024 * 1024);
         $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
         if (!in_array($ext, self::FILE_TYPES, true)) {

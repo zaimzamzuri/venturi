@@ -5,7 +5,9 @@ use Venturi\Db;
 
 $u = user();
 $store = current_store();
-$stores = Db::all('SELECT id, name, slug, currency FROM stores WHERE deleted_at IS NULL ORDER BY name');
+$demo = Venturi\Demo::on();
+$stores = $demo && $store ? [$store] : Db::all('SELECT id, name, slug, currency FROM stores WHERE deleted_at IS NULL ORDER BY name');
+$demoLeft = $demo && $store && ($until = Venturi\Demo::until($store)) ? max(1, (int) ceil(($until - time()) / 60)) : 0;
 $nav = $nav ?? '';
 $awaiting = $store ? (int) Db::value("SELECT COUNT(*) FROM orders WHERE store_id = ? AND status IN ('awaiting','paid') AND fulfillment = 'unfulfilled'", [$store['id']]) : 0;
 $nonce = csp_nonce();
@@ -67,7 +69,7 @@ $initials = initials((string) ($u['name'] ?? 'V'));
             <button type="submit" class="<?= (int) $s['id'] === (int) $store['id'] ? 'on' : '' ?>"><?= icon((int) $s['id'] === (int) $store['id'] ? 'check' : 'store', 'sm') ?><?= e($s['name']) ?><span class="faint" style="margin-left:auto;font-size:12px"><?= e($s['currency']) ?></span></button>
           </form>
         <?php endforeach; ?>
-        <?php if (Auth::can('owner')): ?>
+        <?php if (Auth::can('owner') && !$demo): ?>
           <div class="sep"></div>
           <a href="<?= e(studio_url('settings#stores')) ?>"><?= icon('plus', 'sm') ?>Add a store</a>
         <?php endif; ?>
@@ -110,6 +112,12 @@ $initials = initials((string) ($u['name'] ?? 'V'));
       <span class="spacer"></span>
       <button type="button" class="btn ghost icon" data-palette aria-label="Search"><?= icon('search') ?></button>
     </header>
+    <?php if ($demo): ?>
+    <div class="demo-bar" role="note"><?= icon('sparkle', 'sm') ?>
+      <span><b>Demo store<?= $demoLeft ? ', yours alone for ' . ($demoLeft === 1 ? '1 more minute' : $demoLeft . ' more minutes') : '' ?>.</b> Change anything: nobody else sees it, and it's removed after. Emails aren't sent, and payments are test payments.</span>
+      <a class="btn sm" href="https://github.com/zaimzamzuri/venturi#install" target="_blank" rel="noopener">Get Venturi free</a>
+    </div>
+    <?php endif; ?>
     <div class="wrap<?= !empty($narrow) ? ' narrow' : '' ?>">
       <?= $content ?>
     </div>

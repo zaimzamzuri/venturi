@@ -42,6 +42,9 @@ final class Router
                 continue;
             }
             $params = array_filter($match, 'is_string', ARRAY_FILTER_USE_KEY);
+            if ($method === 'POST' && str_starts_with($path, '/studio/') && Demo::on()) {
+                Demo::check($path); // the public demo: refuse what it doesn't take
+            }
             foreach ($guards as $g) {
                 self::guard($g, $method);
             }

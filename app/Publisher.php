@@ -76,7 +76,7 @@ final class Publisher
             if (!$dynamic && !is_file(STORAGE . '/cache/pages/' . $file)) {
                 continue;
             }
-            $map['pages'][$key] ??= ['step' => (int) $r['step_id'], 'dynamic' => $dynamic, 'noindex' => $dynamic && $r['kind'] !== 'thankyou' || (bool) (json_col($r['published_doc'])['meta']['noindex'] ?? false), 'variants' => []];
+            $map['pages'][$key] ??= ['step' => (int) $r['step_id'], 'dynamic' => $dynamic, 'noindex' => Demo::on() || $dynamic && $r['kind'] !== 'thankyou' || (bool) (json_col($r['published_doc'])['meta']['noindex'] ?? false), 'variants' => []];
             $map['pages'][$key]['variants'][] = ['id' => (int) $r['variant_id'], 'weight' => max(1, (int) $r['weight']), 'file' => $file,
                 'csp' => (string) @file_get_contents(STORAGE . '/cache/pages/' . $r['store_id'] . '/' . $r['variant_id'] . '.csp') ?: self::cspFor([])];
         }
@@ -163,11 +163,16 @@ final class Publisher
         // The store's own code (Settings > Custom code) and this page's (editor > Page). CSS shows in
         // the preview too; head and body code only run on the live page.
         $code = self::storeCode($store);
+        // The public demo runs nobody's code on a page others open: CSS only, no head or body code, no outside addresses.
+        $demo = Demo::on();
+        if ($demo) {
+            $code = ['head' => '', 'end' => '', 'origins' => [], 'open' => false] + $code;
+        }
         $ownCss = trim($code['css'] . "\n" . (string) ($meta['css'] ?? ''));
-        $ownHead = $ctx['preview'] ? '' : $code['head'] . (string) ($meta['head'] ?? '');
-        $ownEnd = $ctx['preview'] ? '' : (string) ($meta['end'] ?? '') . $code['end'];
+        $ownHead = $ctx['preview'] || $demo ? '' : $code['head'] . (string) ($meta['head'] ?? '');
+        $ownEnd = $ctx['preview'] || $demo ? '' : (string) ($meta['end'] ?? '') . $code['end'];
         $blockCode = '';
-        foreach ((array) ($doc['blocks'] ?? []) as $b) {
+        foreach ($demo ? [] : (array) ($doc['blocks'] ?? []) as $b) {
             if (($b['t'] ?? '') === 'html') {
                 $blockCode .= (string) ($b['d']['code'] ?? '') . "\n";
             }
@@ -182,7 +187,7 @@ final class Publisher
             . '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
             . '<title>' . e($title) . '</title>'
             . ($desc !== '' ? '<meta name="description" content="' . e($desc) . '">' : '')
-            . (!empty($meta['noindex']) ? '<meta name="robots" content="noindex">' : '')
+            . (!empty($meta['noindex']) || $demo ? '<meta name="robots" content="noindex' . ($demo ? ', nofollow' : '') . '">' : '')
             . '<link rel="canonical" href="' . e($canonical) . '">'
             . '<meta property="og:type" content="website"><meta property="og:title" content="' . e($title) . '"><meta property="og:url" content="' . e($canonical) . '">'
             . ($desc !== '' ? '<meta property="og:description" content="' . e($desc) . '">' : '')
@@ -192,7 +197,10 @@ final class Publisher
             . '<meta name="theme-color" content="' . e($theme['accent']) . '">'
             . $font . '<style>:root{' . Theme::vars($theme) . '}' . $css . '</style>'
             . ($ownCss !== '' ? '<style id="own-css">' . str_ireplace('</style', '<\\/style', $ownCss) . '</style>' : '') . $head . $ownHead
-            . '</head><body class="k-' . e($step['kind']) . '"><main>' . $body . '</main>'
+            . '</head><body class="k-' . e($step['kind']) . '">'
+            . ($demo && !$ctx['preview'] ? '<p role="note" style="margin:0;padding:9px 16px;background:#1f1a17;color:#fff;font:600 13.5px/1.4 system-ui,sans-serif;text-align:center">'
+                . 'A demo store made in Venturi\'s public demo. It\'s removed within the hour, so don\'t enter real details.</p>' : '')
+            . '<main>' . $body . '</main>'
             . self::footer($store, $ctx)
             . '<script src="' . e(site_path('assets/page.js') . '?v=' . self::assetVersion('page.js')) . '" defer></script>' . $end . $ownEnd . '</body></html>';
 

@@ -30,6 +30,12 @@ final class Auth
             $u = Db::one('SELECT * FROM users WHERE id = ? AND disabled_at IS NULL', [$id]);
             if ($u && hash_equals(self::stamp($u), (string) ($_SESSION['stamp'] ?? ''))) {
                 self::$user = $u;
+                // The public demo: the demo account is signed in only while the visitor's demo store runs.
+                if (Demo::on() && Demo::isDemoUser($u) && !Demo::alive((int) ($_SESSION['demo_store'] ?? 0))) {
+                    self::$user = null;
+                    unset($_SESSION['uid']);
+                    $_SESSION['demo_over'] = 1;
+                }
             }
         }
         return self::$user;

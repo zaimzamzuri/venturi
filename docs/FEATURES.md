@@ -240,7 +240,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Pick a winner.** End a test with one click: the winning version stays and gets every visitor. <!-- src: app/Controllers/Flows.php:280 -->
 - **Flow numbers.** See visitors, sales, conversion, revenue and revenue per visitor for each flow. <!-- src: views/studio/flows/show.php:53 -->
 - **Pick the period.** View a flow's numbers for 1, 7, 30 or 90 days. <!-- src: app/Controllers/Flows.php:45 -->
-- **Today page.** Start each day with sales, orders, visitors and conversion, compared with the period before. <!-- src: views/studio/today.php:61 -->
+- **Today page.** Start each day with sales, orders, visitors and conversion. Today is compared with this time yesterday, not the whole of yesterday, so a quiet morning doesn't look like a bad day; a week or a month with the one before. <!-- src: views/studio/today.php:61 -->
 - **Sales chart.** See the last 14 days of sales as a chart, with a table for screen readers. <!-- src: views/studio/today.php:70 -->
 - **Your time zone.** Days in every report follow your store's time zone. <!-- src: app/Stats.php:18 -->
 - **Real visitors only.** Unique visitors are counted per day, and bots and link previews are left out. <!-- src: public/index.php:97 -->
@@ -480,17 +480,18 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive. <!-- src: public/index.php:22 -->
 - **Keep your address.** The site address is set at install and can be kept, so signing in from an IP address or another name never changes your links. <!-- src: app/Core.php:58 -->
 - **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database. <!-- src: app/Core.php:70 -->
-- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, or make and restore backups. <!-- src: venturi:173 counted: 11 commands in the help text -->
+- **Command line tools.** Run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, or run the public demo. <!-- src: venturi:173 counted: 12 commands in the help text -->
 - **Clear upload limits.** A file bigger than the server takes is told plainly, with the PHP settings to raise, not shown as an expired page. <!-- src: app/Router.php:107 -->
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:33 -->
 - **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:46 -->
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button. <!-- src: views/studio/settings/system.php:55 -->
+- **Public demo mode.** Run a demo where each visitor gets a store of their own, full of a month of sales, for an hour. It refuses shared settings, runs nobody's code, sends no email, calls no outside service, and removes each store with every row and picture when its time is up. See [docs/DEMO.md](DEMO.md). <!-- src: app/Demo.php:1 -->
 - **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day. <!-- src: app/Core.php:49 -->
 - **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download. <!-- src: tests/run.php:173 -->
 
 ## Quality (tests)
 
-- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 41 T::section() calls -->
+- **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 44 T::section() calls -->
 - **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois and ad platform services. <!-- src: tests/run.php:575 -->
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8. <!-- src: .github/workflows/tests.yml:1 -->
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:436 -->

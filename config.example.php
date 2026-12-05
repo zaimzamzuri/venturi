@@ -14,3 +14,8 @@ define('APP_KEY', '');               // 32 random bytes, base64: php -r "echo ba
 // define('TRUST_PROXY', true);                      // behind Cloudflare or a load balancer
 // define('FORCE_HTTPS', true);                      // always make https:// links
 // define('DEBUG', false);                           // show error details (never on a live shop)
+
+// A public demo of Studio (docs/DEMO.md): each visitor gets a demo store of their own, removed after an hour.
+// define('DEMO_MODE', true);
+// define('DEMO_MINUTES', 60);                       // how long a demo store lives
+// define('DEMO_MAX', 200);                          // how many demo stores may run at once

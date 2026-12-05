@@ -44,6 +44,9 @@ switch ($cmd) {
                 Venturi\Settings::set('worker_seen', (string) time()); // Settings › System: "the worker ran 1 min ago"
             }
             Venturi\Visits::aggregate(24);
+            if (Venturi\Demo::on() && ($gone = Venturi\Demo::sweep())) {
+                $out(gmdate('H:i:s') . " removed $gone demo store" . ($gone === 1 ? '' : 's'));
+            }
             $n = Jobs::work($forever ? 55 : 50);
             if ($n) {
                 $out(gmdate('H:i:s') . " ran $n job" . ($n === 1 ? '' : 's'));
@@ -168,6 +171,42 @@ switch ($cmd) {
         }
         break;
 
+    case 'demo':
+        // The public demo (docs/DEMO.md): DEMO_MODE in config.php, then `php venturi demo setup`.
+        $sub = $args[0] ?? 'status';
+        if (!Venturi\Demo::on()) {
+            fwrite(STDERR, "Demo mode is off. Add define('DEMO_MODE', true); to config.php first (docs/DEMO.md).\n");
+            exit(1);
+        }
+        if ($sub === 'setup') {
+            foreach (Venturi\Demo::setup() as $line) {
+                $out($line);
+            }
+            $out('Ready. Open ' . rtrim((string) Venturi\Settings::get('site_url', ''), '/') . '/studio/login and press "Open my demo store".');
+            $out('Keep the worker running (cron or a service): it removes demo stores when their time is up.');
+        } elseif ($sub === 'sweep') {
+            $out('Removed ' . Venturi\Demo::sweep() . ' demo store(s) whose time was up.');
+        } elseif ($sub === 'reset') {
+            if (!in_array('--yes', $args, true)) {
+                fwrite(STDERR, "This removes every demo store now, visitors' too: php venturi demo reset --yes\n");
+                exit(1);
+            }
+            $out('Removed ' . Venturi\Demo::reset() . ' demo store(s).');
+        } elseif ($sub === 'new') {
+            // A demo store from the command line (to check the kit): it's removed like the others.
+            $t = microtime(true);
+            $id = Venturi\Demo::build(time() + Venturi\Demo::minutes() * 60);
+            $s = Db::one('SELECT prefix FROM stores WHERE id = ?', [$id]);
+            $out(sprintf('Demo store %d at /%s/glow-serum, built in %.1f s.', $id, $s['prefix'], microtime(true) - $t));
+        } else {
+            $stores = Venturi\Demo::stores();
+            $out(count($stores) . ' demo store(s) running, ' . Venturi\Demo::limit() . ' at most, ' . Venturi\Demo::minutes() . ' minutes each.');
+            if ($stores) {
+                $out('The next one is removed in ' . max(0, (int) ceil((min($stores) - time()) / 60)) . ' min.');
+            }
+        }
+        break;
+
     default:
         $out("Venturi " . VENTURI_VERSION . "\n");
         $out('  php venturi worker            run waiting jobs (emails, webhooks, ad events); use from cron each minute');
@@ -181,4 +220,5 @@ switch ($cmd) {
         $out('  php venturi check FILE.zip    check a payment method or module zip before uploading it');
         $out('  php venturi backup [--files]  make a backup now (with the Backups module on)');
         $out('  php venturi restore FILE --yes  put a backup back (a database .sql or a pictures-and-files .zip)');
+        $out('  php venturi demo setup|status|sweep|reset  the public demo (DEMO_MODE in config.php; see docs/DEMO.md)');
 }
