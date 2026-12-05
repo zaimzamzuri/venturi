@@ -189,6 +189,12 @@
     if (!inputs.length) inputs = $$('[name="' + name + '"]', f);
     const on = inputs.some(i => (i.type === 'radio' || i.type === 'checkbox') ? i.checked && (val === undefined || i.value === val) : (val === undefined ? !!i.value : i.value === val));
     el.hidden = !on;
+    // An option offered only for some choices: hidden and not pickable, and a select left on one moves to its first choice.
+    if (el.tagName === 'OPTION') {
+      el.disabled = !on;
+      const sel = el.parentElement;
+      if (!on && sel && sel.value === el.value) { sel.value = [...sel.options].find(o => !o.disabled)?.value ?? ''; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
   });
   document.addEventListener('change', e => { if (e.target.matches('[data-show-when], input[type=radio], select')) syncWhen(); });
   syncWhen();

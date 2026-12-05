@@ -27,8 +27,10 @@ buyer gets it at once, for free.
 ## Set it up
 
 1. Turn on **AI answers** in Studio › Modules.
-2. Pick the **AI service** and paste its **API key** from the service's dashboard. Leave the model
-   empty for the suggested one, or type one the service lists.
+2. Pick the **AI service**, paste its **API key** from the service's dashboard, and save. **Model**
+   then lists the models your key can use, read from the service's own list: keep **Suggested**, or
+   pick one. **Another model** takes a name the list doesn't show, such as a fine-tuned model. Press
+   **Refresh the list of models** when the service adds one.
 3. Add what else the AI may use under **What else the AI may use**: delivery areas and times,
    returns, sizes, care, opening hours. One topic per paragraph, with a blank line between. A short
    first line becomes its title. Keep prices in your products, not in the notes.
@@ -115,6 +117,9 @@ caching) and the OpenAI Chat Completions format, which the other services use. P
 key, a busy or failing service) are listed on the module's page with their reason, never shown to
 buyers, and anything that looks like a key is removed from them.
 
-Venturi's checks run every part of this against a stand-in that answers in each format. If a
-service answers differently, the module's page shows the reason, and an issue on GitHub helps fix
-it.
+Venturi's checks run every part of this against a stand-in that answers in each format. It was
+also tried on the real OpenAI service with gpt-5.4-mini, gpt-5.4-nano and text-embedding-3-small:
+answers from the shop's words in English and Malay, the price filled in, a follow-up question, and
+no answer for a discount push, an "ignore your instructions" message, an off-topic question and a
+health question. The other services haven't been tried for real yet. If one answers differently,
+the module's page shows the reason, and an issue on GitHub helps fix it.

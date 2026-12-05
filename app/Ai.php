@@ -766,6 +766,74 @@ final class Ai
     }
 
     /** What went wrong, from the service's answer. */
+    /**
+     * The models the saved key can use on the chosen service, for Studio's picker, from the service's
+     * own list (GET /models): ['models' => [id => label], 'error' => '', 'at' => time]. Kept a day in
+     * storage/cache, by store, service, address and key (a failed try for 10 minutes, so a wrong
+     * address doesn't slow every visit). $mode: 'cache' only reads what is kept, 'fetch' asks when
+     * that is old, 'fresh' always asks. Models for other jobs (embeddings, speech, pictures,
+     * moderation) are left out, and a dated copy when the same model is listed without the date.
+     */
+    public static function models(array $c, int $storeId, string $mode = 'fetch'): array
+    {
+        $file = STORAGE . '/cache/ai-models-' . $storeId . '.json';
+        $base = rtrim((string) $c['base'], '/');
+        $k = hash('sha256', $c['provider'] . '|' . $base . '|' . $c['key']);
+        $kept = json_decode((string) @file_get_contents($file), true);
+        $ok = is_array($kept) && ($kept['k'] ?? '') === $k;
+        $none = ['models' => [], 'error' => '', 'at' => 0];
+        $fresh = $ok && time() - (int) ($kept['at'] ?? 0) < (($kept['error'] ?? '') === '' ? 86400 : 600);
+        if ($mode === 'cache' || ($mode === 'fetch' && $fresh)) {
+            return $ok ? ['models' => (array) ($kept['models'] ?? []), 'error' => (string) ($kept['error'] ?? ''), 'at' => (int) ($kept['at'] ?? 0)] : $none;
+        }
+        if ($base === '' || (($c['key'] ?? '') === '' && (self::PROVIDERS[$c['provider']]['key'] ?? false))) {
+            return $none;
+        }
+        $models = [];
+        $error = '';
+        try {
+            $r = $c['format'] === 'anthropic'
+                ? Http::request('GET', $base . '/models?limit=1000', ['x-api-key: ' . $c['key'], 'anthropic-version: ' . self::ANTHROPIC_VERSION], null, 8)
+                : Http::request('GET', $base . '/models', $c['key'] !== '' ? ['Authorization: Bearer ' . $c['key']] : [], null, 8);
+            $rows = $r['json']['data'] ?? $r['json']['models'] ?? null;
+            if ($r['status'] !== 200 || !is_array($rows)) {
+                $error = self::clean(self::why($r), $c);
+            } else {
+                foreach ($rows as $m) {
+                    $id = (string) preg_replace('#^models/#', '', (string) (is_array($m) ? ($m['id'] ?? $m['name'] ?? '') : $m));
+                    if ($id === '' || strlen($id) > 120 || preg_match('/[\s<>"]/', $id) || !self::chatModel($c['provider'], $id)) {
+                        continue;
+                    }
+                    $name = is_array($m) ? trim((string) ($m['display_name'] ?? '')) : '';
+                    $models[$id] = $name !== '' && $name !== $id ? mb_substr($name, 0, 60) . ' (' . $id . ')' : $id;
+                }
+                foreach (array_keys($models) as $id) {
+                    if (preg_match('/^(.+)-(?:\d{4}-\d{2}-\d{2}|\d{8})$/', $id, $mm) && isset($models[$mm[1]])) {
+                        unset($models[$id]);
+                    }
+                }
+                uksort($models, 'strnatcasecmp');
+                $models = array_slice($models, 0, 600, true);
+                $error = $models ? '' : 'The service listed no models that answer chats.';
+            }
+        } catch (\Throwable $e) {
+            $error = self::clean($e->getMessage(), $c);
+        }
+        @mkdir(dirname($file), 0775, true);
+        @file_put_contents($file, json_encode(['k' => $k, 'at' => time(), 'models' => $models, 'error' => $error], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+        return ['models' => $models, 'error' => $error, 'at' => time()];
+    }
+
+    /** Whether a listed model answers chats: not one for embeddings, speech, pictures, video, moderation or search. */
+    public static function chatModel(string $provider, string $id): bool
+    {
+        if (preg_match('/embed|tts|whisper|dall-e|image|moderation|audio|realtime|transcri|speech|sora|search|computer-use|davinci|babbage|codex|veo|imagen|aqa|rerank|guard|ocr|healthcare|deep-research|lyria|(?:^|-)live(?:-|$)/i', $id)) {
+            return false;
+        }
+        // OpenAI's -pro models answer only through its Responses API; -instruct ones only through the old completions.
+        return !($provider === 'openai' && preg_match('/(?:^|-)pro(?:-|$)|instruct/', $id));
+    }
+
     private static function why(array $r): string
     {
         $j = $r['json'] ?? [];

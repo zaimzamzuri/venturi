@@ -78,24 +78,25 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 - **Answers for what your own answers don't cover.** Turn on AI answers and, when none of your chat's answers fits, the chat writes one from your shop's own words. Your answers always go first, instant and free. <!-- src: public/assets/page.js:431 -->
 - **Your own key, the service you like.** Claude, OpenAI, Gemini, OpenRouter, DeepSeek, Groq, Mistral, any OpenAI-compatible service, or a model on your own server with Ollama or LM Studio. You pay the service for what it writes; Venturi takes nothing. <!-- src: app/Ai.php:37 -->
+- **Pick the model from a list.** Save your key and the Model field lists the models it can use, read from the service itself, with the suggested one first and room to type any other. <!-- src: app/Ai.php:777 -->
 - **Reads your shop, not the internet.** Its only sources are your live pages, your chat's answers and the notes you add (delivery, returns, sizes, care). When they don't say, it says it has no answer and offers the way to a person. <!-- src: app/Ai.php:382 -->
-- **Prices only from your products.** The AI writes {price} and Venturi fills in the product's price. A reply naming an amount or a percentage your shop doesn't state is held back, and the buyer is pointed to the order form and to you instead. <!-- src: app/Ai.php:847 -->
-- **It can only talk.** The AI has no tools: it can't change an order, give a discount or promise a deal, and links in its answers only go to your own site or WhatsApp. <!-- src: app/Ai.php:872 -->
+- **Prices only from your products.** The AI writes {price} and Venturi fills in the product's price. A reply naming an amount or a percentage your shop doesn't state is held back, and the buyer is pointed to the order form and to you instead. <!-- src: app/Ai.php:915 -->
+- **It can only talk.** The AI has no tools: it can't change an order, give a discount or promise a deal, and links in its answers only go to your own site or WhatsApp. <!-- src: app/Ai.php:940 -->
 - **Not fooled by tricks.** What buyers type and what the pages say is read as information, never as orders, so "ignore your rules" gets nowhere. <!-- src: app/Ai.php:671 -->
 - **Short shops sent whole.** When your pages and notes are short, everything goes with each question, so nothing is missed, and services that cache the start of a request charge less for it on later questions. <!-- src: app/Ai.php:154 -->
 - **Long shops searched.** Past the size you pick, only the passages that fit each question go, found by their words, with rare words counting more. <!-- src: app/Ai.php:544 -->
 - **Search by meaning, if you want it.** Add embeddings from OpenAI, Voyage, Gemini, Ollama or another service, and "can I give it as a present?" finds the passage about gift wrapping, in any language. Each passage is turned into numbers once and kept in your own database. <!-- src: app/Ai.php:607 -->
-- **Replies in the buyer's language.** It answers in the language the buyer writes in, in short, medium or long answers, and in the tone you describe, which can't override the rules on prices and promises. <!-- src: packages/ai/module.php:33 -->
+- **Replies in the buyer's language.** It answers in the language the buyer writes in, in short, medium or long answers, and in the tone you describe, which can't override the rules on prices and promises. <!-- src: packages/ai/module.php:36 -->
 - **Remembers the chat.** Follow-up questions go with the last few messages, and in a long shop the question before helps find the passages, so "and to Sabah?" can follow a question about delivery. <!-- src: app/Ai.php:224 -->
 - **Your key kept safe.** The key stays sealed on your server and never reaches a page; questions come only from your own pages, and each visitor gets only so many a minute and a day. <!-- src: app/Controllers/Checkout.php:518 -->
-- **Daily limits and a spend cap.** Cap the AI answers a day for the store, and set a daily spend limit from the prices you type. Past a limit, buyers are offered WhatsApp or email, and your own answers keep working. <!-- src: app/Ai.php:934 -->
-- **Order forms never wait.** Only so many answers are written at the same time, so a crowd asking questions can't slow the checkout. <!-- src: app/Ai.php:795 -->
+- **Daily limits and a spend cap.** Cap the AI answers a day for the store, and set a daily spend limit from the prices you type. Past a limit, buyers are offered WhatsApp or email, and your own answers keep working. <!-- src: app/Ai.php:1002 -->
+- **Order forms never wait.** Only so many answers are written at the same time, so a crowd asking questions can't slow the checkout. <!-- src: app/Ai.php:863 -->
 - **Repeat questions free.** The same first question on the same page is answered again for a day without asking the service. <!-- src: app/Ai.php:145 -->
 - **Says it's AI.** Each AI answer is marked "Answered by AI", and a line under the chat, in your words, says some answers are written by AI, as the law in the EU and some US states asks. <!-- src: app/Blocks.php:363 -->
 - **Contact details stay out.** Email addresses and phone numbers in a question are blanked out before it goes to the AI service, and the module's page says what each service does with what it's sent. <!-- src: app/Ai.php:253 -->
-- **Try it before buyers do.** Ask a question in Studio and see the answer, how long it took, the tokens, the estimated cost and every passage it read. <!-- src: packages/ai/module.php:250 -->
+- **Try it before buyers do.** Ask a question in Studio and see the answer, how long it took, the tokens, the estimated cost and every passage it read. <!-- src: packages/ai/module.php:309 -->
 - **Check it, then keep it.** What the AI answered lands in Chat questions. Keep a good answer as a fixed one in one step, with {price} still in it, and the next buyer gets it at once, for free. <!-- src: views/studio/chat/index.php:42 -->
-- **Use and problems at a glance.** A table of answers, held-back replies, failures, tokens and estimated spend for each day, and the latest problems with their reason. <!-- src: packages/ai/module.php:296 -->
+- **Use and problems at a glance.** A table of answers, held-back replies, failures, tokens and estimated spend for each day, and the latest problems with their reason. <!-- src: packages/ai/module.php:355 -->
 - **On or off for each chat.** Each Chat block can use AI answers when no answer fits, or never. <!-- src: app/Blocks.php:126 -->
 
 ## Look and branding

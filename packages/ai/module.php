@@ -10,6 +10,7 @@ namespace Pkg\Ai;
 
 use Venturi\Ai;
 use Venturi\Db;
+use Venturi\Packages;
 use Venturi\Publisher;
 
 final class Module extends \Venturi\Module
@@ -23,8 +24,10 @@ final class Module extends \Venturi\Module
                 'help' => 'Where answers are written, on your own account: you pay the service for what it writes, Venturi takes nothing. A model on your server (Ollama, LM Studio) keeps every question on it.'],
             ['key' => 'api_key', 'label' => 'API key', 'type' => 'secret',
                 'help' => 'From your AI service\'s dashboard (API keys). It stays on this server, sealed, and never reaches a page. Not needed for Ollama or LM Studio.'],
-            ['key' => 'model', 'label' => 'Model', 'type' => 'text', 'placeholder' => 'Leave empty for the suggested one',
-                'help' => 'Suggested (each service\'s small, low-cost model, December 2026): Claude claude-haiku-5-5, OpenAI gpt-6-luna, Gemini gemini-3.1-flash-lite, DeepSeek deepseek-flash. For OpenRouter, Groq, Mistral, Ollama, LM Studio and others, type the model\'s name as the service lists it.'],
+            ['key' => 'model', 'label' => 'Model', 'type' => 'select', 'options' => self::modelOptions($this->picker()), 'default' => '',
+                'help' => 'The models your key can use, from the service\'s own list. Changed the service or the key? Save, and the list follows. Suggested (each service\'s small, low-cost model, December 2026): Claude claude-haiku-5-5, OpenAI gpt-6-luna, Gemini gemini-3.1-flash-lite, DeepSeek deepseek-flash; OpenRouter, Groq, Mistral, Ollama and LM Studio have none, so pick one.'],
+            ['key' => 'model_custom', 'label' => 'Model name', 'type' => 'text', 'when' => 'model=_other', 'placeholder' => 'As the service names it, like gpt-5.4-mini',
+                'help' => 'For a model the list doesn\'t show, such as a fine-tuned one.'],
             ['key' => 'base_url', 'label' => 'Address (only to change it)', 'type' => 'text', 'placeholder' => 'Leave empty for the service\'s own',
                 'help' => 'For another OpenAI-compatible service (its address usually ends in /v1), or Ollama or LM Studio on another port. https://, or http:// on this server (localhost).'],
             ['key' => 'effort', 'label' => 'Thinking before answering', 'type' => 'select', 'default' => 'auto',
@@ -71,7 +74,7 @@ final class Module extends \Venturi\Module
         $prov = isset(Ai::PROVIDERS[$g('provider')]) ? $g('provider') : 'anthropic';
         $pre = Ai::PROVIDERS[$prov];
         $base = $g('base_url') ?: $pre['base'];
-        $model = $g('model') ?: $pre['model'];
+        $model = $g('model') === '_other' ? $g('model_custom') : ($g('model') ?: $pre['model']);
         $key = $g('api_key');
         $int = fn(string $k, int $min, int $max) => max($min, min($max, (int) preg_replace('/\D/', '', $g($k))));
         $price = function (string $k) use ($g): ?float {
@@ -119,6 +122,36 @@ final class Module extends \Venturi\Module
         ];
     }
 
+    /** What the model picker needs, read straight from the saved settings (fields() can't use setting(): it reads fields() for defaults). */
+    private function picker(): array
+    {
+        $sid = PHP_SAPI === 'cli' ? 0 : (int) (current_store()['id'] ?? 0);
+        $s = (array) (Packages::settings('ai')['_stores'][$sid] ?? []);
+        $prov = isset(Ai::PROVIDERS[$s['provider'] ?? '']) ? (string) $s['provider'] : 'anthropic';
+        $pre = Ai::PROVIDERS[$prov];
+        $c = ['provider' => $prov, 'format' => $pre['format'], 'base' => trim((string) ($s['base_url'] ?? '')) ?: $pre['base'], 'key' => trim((string) ($s['api_key'] ?? ''))];
+        return ['provider' => $prov, 'current' => trim((string) ($s['model'] ?? '')), 'models' => $sid ? Ai::models($c, $sid, 'cache')['models'] : []];
+    }
+
+    /**
+     * The model picker's choices: the suggested one, the models the key can use (shown only while
+     * that service is picked), the saved one when the list lacks it, and "another" to type a name.
+     */
+    public static function modelOptions(array $p): array
+    {
+        $when = 'provider=' . $p['provider'];
+        $opts = ['' => 'Suggested (listed below)'];
+        foreach ((array) ($p['models'] ?? []) as $id => $label) {
+            $opts[(string) $id] = ['label' => (string) $label, 'when' => $when];
+        }
+        $cur = (string) ($p['current'] ?? '');
+        if ($cur !== '' && $cur !== '_other' && !isset($opts[$cur])) {
+            $opts[$cur] = ['label' => $cur, 'when' => $when];
+        }
+        $opts['_other'] = 'Another model: type its name';
+        return $opts;
+    }
+
     private static function addressOk(string $url): bool
     {
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
@@ -134,6 +167,7 @@ final class Module extends \Venturi\Module
     {
         $this->post('/studio/modules/ai/test', fn() => $this->test(), ['auth', 'role:admin']);
         $this->post('/studio/modules/ai/prepare', fn() => $this->prepare(), ['auth', 'role:admin']);
+        $this->post('/studio/modules/ai/models', fn() => $this->refreshModels(), ['auth', 'role:admin']);
         // Answers kept a day, number lists unused for 60 days, a year of daily counts.
         $this->on('daily', function () {
             Db::run('DELETE FROM ai_cache WHERE created_at < ?', [gmdate('Y-m-d H:i:s', time() - 2 * 86400)]);
@@ -181,6 +215,20 @@ final class Module extends \Venturi\Module
         redirect($back . '#try');
     }
 
+    /** Ask the service for its list of models again (a new model came out, or the account changed). */
+    private function refreshModels(): void
+    {
+        $store = current_store();
+        $c = $this->conf($store);
+        $r = Ai::models($c, (int) $store['id'], 'fresh');
+        if ($r['at'] === 0) {
+            flash('error', 'Add your API key and save first.');
+        } else {
+            flash($r['error'] === '' ? 'ok' : 'error', $r['error'] === '' ? count($r['models']) . ' models your key can use: pick one under Model.' : 'The list could not be read: ' . $r['error']);
+        }
+        redirect(studio_url('modules/ai'));
+    }
+
     /** Make the number lists for every passage of every chat page now, so the first buyers don't wait for them. */
     private function prepare(): void
     {
@@ -221,6 +269,13 @@ final class Module extends \Venturi\Module
         $h = '<section class="card"><div class="card-head"><div><h2 class="h3">How it\'s set up</h2><div class="sub">For ' . e($store['name']) . '</div></div></div><div class="card-body"><ul class="ticks syschecks">';
         $tick = fn(bool $ok, string $title, string $text) => '<li class="' . ($ok ? '' : 'opt') . '">' . icon($ok ? 'check' : 'info', 'sm') . '<span><b>' . e($title) . '</b> <span class="muted">' . $text . '</span></span></li>';
         $h .= $tick($c['ready'] === null, $pre['name'], $c['ready'] === null ? e($c['model']) . ' at ' . e((string) parse_url($c['base'], PHP_URL_HOST)) : e($c['ready']));
+        // The model picker's list: asked of the service here (kept a day), so the form below shows it.
+        $list = Ai::models($c, $sid);
+        if ($list['at'] > 0) {
+            $h .= $tick($list['error'] === '', 'Models', $list['error'] === '' ? count($list['models']) . ' your key can use, listed ' . e(ago(gmdate('Y-m-d H:i:s', $list['at'])))
+                . (isset($list['models'][$c['model']]) || $c['ready'] !== null ? '' : '. ' . e($c['model']) . ' isn\'t among them: check its name')
+                : 'the list could not be read (' . e($list['error']) . '). Type the model\'s name under Model › Another model.');
+        }
         $h .= $tick((bool) $on, 'Chat pages', $on ? e(implode(', ', array_map(fn($p) => $p['name'] . ' (' . $p['flow_name'] . ')', $on))) . ' ask the AI when no answer of theirs fits'
             : ($pages ? 'every Chat block has AI answers off (the block\'s settings › AI answers)' : 'add a Chat block to a page and publish it'));
         $h .= $tick(true, 'Prices', 'only ever from your products: a reply that names an amount your pages and products don\'t is never shown');
@@ -241,6 +296,10 @@ final class Module extends \Venturi\Module
         if ($c['embed'] !== null && $c['ready'] === null) {
             $h .= '<form method="post" action="' . e(studio_url('modules/ai/prepare')) . '" class="row" style="margin-top:14px">' . csrf_field()
                 . '<button class="btn sm" type="submit">' . icon('refresh', 'sm') . 'Prepare search by meaning now</button><span class="small muted">Otherwise it happens a little at a time as buyers ask.</span></form>';
+        }
+        if ($list['at'] > 0) {
+            $h .= '<form method="post" action="' . e(studio_url('modules/ai/models')) . '" class="row" style="margin-top:14px">' . csrf_field()
+                . '<button class="btn sm" type="submit">' . icon('refresh', 'sm') . 'Refresh the list of models</button><span class="small muted">When the service adds a model, or after changing your plan with it.</span></form>';
         }
         $h .= '</div></section>';
 

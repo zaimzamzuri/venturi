@@ -95,7 +95,7 @@ register things there; don't query or call anything slow.
 | --- | --- |
 | `key` | Lowercase letters, digits and `_`. Read the value with `$this->setting('key')`. |
 | `label` | The field's name. |
-| `type` | `text`, `secret` (hidden while typed, never shown again), `textarea`, `toggle` (`'1'` or `'0'`) or `select` (add `'options' => ['value' => 'Label']`). |
+| `type` | `text`, `secret` (hidden while typed, never shown again), `textarea`, `toggle` (`'1'` or `'0'`) or `select` (add `'options' => ['value' => 'Label']`). A select's option can be `['label' => 'Label', 'when' => 'provider=openai']`, offered only while that choice is picked. |
 | `multiline` | With `secret`: a box for a value of several lines, such as a private key. It stays empty and says a value is saved; pasting replaces it. |
 | `when` | Show the field only while another field has a value: `'when' => 'offsite=s3'` while the `offsite` select is on `s3`, or `'when' => 'offsite'` for any value but empty. |
 | `help` | Where to find the value: "Your chat app › Channel › Integrations › Incoming webhook". |

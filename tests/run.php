@@ -2940,6 +2940,29 @@ PHP);
             T::same('... and not made again for the next question', (int) Db::value('SELECT COUNT(*) FROM ai_vectors WHERE store_id = ?', [$sid]), $vectors);
             $c = $use(['provider' => 'anthropic', 'api_key' => 'test-key', 'embed' => 'openai']);
             T::same('search by meaning with Claude needs a key for the embeddings service (Claude has none)', [$c['embed'], $c['embed_problem']], [null, 'Search by meaning needs a key for OpenAI.']);
+
+            // The model picker: the models the key can use, from the service's own list.
+            @unlink(STORAGE . '/cache/ai-models-' . $sid . '.json');
+            $c = $use(['provider' => 'openai', 'api_key' => 'test-key', 'base_url' => $f . '/openai/v1']);
+            $m = Ai::models($c, $sid);
+            $req = $last();
+            T::same('the model picker lists what the key can use for chats: no embeddings, speech, pictures, dated copies or Responses-only models',
+                [array_keys($m['models']), $m['error'], $req['path'] ?? '', $req['headers']['authorization'] ?? ''], [['gemini-3.1-flash-lite', 'gpt-5.4-mini', 'gpt-6-luna'], '', '/openai/v1/models', 'Bearer test-key']);
+            \Venturi\Http::request('POST', $f . '/_control');
+            T::ok('... kept for a day, so Studio doesn\'t ask again', Ai::models($c, $sid)['models'] === $m['models'] && $last() === []);
+            $bad = Ai::models($use(['provider' => 'openai', 'api_key' => 'wrong-key', 'base_url' => $f . '/openai/v1']), $sid);
+            T::ok('... a refused key: the reason, without anything like a key, and nothing listed', $bad['models'] === [] && str_starts_with($bad['error'], 'The key was refused') && !str_contains($bad['error'], 'abc12'));
+            $a = Ai::models($use(['provider' => 'anthropic', 'api_key' => 'test-key', 'base_url' => $f . '/anthropic/v1']), $sid);
+            T::same('... Claude\'s list too, with its names', $a['models'], ['claude-3-5-haiku-20241022' => 'Claude Haiku 3.5 (claude-3-5-haiku-20241022)',
+                'claude-haiku-5-5' => 'Claude Haiku 5.5 (claude-haiku-5-5)', 'claude-sonnet-5-5' => 'Claude Sonnet 5.5 (claude-sonnet-5-5)']);
+            $o = Packages::module('ai')::modelOptions(['provider' => 'openai', 'current' => 'ft:gpt-5.4-mini:shop', 'models' => $m['models']]);
+            T::ok('the picker: suggested first, the listed models only while that service is picked, the saved one kept, then another to type',
+                array_key_first($o) === '' && ($o['gpt-6-luna']['when'] ?? '') === 'provider=openai' && isset($o['ft:gpt-5.4-mini:shop']) && array_key_last($o) === '_other');
+            $html = render('partials/pkg-fields', ['fields' => [['key' => 'model', 'type' => 'select', 'label' => 'Model', 'options' => $o]], 'saved' => ['model' => 'gpt-6-luna']]);
+            T::ok('... drawn as options shown only for that service', str_contains($html, '<option value="gpt-6-luna" data-when="provider=openai" selected>') && str_contains($html, '<option value="_other">'));
+            $c = $use(['provider' => 'openai', 'api_key' => 'test-key', 'base_url' => $f . '/openai/v1', 'model' => '_other', 'model_custom' => 'ft:gpt-5.4-mini:shop']);
+            T::same('"another model" uses the name typed', $c['model'], 'ft:gpt-5.4-mini:shop');
+            @unlink(STORAGE . '/cache/ai-models-' . $sid . '.json');
         } finally {
             proc_terminate($proc);
             proc_close($proc);

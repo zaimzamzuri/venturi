@@ -54,6 +54,22 @@ file_put_contents($last, json_encode(['path' => $path, 'headers' => $headers, 'b
 
 $words = fn(string $s) => array_values(array_filter(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($s)), fn($w) => mb_strlen($w) > 2));
 
+// The list of models (GET .../v1/models), with some that don't answer chats, a dated copy and a -pro one.
+if (str_ends_with($path, '/v1/models')) {
+    if (str_starts_with($path, '/anthropic/')) {
+        if (($headers['x-api-key'] ?? '') !== 'test-key' || ($headers['anthropic-version'] ?? '') !== '2026-10-21') {
+            $out(401, ['type' => 'error', 'error' => ['type' => 'authentication_error', 'message' => 'invalid x-api-key']]);
+        }
+        $out(200, ['data' => [['type' => 'model', 'id' => 'claude-sonnet-5-5', 'display_name' => 'Claude Sonnet 5.5'], ['type' => 'model', 'id' => 'claude-haiku-5-5', 'display_name' => 'Claude Haiku 5.5'],
+            ['type' => 'model', 'id' => 'claude-3-5-haiku-20241022', 'display_name' => 'Claude Haiku 3.5']], 'has_more' => false]);
+    }
+    if (!str_starts_with($path, '/local/') && ($headers['authorization'] ?? '') !== 'Bearer test-key') {
+        $out(401, ['error' => ['message' => 'Incorrect API key provided: sk-abc12***wxyz']]);
+    }
+    $ids = ['gpt-5.4-mini', 'gpt-5.4-mini-2026-03-17', 'gpt-5.4-pro', 'gpt-6-luna', 'text-embedding-3-small', 'gpt-4o-mini-tts', 'whisper-1', 'gpt-image-1', 'omni-moderation-latest', 'gpt-live-1', 'models/gemini-3.1-flash-lite'];
+    $out(200, ['object' => 'list', 'data' => array_map(fn($id) => ['id' => $id, 'object' => 'model', 'owned_by' => 'test'], $ids)]);
+}
+
 if (str_ends_with($path, '/embeddings')) {
     if (($headers['authorization'] ?? '') !== 'Bearer test-key') {
         $out(401, ['error' => ['message' => 'Invalid key']]);

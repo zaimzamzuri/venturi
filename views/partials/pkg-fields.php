@@ -46,7 +46,10 @@ foreach ($fields as $f):
         <textarea class="textarea" id="<?= e($id) ?>" name="<?= e($k) ?>" rows="<?= max(4, min(14, substr_count($val, "\n") + 2)) ?>"<?= isset($f['placeholder']) ? ' placeholder="' . e($f['placeholder']) . '"' : '' ?>><?= e($val) ?></textarea>
       <?php elseif ($f['type'] === 'select'): ?>
         <select class="select" id="<?= e($id) ?>" name="<?= e($k) ?>">
-          <?php foreach ((array) ($f['options'] ?? []) as $ov => $ol): ?><option value="<?= e((string) $ov) ?>"<?= (string) $ov === $val ? ' selected' : '' ?>><?= e((string) $ol) ?></option><?php endforeach; ?>
+          <?php foreach ((array) ($f['options'] ?? []) as $ov => $ol):
+              // An option can be ['label' => ..., 'when' => 'provider=openai']: offered only while that choice is picked.
+              $ow = is_array($ol) && preg_match('/^[a-z][a-z0-9_]{0,39}(=[\w.-]*)?$/', (string) ($ol['when'] ?? '')) ? ' data-when="' . e((string) $ol['when']) . '"' : ''; ?>
+            <option value="<?= e((string) $ov) ?>"<?= $ow ?><?= (string) $ov === $val ? ' selected' : '' ?>><?= e(is_array($ol) ? (string) ($ol['label'] ?? $ov) : (string) $ol) ?></option><?php endforeach; ?>
         </select>
       <?php elseif ($f['type'] === 'secret' && !empty($f['multiline'])): $has = trim((string) ($saved[$k] ?? '')) !== ''; ?>
         <textarea class="textarea mono" id="<?= e($id) ?>" name="<?= e($k) ?>" rows="4" autocomplete="off" spellcheck="false"
