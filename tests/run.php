@@ -26,6 +26,7 @@ use Venturi\Markdown;
 use Venturi\Migrator;
 use Venturi\Money;
 use Venturi\Orders;
+use Venturi\PackageForm;
 use Venturi\Packages;
 use Venturi\PaymentGateway;
 use Venturi\Publisher;
@@ -921,6 +922,18 @@ if ($testDb === '') {
         Jobs::work(10);
         T::ok('jobs know they run in the background (their links use the address Studio remembered, not the host name of the request they run after)',
             $seen === true && !Jobs::inBackground());
+        $line = Jobs::cronLine();
+        T::ok('the cron line Studio shows runs the worker every minute with this very PHP (a plain `php` in cron can be another version)',
+            str_starts_with($line, '* * * * * ' . PHP_BINARY . ' ') && str_contains($line, 'venturi worker >/dev/null 2>&1'));
+        // cPanel's cron often runs `php` as PHP's web build (php-cgi). Where one is installed, try it.
+        $cgi = array_values(array_filter([dirname(PHP_BINARY) . '/php-cgi' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, dirname(PHP_BINARY) . '/php-cgi'],
+            fn($f) => PHP_OS_FAMILY !== 'Windows' && is_executable($f)))[0] ?? null;
+        if ($cgi !== null && is_executable(dirname($cgi) . '/php')) {
+            $out = (string) shell_exec('cd /tmp && ' . escapeshellarg($cgi) . ' ' . escapeshellarg(ROOT . '/venturi') . ' help 2>&1');
+            T::ok('run by php-cgi, the venturi command hands over to the command-line PHP beside it', str_contains($out, 'php venturi worker'));
+            $web = (string) shell_exec('cd /tmp && REQUEST_METHOD=GET REDIRECT_STATUS=200 SCRIPT_FILENAME=' . escapeshellarg(ROOT . '/venturi') . ' ' . escapeshellarg($cgi) . ' 2>&1');
+            T::ok('... but never for a web request', !str_contains($web, 'php venturi worker'));
+        }
     });
 
     T::section('Emails that do not go out are shown', function () {
@@ -1048,6 +1061,34 @@ PHP);
             && !str_contains($ff->invoke(null, 'normal'), 'font-stretch'));
         Db::update('flows', ['status' => 'draft'], 'id = ?', [$W['flow']]);
         T::same('a flow taken offline leaves', [Publisher::store($sid), count(glob(STORAGE . "/cache/pages/$sid/*.html") ?: [])], [0, 0]);
+    });
+
+    T::section('Ways to pay: turned on and off in Studio', function () use (&$W) {
+        $p = Packages::get('stripe');
+        $before = Packages::settings('stripe');
+        $save = function (array $in) use ($p) {
+            Packages::forget();
+            PackageForm::save($p, Packages::gateway('stripe'), $in + ['test_mode' => '1']);
+            Packages::forget();
+            return Packages::gateway('stripe');
+        };
+        $g = $save(['ways' => ['', 'card', 'fpx'], 'secret_key' => 'sk_test_probe']);
+        $off = explode(',', (string) Packages::settings('stripe')['ways']);
+        T::ok('what is saved is the ways turned off, so a way added later starts on', in_array('google_pay', $off, true) && !in_array('card', $off, true) && !in_array('fpx', $off, true));
+        T::same('the gateway reads which are on', (fn() => $this->switchedOn('ways'))->call($g), ['card', 'fpx']);
+        T::same('... and the names buyers know them by', $g->ways(), ['Card', 'FPX']);
+        T::same("the order form's name follows, in the store's language", PackageForm::defaults($p, $W['store'])[0], 'Kad atau FPX');
+        T::same('... and in English', PackageForm::defaults($p, ['locale' => 'en'] + $W['store'])[0], 'Card or FPX');
+        $g = $save(['secret_key' => '']);
+        T::same('a form without the switches keeps them as they were', (fn() => $this->switchedOn('ways'))->call($g), ['card', 'fpx']);
+        $g = $save(['ways' => ['', 'card', 'fpx', 'grabpay', 'alipay', 'wechat_pay']]);
+        T::same('past four ways, the name stays the package\'s own (a long list helps no buyer)', [$g->ways(), PackageForm::defaults($p, ['locale' => 'en'] + $W['store'])[0]], [[], 'Card']);
+        $g = $save(['ways' => ['', 'apple_pay', 'google_pay', 'link']]);
+        T::ok('Apple Pay, Google Pay and Link alone are refused: they work through Card', str_contains((string) $g->ready(), 'Turn on Card'));
+        $g = $save(['ways' => ['']]);
+        T::ok('none at all is refused', $g->ready() !== null);
+        Packages::saveSettings('stripe', $before);
+        Packages::forget();
     });
 
     T::section('The address Studio remembers', function () use (&$W) {

@@ -49,9 +49,25 @@ final class Payments
         Packages::forget();
         $g = Packages::gateway($p['id']);
         $ready = $g ? $g->ready() : null;
+        // Choices that live on the service's side go there now (Stripe: Apple Pay and Google Pay).
+        $note = null;
+        if ($g && $ready === null) {
+            try {
+                $note = $g->afterSave();
+            } catch (\Throwable $e) {
+                \Venturi\Log::error($e);
+                $note = 'Venturi couldn\'t reach ' . $p['name'] . ' to finish: ' . mb_substr($e->getMessage(), 0, 200);
+            }
+        }
         PackageForm::republish();
         Core::activity('payment.settings', 'package:' . $p['id']);
-        flash($ready === null ? 'ok' : 'error', $ready === null ? 'Saved.' . (Packages::get($p['id'])['enabled'] ? '' : ' Turn it on to offer it at checkout.') : 'Saved, but it isn\'t ready: ' . $ready);
+        if ($ready !== null) {
+            flash('error', 'Saved, but it isn\'t ready: ' . $ready);
+        } elseif ($note !== null) {
+            flash('error', 'Saved, but: ' . $note);
+        } else {
+            flash('ok', 'Saved.' . (Packages::get($p['id'])['enabled'] ? '' : ' Turn it on to offer it at checkout.'));
+        }
         redirect(studio_url('payments/' . $p['id']));
     }
 

@@ -5,6 +5,21 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {
+    // On cPanel hosting, `php` in a cron job is often PHP's web build (php-cgi), which would read this file
+    // as a web page and stop here, so the worker never ran. When it isn't a web request and the command-line
+    // PHP of the same version sits beside it, hand over to that. From the web, nothing happens.
+    $cli = PHP_BINARY !== '' ? dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'php.exe' : 'php') : '';
+    if (str_starts_with(PHP_SAPI, 'cgi') && !isset($_SERVER['REQUEST_METHOD']) && $cli !== '' && @is_file($cli)
+            && @is_executable($cli) && function_exists('passthru')) {
+        // php-cgi passes the words after the file name as a query string: "venturi worker --forever".
+        $words = [];
+        foreach ($_SERVER['argv'] ?? $_GET as $k => $v) {
+            $words[] = isset($_SERVER['argv']) ? (string) $v : ($v === '' ? (string) $k : $k . '=' . (is_string($v) ? $v : ''));
+        }
+        array_shift($words); // this file's own name
+        passthru(escapeshellarg($cli) . ' ' . escapeshellarg(__FILE__) . ($words ? ' ' . implode(' ', array_map('escapeshellarg', $words)) : ''), $code);
+        exit((int) $code);
+    }
     exit;
 }
 require __DIR__ . '/app/boot.php';

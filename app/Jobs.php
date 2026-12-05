@@ -145,6 +145,39 @@ final class Jobs
         Db::run('DELETE FROM jobs WHERE done_at < ?', [gmdate('Y-m-d H:i:s', time() - 14 * 86400)]);
     }
 
+    /** The cron line Settings › System shows: every minute, with a PHP that runs on the command line. */
+    public static function cronLine(): string
+    {
+        // Quoted only when the path needs it, so the usual line stays easy to read.
+        $q = fn(string $s) => preg_match('#^[\w./:-]+$#', $s) ? $s : escapeshellarg($s);
+        return '* * * * * ' . $q(self::cliPhp()) . ' ' . $q(ROOT . '/venturi') . ' worker >/dev/null 2>&1';
+    }
+
+    /**
+     * The command-line PHP of the version serving the site. A plain `php` in cron can be another version,
+     * or (on cPanel hosting) PHP's web build, so name the one that matches when it can be found.
+     */
+    public static function cliPhp(): string
+    {
+        if (PHP_SAPI === 'cli') {
+            return PHP_BINARY ?: 'php';
+        }
+        $v = PHP_MAJOR_VERSION . PHP_MINOR_VERSION;
+        $try = [];
+        if (PHP_BINARY !== '') {
+            // lsphp, php-cgi and php side by side: CloudLinux PHP Selector, cPanel's own builds, LiteSpeed's.
+            $try[] = dirname(PHP_BINARY) . (PHP_OS_FAMILY === 'Windows' ? '\\php.exe' : '/php');
+        }
+        array_push($try, "/opt/alt/php$v/usr/bin/php", "/opt/cpanel/ea-php$v/root/usr/bin/php",
+            '/usr/bin/php' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION);
+        foreach ($try as $p) {
+            if (@is_file($p) && @is_executable($p)) {
+                return $p;
+            }
+        }
+        return 'php';
+    }
+
     public static function stats(): array
     {
         return Db::one('SELECT SUM(done_at IS NULL AND failed_at IS NULL) AS waiting, SUM(failed_at IS NOT NULL) AS failed,

@@ -18,6 +18,27 @@ foreach ($fields as $f):
       <label class="row between toggle-row" for="<?= e($id) ?>"><span><b><?= e($f['label'] ?? $k) ?></b><?php if ($help !== ''): ?><span class="help"><?= e($help) ?></span><?php endif; ?></span>
         <span class="switch"><input type="hidden" name="<?= e($k) ?>" value="0"><input type="checkbox" id="<?= e($id) ?>" name="<?= e($k) ?>" value="1"<?= $val === '1' ? ' checked' : '' ?>><span class="track"></span></span></label>
     </div>
+  <?php elseif ($f['type'] === 'switches'): $off = array_filter(array_map('trim', explode(',', $val)), 'strlen'); ?>
+    <fieldset class="field"<?= $when ?>>
+      <legend class="flabel"><?= e($f['label'] ?? $k) ?></legend>
+      <input type="hidden" name="<?= e($k) ?>[]" value="">
+      <?php
+        // Options marked 'more' (the less common ones) fold away under "More ways", so the usual few stay in view.
+        $opts = (array) ($f['options'] ?? []);
+        $more = array_filter($opts, fn($o) => is_array($o) && !empty($o['more']));
+        $groups = [array_diff_key($opts, $more), $more];
+      ?>
+      <?php foreach ($groups as $gi => $list): if (!$list) continue; $nOff = count(array_intersect(array_map('strval', array_keys($list)), $off)); ?>
+        <?php if ($gi === 1): ?><details class="more-ways"<?= $nOff ? ' open' : '' ?>><summary><?= e((string) ($f['more_label'] ?? 'More ways')) ?> <span class="muted">(<?= count($list) ?>, <?= $nOff ? $nOff . ' off' : 'all on' ?>)</span></summary><?php endif; ?>
+        <div class="checks ways">
+          <?php foreach ($list as $ov => $o): $ol = is_array($o) ? (string) ($o['label'] ?? $ov) : (string) $o; $oh = is_array($o) ? trim((string) ($o['help'] ?? '')) : ''; ?>
+          <label class="check"><input type="checkbox" name="<?= e($k) ?>[]" value="<?= e((string) $ov) ?>"<?= in_array((string) $ov, $off, true) ? '' : ' checked' ?>><span><?= e($ol) ?><?php if ($oh !== ''): ?><small><?= e($oh) ?></small><?php endif; ?></span></label>
+          <?php endforeach; ?>
+        </div>
+        <?php if ($gi === 1): ?></details><?php endif; ?>
+      <?php endforeach; ?>
+      <?php if ($help !== ''): ?><span class="help"><?= e($help) ?></span><?php endif; ?>
+    </fieldset>
   <?php else: ?>
     <div class="field"<?= $when ?>>
       <label for="<?= e($id) ?>"><?= e(trim((string) preg_replace('/\s*\(optional\)\s*$/i', '', (string) ($f['label'] ?? $k)))) ?><?= $req ? '' : ' <span class="muted">(optional)</span>' ?></label>

@@ -3,6 +3,7 @@
  * @var array $store @var string $tab @var string $version @var string $php @var string $db @var array $checks @var array $writable
  * @var array $jobs @var array $failed @var string $lastRun @var array $problems @var string $mailer @var string $cron @var string $siteUrl
  * @var bool $pinned @var bool $redirect @var string $here @var int $workerSeen @var bool $recovery @var bool $litespeed @var bool $forced @var string $appUrl
+ * @var bool $cloudflare
  */
 $plain = $siteUrl !== '' && str_starts_with($siteUrl, 'http://') && !$forced;
 $cronOk = $workerSeen > time() - 900;
@@ -20,6 +21,7 @@ $issues = array_values(array_filter([
     $mailer === 'log' ? 'Emails are written to the log, not sent. Change it in Email.' : '',
     $plain ? 'Your site\'s address starts with http://, so pages and links aren\'t secure. Add a certificate (most hosts give one free), open Studio at https://, then set the address below.' : '',
     !$plain && $siteUrl !== '' && !$redirect && !$forced && $appUrl === '' && str_starts_with($siteUrl, 'https://') ? 'Visitors who type http:// stay on it: turn on "Send http:// visitors to https://" below.' : '',
+    $cloudflare ? 'Visitors reach this site through Cloudflare, so Venturi sees Cloudflare\'s address instead of each buyer\'s: ad matching and the limits against abuse work less well. If every visitor comes through Cloudflare, add define(\'TRUST_PROXY\', true); to config.php.' : '',
     $recovery && !$cronOk ? 'Unfinished order reminders are on, but no cron line runs the worker: reminders go out late, only when someone opens Studio or places an order.' : '',
 ]));
 $allGood = !$issues;

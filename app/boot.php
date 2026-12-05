@@ -5,15 +5,29 @@
 
 declare(strict_types=1);
 
-const VENTURI_VERSION = '0.8.2';
+const VENTURI_VERSION = '0.9.0';
 define('ROOT', dirname(__DIR__));
 // tests/run.php points this at a temporary folder, so a test run never touches the shop's files.
 defined('STORAGE') || define('STORAGE', ROOT . '/storage');
 
-if (PHP_VERSION_ID < 80300) {
+// Before anything else runs, say in plain words what the server is missing: a blank error page
+// helps nobody. (On cPanel, a PHP version picked for one folder can come without these turned on.)
+$missing = array_values(array_filter(['mbstring', 'pdo_mysql', 'curl', 'openssl', 'sodium'], fn($e) => !extension_loaded($e)));
+if (PHP_VERSION_ID < 80300 || $missing) {
+    $why = PHP_VERSION_ID < 80300
+        ? 'Venturi needs PHP 8.3 or newer. This server runs PHP ' . PHP_VERSION . '.'
+        : 'Venturi needs these PHP extensions, which are off on this server: ' . implode(', ', $missing) . '.';
+    $why .= ' On cPanel hosting, open Select PHP Version (or MultiPHP Manager), choose PHP 8.3 or newer and tick'
+        . ' mbstring, pdo_mysql, curl, openssl and sodium. Elsewhere, install them with your PHP (for example php8.3-mbstring).';
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, $why . ' (This is the PHP at ' . PHP_BINARY . ".)\n");
+        exit(1);
+    }
     http_response_code(500);
-    exit('Venturi needs PHP 8.3 or newer. This server runs PHP ' . PHP_VERSION . '.');
+    header('Content-Type: text/plain; charset=utf-8');
+    exit($why);
 }
+unset($missing);
 
 // Classes: Venturi\X is app/X.php, Venturi\Controllers\X is app/Controllers/X.php.
 spl_autoload_register(function (string $class): void {

@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+// Many hosts announce their PHP version on every answer (expose_php); nobody needs to know it.
+header_remove('X-Powered-By');
 
 if (($method === 'GET' || $method === 'HEAD') && is_file($root . '/storage/cache/routes.php')) {
     $map = require $root . '/storage/cache/routes.php';

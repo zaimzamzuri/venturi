@@ -125,6 +125,19 @@ Buyer presses "Complete my order"
 8. `confirm()` must be safe to call many times with the same data: Venturi marks a payment paid
    only once.
 9. No `exec`, `eval`, `shell_exec` and the like. Uploads that use them are flagged.
+10. **Ways to pay the owner can turn off** (card, online banking, e-wallets…), when the service
+    lets each payment say which to show. Add a field of type `switches` with the key `ways`:
+    `'options' => ['card' => ['label' => 'Card', 'help' => 'Visa and Mastercard', 'buyer' => 'Card'], ...]`.
+    `'more' => true` on an option folds it under "More ways". Every option starts on; Venturi saves
+    the ones turned off. Read them with `$this->switchedOn('ways')` / `$this->switchedOff('ways')`
+    in `start()` and send only what the service's API documents. The `buyer` names make the
+    order form's default name ("Card or FPX", in the store's language for Card, Online banking,
+    E-wallet, Bank transfer, Pay later, QR code, Mobile money and Bank account) while four or
+    fewer are on.
+11. **Settings that live at the service** (a configuration to create once, not per payment):
+    override `afterSave()`. It runs after the owner saves a ready method; return a message for
+    the owner when something didn't work, or `null`. Note an id you got back with
+    `$this->keep('name', $value)` and read it later with `$this->kept('name')`.
 
 ## 6. A complete example
 

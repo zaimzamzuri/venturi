@@ -105,6 +105,8 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 
 - **17 payment methods built in.** Take payments through 14 online payment services, cash on delivery, bank transfer and a test method, all included. <!-- src: packages/stripe/venturi.json:3 counted: 17 package folders with "type": "payment" in packages/ -->
 - **Stripe.** Buyers pay on Stripe's secure page by card or any method you turn on in Stripe, with one-click upsells for card payments and refunds from Studio. <!-- src: packages/stripe/venturi.json:9 -->
+- **Choose Stripe's ways to pay.** Untick any of 41 ways (card, Apple Pay, Google Pay, Link, FPX, GrabPay, PayPal, Klarna, Pix, UPI and more) to stop offering it. Apple Pay and Google Pay go through a payment method configuration Venturi copies from your Stripe Dashboard when you save. <!-- src: packages/stripe/gateway.php:101 counted: 41 ways in WAYS -->
+- **The order form names the ways that are on.** With four or fewer left on, the order form says "Card or FPX" in the store's language, unless you wrote your own name. <!-- src: app/PackageForm.php:57 -->
 - **PayPal.** Buyers pay with their PayPal account in 25 currencies, and you can refund from Studio. <!-- src: packages/paypal/venturi.json:9 counted: 25 currencies -->
 - **CHIP.** Malaysian buyers pay in ringgit with FPX online banking, a card or an e-wallet, with one-click upsells and refunds. <!-- src: packages/chip/venturi.json:11 -->
 - **Bayarcash.** Malaysian buyers pay in ringgit by FPX or a channel you pick, such as DuitNow, cards, e-wallets or pay later, from RM 1 to RM 30,000 per payment. <!-- src: packages/bayarcash/README.md:5 -->
@@ -461,6 +463,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose. <!-- src: app/Publisher.php:278 -->
 - **Studio can't be framed.** Studio pages can't be shown inside another site. <!-- src: app/helpers.php:287 -->
 - **Payments can't be faked.** A return from a payment page only counts for its own payment, and each payment service's answer is checked. <!-- src: app/Controllers/Checkout.php:387 -->
+- **Your PHP version stays private.** Venturi removes the header many hosts add to every answer naming the PHP version. <!-- src: public/index.php:12 -->
 - **Counted once.** Each sale is announced once, even if a payment service sends its notice several times. <!-- src: app/Orders.php:250 -->
 - **Spam stopped.** Order and lead forms carry hidden spam traps, and orders, discount codes, sign-ups and downloads are limited to a sensible number of tries. <!-- src: app/Controllers/Checkout.php:34 -->
 - **Safe spreadsheets.** Exported spreadsheets can't run hidden formulas. <!-- src: app/Controllers/Orders.php:74 -->
@@ -481,6 +484,9 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself. <!-- src: app/Controllers/Install.php:46 -->
 - **Install from the command line.** `php venturi install` sets everything up without a browser, for scripts and hosting panels, with passwords read from standard input so they stay off the command line. <!-- src: venturi:29 -->
 - **A zip with every release.** Download venturi.zip from the latest release and upload it through any hosting panel's file manager, with step-by-step instructions for cPanel and a checksum to check it. <!-- src: .github/workflows/release-zip.yml:1 -->
+- **cPanel's cron works as pasted.** Where `php` in a cron job is PHP's web build, the worker hands itself to the command-line PHP beside it, and Studio's cron line names the command-line PHP of your site's version. Tried on a real shared cPanel account. <!-- src: venturi:12 -->
+- **Plain words when PHP lacks something.** Studio and the command line say which PHP version or extension is missing and where to turn it on in cPanel, instead of a blank error page. <!-- src: app/boot.php:15 -->
+- **Pictures upload without fileinfo.** On hosts that leave PHP's fileinfo off, Venturi reads a picture's type from the picture itself. <!-- src: app/Media.php:32 -->
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README. <!-- src: README.md:78 -->
 - **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links. <!-- src: app/Core.php:55 -->
 - **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive. <!-- src: public/index.php:22 -->
@@ -489,7 +495,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Command line tools.** Install without a browser, run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, move the site to a new address, or run the public demo. <!-- src: venturi:289 counted: 14 commands in the help text -->
 - **Clear upload limits.** A file bigger than the server takes is told plainly, with the PHP settings to raise, not shown as an expired page. <!-- src: app/Router.php:107 -->
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:80 -->
-- **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:46 -->
+- **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron, Cloudflare in front without TRUST_PROXY), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:46 -->
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button. <!-- src: views/studio/settings/system.php:55 -->
 - **Public demo mode.** Run a demo where each visitor gets a store of their own, full of a month of sales, for an hour. It refuses shared settings, runs nobody's code, sends no email, calls no outside service, and removes each store with every row and picture when its time is up. See [docs/DEMO.md](DEMO.md). <!-- src: app/Demo.php:1 -->
 - **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day. <!-- src: app/Core.php:49 -->

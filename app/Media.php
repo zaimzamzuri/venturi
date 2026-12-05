@@ -26,11 +26,15 @@ final class Media
             }
         }
         self::checkUpload($file, 15 * 1024 * 1024);
-        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) ?: '';
+        $info = @getimagesize($file['tmp_name']);
+        // fileinfo reads the file's own bytes; some cPanel hosts leave it off, and then the picture
+        // reader's answer (also from the bytes, never from the name) does the same job.
+        $mime = class_exists(\finfo::class)
+            ? ((new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) ?: '')
+            : (string) ($info['mime'] ?? '');
         if (!isset(self::IMAGE_TYPES[$mime])) {
             throw new \RuntimeException('Use a JPG, PNG, WebP or GIF picture.');
         }
-        $info = @getimagesize($file['tmp_name']);
         if (!$info || $info[0] < 1 || $info[0] > 12000 || $info[1] > 12000) {
             throw new \RuntimeException('That picture could not be read.');
         }

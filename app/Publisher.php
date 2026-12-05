@@ -189,11 +189,11 @@ final class Publisher
     {
         $out = [];
         foreach (Packages::gatewaysFor($store['currency']) as $id => $p) {
-            $c = (array) ($p['manifest']['checkout'] ?? []);
             $saved = Packages::settings($id);
+            [$label, $hint] = PackageForm::defaults($p, $store);
             $out[] = ['id' => $id, 'offline' => !empty($p['manifest']['offline']),
-                'label' => trim((string) ($saved['label'] ?? '')) ?: (string) ($c['labels'][$store['locale']] ?? $c['label'] ?? $p['name']),
-                'hint' => trim((string) ($saved['hint'] ?? '')) ?: (string) ($c['hints'][$store['locale']] ?? $c['hint'] ?? ''),
+                'label' => trim((string) ($saved['label'] ?? '')) ?: $label,
+                'hint' => trim((string) ($saved['hint'] ?? '')) ?: $hint,
                 'icon' => Packages::iconSvg($p)];
         }
         return $out;

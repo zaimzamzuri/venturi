@@ -613,6 +613,15 @@ pre.code { margin: 0; padding: 16px; border-radius: var(--r-2); background: #0f1
 .check input { width: 17px; height: 17px; accent-color: var(--ink); flex: none; }
 .check > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .check:has(input:checked) { background: var(--surface-2); }
+.checks.ways { max-height: none; }
+.checks.ways .check { align-items: flex-start; }
+.checks.ways .check input { margin-top: 1px; }
+.checks.ways .check > span:nth-child(2) { white-space: normal; font-weight: 600; }
+.checks.ways .check small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.more-ways { margin-top: 10px; }
+.more-ways > summary { cursor: pointer; font-weight: 600; font-size: 13.5px; padding: 6px 0; width: fit-content; }
+.more-ways > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.more-ways[open] > summary { margin-bottom: 8px; }
 .seg .segopt { position: relative; display: inline-flex; }
 .segopt input { position: absolute; opacity: 0; pointer-events: none; }
 .segopt span { height: 30px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; color: var(--muted); font-weight: 600; font-size: 13.5px; cursor: pointer; white-space: nowrap; }

@@ -57,7 +57,7 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 968 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 980 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
@@ -154,7 +154,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **968** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **980** automated checks.
 
 <table>
 <tr>
@@ -201,7 +201,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**422 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**428 features in 28 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -322,6 +322,8 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 - **17 payment methods built in.** Take payments through 14 online payment services, cash on delivery, bank transfer and a test method, all included.
 - **Stripe.** Buyers pay on Stripe's secure page by card or any method you turn on in Stripe, with one-click upsells for card payments and refunds from Studio.
+- **Choose Stripe's ways to pay.** Untick any of 41 ways (card, Apple Pay, Google Pay, Link, FPX, GrabPay, PayPal, Klarna, Pix, UPI and more) to stop offering it. Apple Pay and Google Pay go through a payment method configuration Venturi copies from your Stripe Dashboard when you save.
+- **The order form names the ways that are on.** With four or fewer left on, the order form says "Card or FPX" in the store's language, unless you wrote your own name.
 - **PayPal.** Buyers pay with their PayPal account in 25 currencies, and you can refund from Studio.
 - **CHIP.** Malaysian buyers pay in ringgit with FPX online banking, a card or an e-wallet, with one-click upsells and refunds.
 - **Bayarcash.** Malaysian buyers pay in ringgit by FPX or a channel you pick, such as DuitNow, cards, e-wallets or pay later, from RM 1 to RM 30,000 per payment.
@@ -738,6 +740,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose.
 - **Studio can't be framed.** Studio pages can't be shown inside another site.
 - **Payments can't be faked.** A return from a payment page only counts for its own payment, and each payment service's answer is checked.
+- **Your PHP version stays private.** Venturi removes the header many hosts add to every answer naming the PHP version.
 - **Counted once.** Each sale is announced once, even if a payment service sends its notice several times.
 - **Spam stopped.** Order and lead forms carry hidden spam traps, and orders, discount codes, sign-ups and downloads are limited to a sensible number of tries.
 - **Safe spreadsheets.** Exported spreadsheets can't run hidden formulas.
@@ -761,6 +764,9 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Works on locked-down hosting.** If the folder isn't writable, the installer shows the config file for you to save yourself.
 - **Install from the command line.** `php venturi install` sets everything up without a browser, for scripts and hosting panels, with passwords read from standard input so they stay off the command line.
 - **A zip with every release.** Download venturi.zip from the latest release and upload it through any hosting panel's file manager, with step-by-step instructions for cPanel and a checksum to check it.
+- **cPanel's cron works as pasted.** Where `php` in a cron job is PHP's web build, the worker hands itself to the command-line PHP beside it, and Studio's cron line names the command-line PHP of your site's version. Tried on a real shared cPanel account.
+- **Plain words when PHP lacks something.** Studio and the command line say which PHP version or extension is missing and where to turn it on in cPanel, instead of a blank error page.
+- **Pictures upload without fileinfo.** On hosts that leave PHP's fileinfo off, Venturi reads a picture's type from the picture itself.
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README.
 - **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links.
 - **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive.
@@ -769,7 +775,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Command line tools.** Install without a browser, run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, move the site to a new address, or run the public demo.
 - **Clear upload limits.** A file bigger than the server takes is told plainly, with the PHP settings to raise, not shown as an expired page.
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart.
-- **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load.
+- **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron, Cloudflare in front without TRUST_PROXY), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load.
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button.
 - **Public demo mode.** Run a demo where each visitor gets a store of their own, full of a month of sales, for an hour. It refuses shared settings, runs nobody's code, sends no email, calls no outside service, and removes each store with every row and picture when its time is up. See [docs/DEMO.md](docs/DEMO.md).
 - **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day.
@@ -816,6 +822,8 @@ Then pick a template, change the words and press Publish. The full steps, with w
 | Test payments | Try a whole funnel without real money | Yes | Yes |
 
 Every online method sends the buyer to the payment service's own secure page, so card details never touch your server.
+
+**Choose the ways to pay.** On Stripe, untick any way you don't want to offer: card, Apple Pay, Google Pay, Link, PayPal, Klarna, FPX, GrabPay, Alipay, WeChat Pay and 31 more, from Pix and UPI to iDEAL and Konbini. Stripe still shows only the ways that are on in your Stripe Dashboard and fit the order's currency. With four or fewer left, the order form names them for the buyer ("Card or FPX"), in the store's language.
 
 ## Add your own payment method or module
 
@@ -939,14 +947,24 @@ php venturi install --url=https://shop.example.com --db-name=shop --db-user=shop
 
 ### On cPanel hosting
 
-Venturi runs on ordinary cPanel hosting, with the tools cPanel already has:
+Venturi runs on ordinary cPanel hosting, with the tools cPanel already has. These steps were tried on a real shared cPanel account (CloudLinux, LiteSpeed, MySQL 8.4, behind Cloudflare) on 5 December 2026: install, pictures, a cash-on-delivery order, the cron worker and http-to-https all worked.
 
-1. **PHP version:** in *Select PHP Version* or *MultiPHP Manager*, choose PHP 8.3 or newer. Where you can pick extensions, tick `pdo_mysql`, `curl`, `openssl`, `sodium` and `mbstring` (and `gd` and `zip`).
-2. **Files:** in *File Manager*, upload [venturi.zip](https://github.com/zaimzamzuri/venturi/releases/latest/download/venturi.zip) to your home folder and choose *Extract*. You get a `venturi` folder.
-3. **Address:** for an addon domain or a subdomain, set its *Document Root* to `venturi/public` (under *Domains*). For the main domain, whose root is `public_html`, extract the zip there instead and move everything inside `venturi/` up into `public_html`: the included `.htaccess` sends visitors to `public/` and blocks every other folder.
+1. **PHP version:** choose PHP 8.3 or newer and tick `pdo_mysql`, `curl`, `openssl`, `sodium` and `mbstring` (and `gd` and `zip`) where you can pick extensions.
+   - *Select PHP Version* (CloudLinux) sets the version for **the whole account**: every site on it moves with it, so check your other sites run on 8.3 first.
+   - *MultiPHP Manager* sets it per domain.
+   - Don't pick a version for one folder with an `AddHandler` line in `.htaccess`. That version comes without the extensions you ticked, and a mistyped handler shows your PHP files to visitors as plain text.
+2. **Files:** in *File Manager*, upload [venturi.zip](https://github.com/zaimzamzuri/venturi/releases/latest/download/venturi.zip) and choose *Extract*. You get a `venturi` folder.
+3. **Address:**
+   - For an addon domain or a subdomain, set its *Document Root* (under *Domains*) to the `public` folder inside `venturi`.
+   - Many hosts only allow document roots inside `public_html`. Extract the zip there, then use `public_html/venturi/public`. Venturi's `.htaccess` files keep every folder but `public` out of reach.
+   - For the main domain, whose root is `public_html`, move everything inside `venturi/` up into `public_html`: the included `.htaccess` sends visitors to `public/`.
 4. **Database:** in *MySQL Database Wizard*, make a database and a user with *All privileges*. cPanel puts your account name in front of both (such as `myacct_shop`): use the full names.
 5. **Install:** open the site. The installer checks the server; the database host is `localhost`.
-6. **Worker:** in *Cron Jobs*, add a job for *Once Per Minute* with the command Studio shows in *Settings › System*, such as `php /home/myacct/venturi/venturi worker`. If your host's `php` is an older version, use the full path to PHP 8.3 or newer: on cPanel's own PHP builds it's `/opt/cpanel/ea-php83/root/usr/bin/php`.
+6. **Worker:** in *Cron Jobs*, add a job for *Once Per Minute* and paste the line Studio shows in *Settings › System*.
+   - Studio names the command-line PHP of the version your site runs, such as `/usr/local/bin/php` or `/opt/alt/php83/usr/bin/php`.
+   - On cPanel, a plain `php` in cron is often PHP's web build (`php-cgi`). Venturi 0.9.0 and newer hand themselves over to the command-line PHP beside it, so `php …/venturi worker` works too.
+   - *Settings › System* says when the worker last ran.
+7. **Behind Cloudflare:** add `define('TRUST_PROXY', true);` to `config.php`, so Venturi sees each buyer's address instead of Cloudflare's. *Settings › System* reminds you when it's missing. With Cloudflare's SSL/TLS mode on *Full* or *Full (strict)*, *Send http:// visitors to https://* works in one step, with no loop.
 
 To update later, upload the new zip, extract it, and copy its files over the old ones, keeping `config.php`, `storage/` and `public/media/`.
 
@@ -1055,7 +1073,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 968 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 980 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

@@ -31,14 +31,27 @@ abstract class PaymentGateway
      * The settings form shown in Studio > Payments. A list of fields, each:
      *   'key'         => 'secret_key'        lowercase letters, digits and _
      *   'label'       => 'Secret key'
-     *   'type'        => 'text' | 'secret' | 'textarea' | 'toggle' | 'select'
+     *   'type'        => 'text' | 'secret' | 'textarea' | 'toggle' | 'select' | 'switches'
      *                    secret: hidden while typed, stored encrypted; toggle: '1' or '0';
      *                    select: add 'options' => ['value' => 'Label', ...]
+     *                    switches: a list the admin turns on and off, every one on until turned
+     *                    off; add 'options' as for select (values: letters, digits, _ . -). An
+     *                    option may also be ['label' => 'FPX online banking', 'help' => 'All
+     *                    Malaysian banks', 'buyer' => 'FPX']. Read it with $this->switchedOn('key')
+     *                    and $this->switchedOff('key'); 'required' => true keeps one on at least.
      *   'help'        => 'Developers > API keys in your dashboard'   (optional)
      *   'default'     => ''                                         (optional)
      *   'placeholder' => 'sk_live_...'                               (optional)
+     *   'when'        => 'mode=advanced'  shown only while the field "mode" is "advanced"
+     *                    ('mode' alone: while it isn't empty or 0)  (optional)
      * Every gateway also gets a "Test mode" switch: read it with $this->testMode().
      * Read a saved value with $this->setting('secret_key').
+     *
+     * Ways to pay: when the service can be told which of its ways to show (card, online banking,
+     * e-wallets...), add a 'switches' field with the key 'ways', and send the service only what
+     * $this->switchedOn('ways') allows, or nothing at all while $this->switchedOff('ways') is
+     * empty, so it shows every way the admin's account has. Give each option a short 'buyer'
+     * name: the order form then calls the method by the ways that are on ("Card or FPX").
      */
     public function fields(): array
     {
@@ -52,11 +65,43 @@ abstract class PaymentGateway
     public function ready(): ?string
     {
         foreach ($this->fields() as $f) {
-            if (!empty($f['required']) && trim($this->setting($f['key'])) === '') {
+            if (empty($f['required']) || !$this->shown($f)) {
+                continue;
+            }
+            if (($f['type'] ?? '') === 'switches') {
+                if (!$this->switchedOn($f['key'])) {
+                    return 'Turn on at least one in ' . ($f['label'] ?? $f['key']) . '.';
+                }
+            } elseif (trim($this->setting($f['key'])) === '') {
                 return 'Fill in ' . ($f['label'] ?? $f['key']) . '.';
             }
         }
         return null;
+    }
+
+    /**
+     * Short names of the ways to pay the service will show, when the admin turned some off
+     * (['Card', 'FPX']); [] while every way is on, or when more than four are. The order form's default
+     * name is made from it.
+     * Read from a 'switches' field with the key 'ways'; override it for anything else.
+     */
+    public function ways(): array
+    {
+        foreach ($this->fields() as $f) {
+            if (($f['key'] ?? '') !== 'ways' || ($f['type'] ?? '') !== 'switches' || !$this->shown($f) || !$this->switchedOff('ways')) {
+                continue;
+            }
+            $names = [];
+            foreach ($this->switchedOn('ways') as $v) {
+                $o = $f['options'][$v];
+                $names[] = is_array($o) ? (string) ($o['buyer'] ?? $o['label'] ?? $v) : (string) $o;
+            }
+            $names = array_values(array_unique(array_filter($names, fn($n) => trim($n) !== '')));
+            // A long list helps no buyer (and the service shows only the ways that fit each order anyway):
+            // past four, the package's own name stays.
+            return count($names) <= 4 ? $names : [];
+        }
+        return [];
     }
 
     // ---- Taking a payment -------------------------------------------------------------------
@@ -162,6 +207,19 @@ abstract class PaymentGateway
         return ['status' => 'failed', 'reference' => null];
     }
 
+    // ---- Optional: after the admin saves ------------------------------------------------------
+
+    /**
+     * Runs right after the admin saves this method's settings in Studio. For choices that live on
+     * the service's side (a list of ways to pay kept in its dashboard), send them there. Return null
+     * when all went well, else one short sentence the admin sees after "Saved". Note an id the
+     * service gave you with $this->keep('key', 'value') and read it later with $this->kept('key').
+     */
+    public function afterSave(): ?string
+    {
+        return null;
+    }
+
     // ---- Optional: offline methods (cash on delivery, bank transfer) -------------------------
 
     /**
@@ -212,6 +270,55 @@ abstract class PaymentGateway
             }
         }
         return $default;
+    }
+
+    /** The options of a 'switches' field that are on, in the order fields() lists them. */
+    protected function switchedOn(string $key): array
+    {
+        return $this->switches($key, true);
+    }
+
+    /** The options of a 'switches' field the admin turned off, in the order fields() lists them. */
+    protected function switchedOff(string $key): array
+    {
+        return $this->switches($key, false);
+    }
+
+    private function switches(string $key, bool $on): array
+    {
+        foreach ($this->fields() as $f) {
+            if (($f['key'] ?? null) === $key && ($f['type'] ?? '') === 'switches') {
+                $off = array_filter(array_map('trim', explode(',', $this->setting($key))), 'strlen');
+                return array_values(array_filter(array_map('strval', array_keys((array) ($f['options'] ?? []))),
+                    fn($v) => in_array($v, $off, true) !== $on));
+            }
+        }
+        return [];
+    }
+
+    /** Whether a field is shown, by its 'when' (a field shown only for some choices). */
+    private function shown(array $f): bool
+    {
+        if (!preg_match('/^([a-z][a-z0-9_]{0,39})(?:=([\w.-]*))?$/', (string) ($f['when'] ?? ''), $m)) {
+            return true;
+        }
+        $v = $this->setting($m[1]);
+        return isset($m[2]) ? $v === $m[2] : ($v !== '' && $v !== '0');
+    }
+
+    /** What this gateway noted for itself with keep() ('' when nothing). */
+    protected function kept(string $key): string
+    {
+        return (string) ($this->saved['_kept'][$key] ?? '');
+    }
+
+    /** Note something for later, such as an id the service gave you. Stored with the settings, sealed. */
+    protected function keep(string $key, string $value): void
+    {
+        $all = Packages::settings($this->id());
+        $all['_kept'][$key] = $value;
+        Packages::saveSettings($this->id(), $all);
+        $this->saved['_kept'][$key] = $value;
     }
 
     /** Whether the admin turned on Test mode for this method. */

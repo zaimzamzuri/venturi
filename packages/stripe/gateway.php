@@ -36,6 +36,59 @@ final class Gateway extends \Venturi\PaymentGateway
     private const LOCALES = ['bg', 'cs', 'da', 'de', 'el', 'en', 'en-GB', 'es', 'es-419', 'et', 'fi', 'fil', 'fr', 'fr-CA', 'hr', 'hu', 'id',
         'it', 'ja', 'ko', 'lt', 'lv', 'ms', 'mt', 'nb', 'nl', 'pl', 'pt', 'pt-BR', 'ro', 'ru', 'sk', 'sl', 'sv', 'th', 'tr', 'vi', 'zh', 'zh-HK', 'zh-TW'];
 
+    /**
+     * Ways to pay the admin can turn off. Most are Stripe payment method types, left out with
+     * excluded_payment_method_types; Link isn't a type (wallet_options hides it), and Apple Pay and
+     * Google Pay ride on Card (only a payment method configuration hides them). Stripe still only
+     * shows a way that is on in the Dashboard and takes the order's currency. 'more': under "More ways".
+     */
+    private const WAYS = [
+        'card' => ['label' => 'Card', 'help' => 'Visa, Mastercard, American Express and more', 'buyer' => 'Card'],
+        'apple_pay' => ['label' => 'Apple Pay', 'help' => 'iPhone, iPad and Safari on a Mac. Works through Card.', 'buyer' => 'Apple Pay'],
+        'google_pay' => ['label' => 'Google Pay', 'help' => 'Android phones and Chrome. Works through Card.', 'buyer' => 'Google Pay'],
+        'link' => ['label' => 'Link', 'help' => 'Stripe\'s saved details for paying in one tap', 'buyer' => 'Link'],
+        'paypal' => ['label' => 'PayPal', 'help' => 'Europe and the UK', 'buyer' => 'PayPal'],
+        'klarna' => ['label' => 'Klarna', 'help' => 'Pay later or in parts', 'buyer' => 'Klarna'],
+        'fpx' => ['label' => 'FPX', 'help' => 'Online banking in Malaysia', 'buyer' => 'FPX'],
+        'grabpay' => ['label' => 'GrabPay', 'help' => 'Malaysia and Singapore', 'buyer' => 'GrabPay'],
+        'alipay' => ['label' => 'Alipay', 'help' => 'Buyers from China', 'buyer' => 'Alipay'],
+        'wechat_pay' => ['label' => 'WeChat Pay', 'help' => 'Buyers from China', 'buyer' => 'WeChat Pay'],
+        'paynow' => ['label' => 'PayNow', 'help' => 'Singapore', 'buyer' => 'PayNow', 'more' => true],
+        'promptpay' => ['label' => 'PromptPay', 'help' => 'Thailand', 'buyer' => 'PromptPay', 'more' => true],
+        'ideal' => ['label' => 'iDEAL', 'help' => 'The Netherlands', 'buyer' => 'iDEAL', 'more' => true],
+        'bancontact' => ['label' => 'Bancontact', 'help' => 'Belgium', 'buyer' => 'Bancontact', 'more' => true],
+        'eps' => ['label' => 'EPS', 'help' => 'Austria', 'buyer' => 'EPS', 'more' => true],
+        'p24' => ['label' => 'Przelewy24', 'help' => 'Poland', 'buyer' => 'Przelewy24', 'more' => true],
+        'blik' => ['label' => 'BLIK', 'help' => 'Poland', 'buyer' => 'BLIK', 'more' => true],
+        'twint' => ['label' => 'TWINT', 'help' => 'Switzerland', 'buyer' => 'TWINT', 'more' => true],
+        'mobilepay' => ['label' => 'MobilePay', 'help' => 'Denmark and Finland', 'buyer' => 'MobilePay', 'more' => true],
+        'swish' => ['label' => 'Swish', 'help' => 'Sweden', 'buyer' => 'Swish', 'more' => true],
+        'bizum' => ['label' => 'Bizum', 'help' => 'Spain', 'buyer' => 'Bizum', 'more' => true],
+        'multibanco' => ['label' => 'Multibanco', 'help' => 'Portugal', 'buyer' => 'Multibanco', 'more' => true],
+        'mb_way' => ['label' => 'MB WAY', 'help' => 'Portugal', 'buyer' => 'MB WAY', 'more' => true],
+        'satispay' => ['label' => 'Satispay', 'help' => 'Italy and nearby', 'buyer' => 'Satispay', 'more' => true],
+        'sepa_debit' => ['label' => 'SEPA Direct Debit', 'help' => 'Euro bank accounts', 'buyer' => 'SEPA Direct Debit', 'more' => true],
+        'afterpay_clearpay' => ['label' => 'Afterpay / Clearpay', 'help' => 'Pay in four', 'buyer' => 'Afterpay', 'more' => true],
+        'affirm' => ['label' => 'Affirm', 'help' => 'Pay over time, US and Canada', 'buyer' => 'Affirm', 'more' => true],
+        'zip' => ['label' => 'Zip', 'help' => 'Pay later', 'buyer' => 'Zip', 'more' => true],
+        'revolut_pay' => ['label' => 'Revolut Pay', 'help' => 'Revolut app users', 'buyer' => 'Revolut Pay', 'more' => true],
+        'amazon_pay' => ['label' => 'Amazon Pay', 'help' => 'Pay with an Amazon account', 'buyer' => 'Amazon Pay', 'more' => true],
+        'cashapp' => ['label' => 'Cash App Pay', 'help' => 'United States', 'buyer' => 'Cash App Pay', 'more' => true],
+        'us_bank_account' => ['label' => 'ACH Direct Debit', 'help' => 'US bank accounts', 'buyer' => 'Bank account', 'more' => true],
+        'pix' => ['label' => 'Pix', 'help' => 'Brazil', 'buyer' => 'Pix', 'more' => true],
+        'boleto' => ['label' => 'Boleto', 'help' => 'Brazil', 'buyer' => 'Boleto', 'more' => true],
+        'oxxo' => ['label' => 'OXXO', 'help' => 'Mexico', 'buyer' => 'OXXO', 'more' => true],
+        'konbini' => ['label' => 'Konbini', 'help' => 'Japan', 'buyer' => 'Konbini', 'more' => true],
+        'paypay' => ['label' => 'PayPay', 'help' => 'Japan', 'buyer' => 'PayPay', 'more' => true],
+        'upi' => ['label' => 'UPI', 'help' => 'India', 'buyer' => 'UPI', 'more' => true],
+        'kr_card' => ['label' => 'Korean cards', 'help' => 'South Korea', 'buyer' => 'Card', 'more' => true],
+        'kakao_pay' => ['label' => 'Kakao Pay', 'help' => 'South Korea', 'buyer' => 'Kakao Pay', 'more' => true],
+        'naver_pay' => ['label' => 'Naver Pay', 'help' => 'South Korea', 'buyer' => 'Naver Pay', 'more' => true],
+    ];
+
+    /** Ways that aren't payment method types of their own. */
+    private const WALLETS = ['apple_pay', 'google_pay', 'link'];
+
     public function fields(): array
     {
         return [
@@ -45,6 +98,11 @@ final class Gateway extends \Venturi\PaymentGateway
                 'help' => 'Recommended. In Stripe Workbench › Webhooks, add a destination with the notification address shown here and the events '
                     . 'checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed and '
                     . 'checkout.session.expired, then reveal its signing secret. Without it, payments are still confirmed when the buyer comes back from Stripe.'],
+            ['key' => 'ways', 'label' => 'Ways to pay', 'type' => 'switches', 'required' => true, 'options' => self::WAYS,
+                'help' => 'Untick a way to stop offering it here. Stripe only ever shows ways that are on in your Stripe Dashboard '
+                    . '(Settings › Payment methods) and take the order\'s currency. Apple Pay or Google Pay off: Venturi copies your '
+                    . 'Dashboard\'s choices into a payment method configuration named Venturi when you save. Change the Dashboard later? Save here again. '
+                    . 'Before a one-click upsell, a card is saved when the buyer pays by card; other ways still show, and those buyers pay the upsell on Stripe\'s page.'],
         ];
     }
 
@@ -62,6 +120,59 @@ final class Gateway extends \Venturi\PaymentGateway
             if (!$this->testMode() && $m[1] === 'test') {
                 return 'The secret key is a test key: paste your live key (sk_live_...) or turn Test mode on.';
             }
+        }
+        if (!array_diff($this->switchedOn('ways'), self::WALLETS)) {
+            return 'Turn on Card or another way to pay: Apple Pay, Google Pay and Link can\'t be offered on their own.';
+        }
+        return null;
+    }
+
+    /**
+     * After a save: with Apple Pay or Google Pay turned off, copy the account's own payment method
+     * configuration (what the Dashboard has on) into one named Venturi, with every way turned off
+     * here off too. Checkout then uses it. A new configuration starts with everything off, so each
+     * way is set. Kept per secret key: another account or mode makes its own.
+     */
+    public function afterSave(): ?string
+    {
+        $off = $this->switchedOff('ways');
+        if (!array_intersect(['apple_pay', 'google_pay'], $off)) {
+            return null; // Checkout follows the Dashboard: nothing to send
+        }
+        $r = $this->call('GET', '/payment_method_configurations?limit=100');
+        if ($r['status'] !== 200) {
+            return 'Stripe didn\'t list your payment method settings (' . $this->error($r) . '), so Apple Pay and Google Pay still show.';
+        }
+        $own = null;
+        foreach ((array) ($r['json']['data'] ?? []) as $c) {
+            // The account's own default: not one an app connected to the account made for itself.
+            if (is_array($c) && !empty($c['is_default']) && empty($c['parent']) && empty($c['application'])) {
+                $own = $c;
+                break;
+            }
+        }
+        if ($own === null) {
+            return 'Stripe didn\'t show your Dashboard\'s payment method settings, so Apple Pay and Google Pay still show.';
+        }
+        $form = ['name' => 'Venturi'];
+        foreach ($own as $method => $v) {
+            if (is_array($v) && isset($v['display_preference']['value']) && preg_match('/^[a-z0-9_]{2,40}$/', (string) $method)) {
+                $on = $v['display_preference']['value'] === 'on' && !in_array($method, $off, true);
+                $form[$method] = ['display_preference' => ['preference' => $on ? 'on' : 'off']];
+            }
+        }
+        [$mark, $id] = array_pad(explode('|', $this->kept('pmc'), 2), 2, '');
+        $id = $mark === $this->keyMark() && $this->isId($id, 'pmc_') ? $id : '';
+        $r = $id !== '' ? $this->call('POST', '/payment_method_configurations/' . rawurlencode($id), $form) : null;
+        if ($r === null || $r['status'] === 404) {
+            $r = $this->call('POST', '/payment_method_configurations', $form);
+        }
+        $new = (string) ($r['json']['id'] ?? '');
+        if ($r['status'] !== 200 || !$this->isId($new, 'pmc_')) {
+            return 'Stripe didn\'t take the Apple Pay and Google Pay choice (' . $this->error($r) . '), so they still show.';
+        }
+        if ($new !== $id) {
+            $this->keep('pmc', $this->keyMark() . '|' . $new);
         }
         return null;
     }
@@ -92,10 +203,26 @@ final class Gateway extends \Venturi\PaymentGateway
         if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($email) <= 800) {
             $body['customer_email'] = $email;
         }
+        // Ways turned off in Studio. Stripe ignores a type that doesn't apply (not on, other currency).
+        $off = $this->switchedOff('ways');
+        $types = array_values(array_diff($off, self::WALLETS));
+        if ($types) {
+            $body['excluded_payment_method_types'] = $types;
+        }
+        if (in_array('link', $off, true)) {
+            $body['wallet_options'] = ['link' => ['display' => 'never']];
+        }
+        if (($pmc = $this->walletConfig()) !== null) {
+            $body['payment_method_configuration'] = $pmc;
+        }
         if (!empty($payment['save_method'])) {
             // One-click upsells follow: keep the card on a Stripe customer for off-session charges.
+            // Saving only cards (not every way, as payment_intent_data would) keeps FPX, GrabPay and
+            // the others on offer: those buyers pay the upsell on Checkout instead.
             $body['customer_creation'] = 'always';
-            $body['payment_intent_data']['setup_future_usage'] = 'off_session';
+            if (!in_array('card', $off, true)) {
+                $body['payment_method_options'] = ['card' => ['setup_future_usage' => 'off_session']];
+            }
         }
         $r = $this->call('POST', '/checkout/sessions', $body);
         $url = (string) ($r['json']['url'] ?? '');
@@ -327,6 +454,22 @@ final class Gateway extends \Venturi\PaymentGateway
     private function meta(array $payment): array
     {
         return ['venturi_payment_id' => (string) $payment['payment_id'], 'venturi_order' => (string) $payment['order'], 'venturi_site' => $this->marker()];
+    }
+
+    /** The Venturi payment method configuration, while Apple Pay or Google Pay is off and it was made for this key. */
+    private function walletConfig(): ?string
+    {
+        if (!array_intersect(['apple_pay', 'google_pay'], $this->switchedOff('ways'))) {
+            return null;
+        }
+        [$mark, $id] = array_pad(explode('|', $this->kept('pmc'), 2), 2, '');
+        return $mark === $this->keyMark() && $this->isId($id, 'pmc_') ? $id : null;
+    }
+
+    /** Which secret key something was made with, without keeping the key itself. */
+    private function keyMark(): string
+    {
+        return substr(hash('sha256', 'pmc|' . trim($this->setting('secret_key'))), 0, 16);
     }
 
     /** A short code only this site makes (from its own secret), to tell its sessions from other sites'. */

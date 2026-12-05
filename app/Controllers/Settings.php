@@ -474,11 +474,14 @@ final class Settings
             'failed' => \Venturi\Demo::on() ? [] : Db::all('SELECT id, type, attempts, last_error, failed_at FROM jobs WHERE failed_at IS NOT NULL ORDER BY id DESC LIMIT 20'),
             'lastRun' => (string) Db::value('SELECT MAX(done_at) FROM jobs'),
             'problems' => Packages::problems(), 'mailer' => (string) S::get('mail_mailer', 'mail'),
-            'cron' => '* * * * * php ' . ROOT . '/venturi worker >/dev/null 2>&1',
+            'cron' => Jobs::cronLine(),
             'siteUrl' => (string) S::get('site_url', ''), 'pinned' => S::get('site_url_pinned') === '1', 'redirect' => S::get('https_redirect') === '1',
             'here' => rtrim(url(), '/'), 'workerSeen' => (int) S::get('worker_seen', '0'), 'recovery' => Packages::on('recovery'),
-            'litespeed' => PHP_SAPI === 'litespeed' || stripos((string) ($_SERVER['SERVER_SOFTWARE'] ?? ''), 'litespeed') !== false,
+            // Only OpenLiteSpeed names itself here; shared LiteSpeed hosting (where nobody can change lsphp) doesn't.
+            'litespeed' => stripos((string) ($_SERVER['LSWS_EDITION'] ?? getenv('LSWS_EDITION') ?: ''), 'openlitespeed') === 0,
             'forced' => defined('FORCE_HTTPS') && FORCE_HTTPS, 'appUrl' => defined('APP_URL') ? (string) APP_URL : '',
+            // Cloudflare marks every request it passes on; without TRUST_PROXY, Venturi sees its address, not the buyer's.
+            'cloudflare' => !empty($_SERVER['HTTP_CF_RAY']) && !trusted_proxy(),
             'activity' => \Venturi\Demo::on() ? [] : Db::all('SELECT a.action, a.subject, a.data, a.created_at, u.name AS who FROM activity a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 15'),
         ]);
     }
