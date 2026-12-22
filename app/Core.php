@@ -77,7 +77,10 @@ final class Core
         }
     }
 
-    /** The database changes of a new version, one request at a time (the others wait for it, up to 60 s). */
+    /**
+     * The database changes of a new version, one request at a time (the others wait for it, up to 60 s), once their
+     * files are all here.
+     */
     public static function migrate(): void
     {
         if ((int) Db::value("SELECT GET_LOCK('venturi_migrate', 60)") !== 1) {
@@ -85,10 +88,23 @@ final class Core
         }
         try {
             Settings::forget();
-            if (Settings::get('schema_version') !== VENTURI_VERSION) {
+            if (Settings::get('schema_version') !== VENTURI_VERSION && Migrator::ready()) {
                 Migrator::up();
                 Settings::set('schema_version', VENTURI_VERSION);
             }
+        } finally {
+            Db::value("SELECT RELEASE_LOCK('venturi_migrate')");
+        }
+    }
+
+    /** The changes a visit came too early for (see Migrator::late). The worker looks, every minute. */
+    public static function catchUp(): void
+    {
+        if (!Migrator::late() || (int) Db::value("SELECT GET_LOCK('venturi_migrate', 5)") !== 1) {
+            return;
+        }
+        try {
+            Migrator::up(Migrator::late());
         } finally {
             Db::value("SELECT RELEASE_LOCK('venturi_migrate')");
         }

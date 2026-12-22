@@ -5,7 +5,24 @@
 
 declare(strict_types=1);
 
-const VENTURI_VERSION = '0.12.0';
+const VENTURI_VERSION = '0.12.1';
+// This version's database changes, its packages' too, and what each file adds up to (tests/run.php keeps the
+// list right). A new version copied in by hand arrives file by file: Migrator::ready() waits for these.
+const VENTURI_CHANGES = [
+    '001_core' => '08a4c650',
+    '002_module_log' => '4873a1eb',
+    '003_protect_and_two_step' => 'd9d385c9',
+    '004_tax' => '8bbd88bb',
+    '005_subscriptions' => '9a2baa1f',
+    '006_chat' => 'cbeac8d4',
+    '007_ai' => '2c9f508d',
+    '008_ai_limited' => 'dfb38666',
+    'adspend:001_ad_spend' => '72024989',
+    'affiliates:001_affiliates' => 'c79e361f',
+    'couriers:001_shipments' => 'f68a4762',
+    'invoices:001_invoices' => '8983512d',
+    'recovery:001_reminders' => 'dc6ba91f',
+];
 define('ROOT', dirname(__DIR__));
 // tests/run.php points this at a temporary folder, so a test run never touches the shop's files.
 defined('STORAGE') || define('STORAGE', ROOT . '/storage');

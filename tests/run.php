@@ -242,6 +242,12 @@ T::section('Every PHP file parses', function () {
             T::ok(substr($f, strlen(ROOT) + 1) . ' line ' . $e->getLine(), false, $e->getMessage());
         }
     }
+    $changes = [];
+    foreach ([...glob(ROOT . '/database/migrations/*.sql'), ...glob(ROOT . '/packages/*/migrations/*.sql')] as $f) {
+        $package = basename(dirname($f, 2));
+        $changes[($package === 'database' ? '' : "$package:") . basename($f, '.sql')] = hash('crc32b', str_replace("\r\n", "\n", (string) file_get_contents($f)));
+    }
+    T::same('app/boot.php lists this version\'s database changes, and what each adds up to', VENTURI_CHANGES, $changes);
     T::ok('no Composer, no npm: nothing to install', !is_file(ROOT . '/composer.json') && !is_file(ROOT . '/package.json') && !is_dir(ROOT . '/vendor'));
 });
 
@@ -831,6 +837,53 @@ if ($testDb === '') {
     $reload = fn(array $row, string $table) => Db::one("SELECT * FROM $table WHERE id = ?", [$row['id']]);
     $paidJobs = fn(int $orderId) => array_values(array_filter(array_map(fn($r) => json_col($r['payload']), Db::all("SELECT payload FROM jobs WHERE type = 'order.paid'")),
         fn($p) => (int) ($p['order_id'] ?? 0) === $orderId));
+
+    T::section('A new version copied in by hand, file by file', function () {
+        $dir = sys_get_temp_dir() . '/vt-changes-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        $a = "CREATE TABLE zz_first (id INT);\n-- and a row\nINSERT INTO zz_first VALUES (1);\n";
+        $b = "ALTER TABLE zz_first ADD more INT NOT NULL DEFAULT 7;\n";
+        $here = fn() => Db::all("SHOW TABLES LIKE 'zz_first'") !== [];
+        $version = fn() => Settings::get('schema_version');
+        Migrator::$as = ['dir' => $dir, 'changes' => ['901_first' => hash('crc32b', $a), '902_more' => hash('crc32b', $b)], 'since' => time()];
+        try {
+            Settings::set('schema_version', '0.0.1');
+            file_put_contents("$dir/901_first.sql", $a);
+            Venturi\Core::migrate();
+            T::same('its database changes wait while one of them is still on its way', [$version(), $here()], ['0.0.1', false]);
+            file_put_contents("$dir/902_more.sql", substr($b, 0, 30));
+            Venturi\Core::migrate();
+            T::same('... and while one is only half there', [$version(), $here()], ['0.0.1', false]);
+            file_put_contents("$dir/902_more.sql", str_replace("\n", "\r\n", $b)); // an FTP program that changes line ends
+            Venturi\Core::migrate();
+            T::same('all there: they run, and the shop is on the new version', [$version(), $here() ? (int) Db::value('SELECT more FROM zz_first') : null], [VENTURI_VERSION, 7]);
+
+            $c = "ALTER TABLE zz_first ADD late INT NOT NULL DEFAULT 9;\n";
+            Migrator::$as['changes'] += ['903_late' => hash('crc32b', $c), 'taken-out:001_gone' => '00000000'];
+            file_put_contents("$dir/903_late.sql", $c);
+            file_put_contents("$dir/904_next.sql", 'ALTER TABLE zz_first ADD ne'); // the next version's, still on its way
+            Venturi\Core::migrate();
+            T::same('a change whose file came after its version was marked done still waits', Migrator::pending(), ['903_late', '904_next']);
+            Venturi\Core::catchUp();
+            T::same('... the worker runs it, but not one of the next version', [Migrator::pending(), (int) Db::value('SELECT late FROM zz_first')], [['904_next'], 9]);
+            unlink("$dir/904_next.sql");
+
+            Migrator::$as['changes']['902_more'] = '00000000';
+            Settings::set('schema_version', '0.0.1');
+            Venturi\Core::migrate();
+            $held = $version();
+            Migrator::$as['since'] = time() - 700;
+            Venturi\Core::migrate();
+            T::same('a file someone changed holds an update up for ten minutes, not for good', [$held, $version()], ['0.0.1', VENTURI_VERSION]);
+        } finally {
+            Migrator::$as = [];
+            Db::run("DELETE FROM migrations WHERE name LIKE '90%'");
+            Db::run('DROP TABLE IF EXISTS zz_first');
+            Settings::set('schema_version', VENTURI_VERSION);
+            array_map('unlink', glob("$dir/*.sql"));
+            rmdir($dir);
+        }
+    });
 
     T::section('Stores, products and flows', function () use (&$W) {
         $now = now();

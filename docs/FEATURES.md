@@ -242,7 +242,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Refunds from Studio.** Refund through the payment service when it supports it, or record a refund you made yourself. <!-- src: app/Orders.php:467 -->
 - **Stock comes back.** Cancelling, refunding or marking an order returned puts its stock back, and only when it was taken. <!-- src: app/Orders.php:447 -->
 - **Confirm before you ship.** Cash-on-delivery buyers confirm or cancel their order from a link in WhatsApp or in their receipt, so fewer parcels go out to people who won't take them. <!-- src: app/Controllers/Checkout.php:398 -->
-- **Unconfirmed orders tidy themselves.** Cash-on-delivery orders nobody confirmed can cancel themselves after 2, 3 or 7 days, stock back. <!-- src: app/Core.php:111 -->
+- **Unconfirmed orders tidy themselves.** Cash-on-delivery orders nobody confirmed can cancel themselves after 2, 3 or 7 days, stock back. <!-- src: app/Core.php:127 -->
 - **Returned parcels.** Mark a cash-on-delivery order returned when the buyer didn't take it: its stock comes back and the number is remembered. <!-- src: app/Controllers/Orders.php:132 -->
 - **Warning on risky numbers.** An order from a phone number with parcels sent back or refused before shows a warning, with links to those orders, in every store. <!-- src: views/studio/orders/show.php:118 -->
 - **Blocked numbers.** Keep a list of phone numbers that can't order with cash on delivery, written any way you like. <!-- src: packages/cod/gateway.php:33 -->
@@ -254,7 +254,7 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Their other orders.** See the buyer's earlier orders from the same page. <!-- src: views/studio/orders/show.php:259 -->
 - **Payments on the order.** See each payment taken for the order, from the checkout and from upsells. <!-- src: views/studio/orders/show.php:170 -->
 - **Your own order numbers.** Each store counts its orders with its own numbers. <!-- src: app/Orders.php:44 -->
-- **Abandoned checkouts sorted.** Orders left at the payment page for two days are marked abandoned automatically. <!-- src: app/Core.php:110 -->
+- **Abandoned checkouts sorted.** Orders left at the payment page for two days are marked abandoned automatically. <!-- src: app/Core.php:126 -->
 - **Work waiting badge.** The Orders menu shows how many orders are waiting to be shipped or confirmed. <!-- src: views/layout/studio.php:88 -->
 
 ## Contacts and leads
@@ -544,31 +544,31 @@ Venturi is a free, open-source funnel and checkout that you host on your own ser
 - **Install from the command line.** `php venturi install` sets everything up without a browser, for scripts and hosting panels, with passwords read from standard input so they stay off the command line. <!-- src: venturi:44 -->
 - **A zip with every release.** Download venturi.zip from the latest release and upload it through any hosting panel's file manager, with step-by-step instructions for cPanel and a checksum to check it. <!-- src: .github/workflows/release-zip.yml:1 -->
 - **cPanel's cron works as pasted.** Where `php` in a cron job is PHP's web build, the worker hands itself to the command-line PHP beside it, and Studio's cron line names the command-line PHP of your site's version. Tried on a real shared cPanel account. <!-- src: venturi:12 -->
-- **Plain words when PHP lacks something.** Studio and the command line say which PHP version or extension is missing and where to turn it on in cPanel, instead of a blank error page. <!-- src: app/boot.php:15 -->
+- **Plain words when PHP lacks something.** Studio and the command line say which PHP version or extension is missing and where to turn it on in cPanel, instead of a blank error page. <!-- src: app/boot.php:32 -->
 - **Pictures upload without fileinfo.** On hosts that leave PHP's fileinfo off, Venturi reads a picture's type from the picture itself. <!-- src: app/Media.php:32 -->
 - **Apache, nginx or OpenLiteSpeed.** Run on Apache with the included files, on nginx with the example settings, or on OpenLiteSpeed with its .htaccess support on and the settings in the README. <!-- src: README.md:91 -->
 - **HTTPS, HTTP/2 and HTTP/3.** Works over all three as it is. Move to https later and your pages are published again with https links. <!-- src: app/Core.php:65 -->
 - **Send http:// visitors to https://.** One switch moves pages and Studio to https, campaign tags kept, while forms and payment notices sent to http still arrive. <!-- src: public/index.php:24 -->
 - **Keep your address.** The site address is set at install and can be kept, so signing in from an IP address or another name never changes your links. <!-- src: app/Core.php:68 -->
-- **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database. <!-- src: app/Core.php:24 -->
-- **Command line tools.** Install without a browser, run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, move the site to a new address, or run the public demo. <!-- src: venturi:304 counted: 14 commands in the help text -->
+- **Database updates on their own.** After an update, database changes run once, on the first visit that needs them, so no order meets a half-updated database. When you copy a new version in by hand, they wait until all their files have arrived. <!-- src: app/Core.php:24 -->
+- **Command line tools.** Install without a browser, run the background worker, update the database, publish every page again, reset a password, turn off two-step sign-in, check the status, make a new app key, check a package zip, make and restore backups, move the site to a new address, or run the public demo. <!-- src: venturi:310 counted: 14 commands in the help text -->
 - **Clear upload limits.** A file bigger than the server takes is told plainly, with the PHP settings to raise, not shown as an expired page. <!-- src: app/Router.php:110 -->
 - **Worker as a service.** Keep the worker running as a service, and it picks up updates and new packages within a minute without a restart. <!-- src: venturi:97 -->
 - **Health page.** See if anything needs a look (a plain http address, no https redirect, reminders on without cron, Cloudflare in front without TRUST_PROXY), waiting and failed jobs, when the cron worker last ran, the cron line to copy, server checks and packages that didn't load. <!-- src: views/studio/settings/system.php:15 -->
 - **Retry failed jobs.** Try failed background jobs again, or clear them, with one button. <!-- src: views/studio/settings/system.php:64 -->
 - **Public demo mode.** Run a demo where each visitor gets a store of their own, full of a month of sales, for an hour. It refuses shared settings, runs nobody's code, sends no email, calls no outside service, and removes each store with every row and picture when its time is up. See [docs/DEMO.md](DEMO.md). <!-- src: app/Demo.php:1 -->
-- **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day. <!-- src: app/Core.php:97 -->
-- **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download. <!-- src: tests/run.php:245 -->
+- **Daily tidy-up.** Old visit marks, finished jobs, temporary files and old logs are cleared once a day. <!-- src: app/Core.php:113 -->
+- **Nothing extra to install.** Plain PHP and MySQL, with no add-on packages to download. <!-- src: tests/run.php:251 -->
 
 ## Quality (tests)
 
 - **Built-in checks.** One command runs Venturi's own checks and says which pass. <!-- src: tests/run.php:4 counted: 56 T::section() calls -->
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page and its AI answers, card payments on the order form, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois, ad platform, AI and Stripe services. <!-- src: tests/run.php:924 -->
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page and its AI answers, card payments on the order form, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois, ad platform, AI and Stripe services. <!-- src: tests/run.php:977 -->
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8. <!-- src: .github/workflows/tests.yml:1 -->
-- **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:613 -->
-- **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:798 -->
-- **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background. <!-- src: tests/run.php:535 -->
-- **Translations complete.** Each language is checked for missing, empty or broken phrases. <!-- src: tests/run.php:426 -->
-- **Bad packages refused.** The checks prove that unsafe or broken package zips are turned away. <!-- src: tests/run.php:342 -->
-- **Guides match the code.** The checks make sure the module and payment blueprints only describe things that exist. <!-- src: tests/run.php:379 -->
-- **Security rules tested.** Page security policies, encryption and address handling are checked on every run. <!-- src: tests/run.php:522 -->
+- **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values. <!-- src: tests/run.php:619 -->
+- **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder. <!-- src: tests/run.php:804 -->
+- **Colours checked.** Every colour choice is tested so words, marks and buttons stay readable on every background. <!-- src: tests/run.php:541 -->
+- **Translations complete.** Each language is checked for missing, empty or broken phrases. <!-- src: tests/run.php:432 -->
+- **Bad packages refused.** The checks prove that unsafe or broken package zips are turned away. <!-- src: tests/run.php:348 -->
+- **Guides match the code.** The checks make sure the module and payment blueprints only describe things that exist. <!-- src: tests/run.php:385 -->
+- **Security rules tested.** Page security policies, encryption and address handling are checked on every run. <!-- src: tests/run.php:528 -->

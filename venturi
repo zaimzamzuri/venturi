@@ -107,6 +107,12 @@ switch ($cmd) {
             if ((int) Venturi\Settings::get('worker_seen', '0') < time() - 50) {
                 Venturi\Settings::set('worker_seen', (string) time()); // Settings › System: "the worker ran 1 min ago"
             }
+            // One that fails mustn't hold up the jobs.
+            try {
+                Venturi\Core::catchUp();
+            } catch (Throwable $e) {
+                fwrite(STDERR, 'Database changes: ' . $e->getMessage() . "\n");
+            }
             Venturi\Visits::aggregate(24);
             if (Venturi\Demo::on() && ($gone = Venturi\Demo::sweep())) {
                 $out(gmdate('H:i:s') . " removed $gone demo store" . ($gone === 1 ? '' : 's'));
