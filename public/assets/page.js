@@ -92,7 +92,7 @@
       const sep = /^[A-Za-z]/.test(d.sym) && d.sym.length > 1 && !d.sym.includes('$') ? ' ' : '';
       return (minor < 0 ? '−' : '') + d.sym + sep + num;
     };
-    let discount = 0, discKind = '';
+    let discount = 0, discKind = '', total = 0;
     // Tax worked out the way the server does (app/Tax.php): per rate, the discount spread over the items by price.
     const taxOf = (items, sub, ship) => {
       if (d.taxRate === undefined) return 0;
@@ -124,7 +124,7 @@
       const physical = items.some(i => i.dataset.kind === 'physical');
       const ship = physical && +d.ship > 0 && !(+d.free > 0 && sub >= +d.free) ? +d.ship : 0;
       const tax = taxOf(items, sub, ship);
-      const total = Math.max(0, sub + ship - discount) + (d.taxIncl === '1' ? 0 : tax);
+      total = Math.max(0, sub + ship - discount) + (d.taxIncl === '1' ? 0 : tax);
       const trow = $('[data-row=tax]', form);
       if (trow) { trow.hidden = !tax; $('[data-sum=tax]', form).textContent = fmt(tax); }
       $('[data-sum=sub]', form).textContent = fmt(sub);
@@ -139,8 +139,11 @@
         addr.hidden = !need;
         $$('[data-req]', addr).forEach(i => { i.required = need; });
       }
+      form.dispatchEvent(new CustomEvent('vt:total'));
     };
     form.addEventListener('change', update);
+    // For card fields on this form (pay.js): what's owed now, and the discount the server worked out.
+    form.vt = { get total() { return total; }, fmt, discount(off, kind) { discount = off; discKind = kind; update(); } };
     update();
 
     // Discount codes are checked by the server.
@@ -156,7 +159,7 @@
         discount = r.ok ? +j.discount || 0 : 0;
         discKind = r.ok ? j.kind || '' : '';
         msg.textContent = j.message || '';
-        msg.style.color = r.ok ? '' : '#d1343a';
+        msg.style.color = r.ok ? '' : 'var(--bad)';
       } catch (e) { msg.textContent = 'Could not check the code. Try again.'; }
       cbtn.classList.remove('busy');
       update();
@@ -506,7 +509,7 @@
   const text = code && co && co.dataset['msg' + code.charAt(0).toUpperCase() + code.slice(1).replace(/[^a-z]/g, '')];
   if (text) {
     const p = document.createElement('p');
-    p.className = 'co-alert'; p.setAttribute('role', 'alert'); p.textContent = text;
+    p.className = 'co-alert'; p.setAttribute('role', 'alert'); p.textContent = text.replace('%s', () => co.vt ? co.vt.fmt(co.vt.total) : '');
     co.prepend(p);
     co.scrollIntoView({ block: 'start' });
   }

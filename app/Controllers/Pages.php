@@ -19,6 +19,24 @@ use Venturi\Subscriptions;
 
 final class Pages
 {
+    /**
+     * A font of ours for another site's frame on a shop's page: a payment service's card fields, so they
+     * look like the rest of the order form. Browsers want a file for that to say other sites may load it.
+     */
+    public function font(string $name): void
+    {
+        $file = ROOT . '/public/assets/fonts/' . $name . '.woff2';
+        if (!preg_match('/^[a-z]+(-[a-z]+)*$/', $name) || !is_file($file)) {
+            abort(404);
+        }
+        header('Content-Type: font/woff2');
+        header('Access-Control-Allow-Origin: *');
+        header('Cache-Control: public, max-age=31536000, immutable'); // its address carries ?v= and changes with it
+        header('X-Content-Type-Options: nosniff');
+        readfile($file);
+        exit;
+    }
+
     public function serve(string $path): void
     {
         [$store, $slug] = self::resolve($path);

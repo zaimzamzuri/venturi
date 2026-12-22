@@ -1,8 +1,9 @@
 <?php
 // Stripe: the buyer pays on Stripe Checkout, Stripe's own hosted payment page (cards, wallets and
-// the other methods turned on in the Stripe Dashboard). A return or a webhook counts only after the
-// Checkout Session is read back from Stripe's API with the secret key. When one-click upsells
-// follow, Checkout saves the card on a Stripe customer and chargeSaved() charges it again
+// the other methods turned on in the Stripe Dashboard), or right on the order form, in Stripe's
+// Payment Element (form.js), when the owner picks that. A return or a webhook counts only after the
+// Checkout Session or PaymentIntent is read back from Stripe's API with the secret key. When one-click
+// upsells follow, the card is saved on a Stripe customer and chargeSaved() charges it again
 // off-session. Refunds go through the Refunds API. README.md lists the Stripe docs this follows.
 
 declare(strict_types=1);
@@ -32,7 +33,7 @@ final class Gateway extends \Venturi\PaymentGateway
      */
     private const WHOLE_IN_CENTS = ['ISK', 'UGX'];
 
-    /** Languages Stripe Checkout can show (the locale parameter). */
+    /** Languages Stripe Checkout and Stripe's form fields can show (the locale parameter). */
     private const LOCALES = ['bg', 'cs', 'da', 'de', 'el', 'en', 'en-GB', 'es', 'es-419', 'et', 'fi', 'fil', 'fr', 'fr-CA', 'hr', 'hu', 'id',
         'it', 'ja', 'ko', 'lt', 'lv', 'ms', 'mt', 'nb', 'nl', 'pl', 'pt', 'pt-BR', 'ro', 'ru', 'sk', 'sl', 'sv', 'th', 'tr', 'vi', 'zh', 'zh-HK', 'zh-TW'];
 
@@ -46,7 +47,7 @@ final class Gateway extends \Venturi\PaymentGateway
         'card' => ['label' => 'Card', 'help' => 'Visa, Mastercard, American Express and more', 'buyer' => 'Card'],
         'apple_pay' => ['label' => 'Apple Pay', 'help' => 'iPhone, iPad and Safari on a Mac. Works through Card.', 'buyer' => 'Apple Pay'],
         'google_pay' => ['label' => 'Google Pay', 'help' => 'Android phones and Chrome. Works through Card.', 'buyer' => 'Google Pay'],
-        'link' => ['label' => 'Link', 'help' => 'Stripe\'s saved details for paying in one tap', 'buyer' => 'Link'],
+        'link' => ['label' => 'Link', 'help' => 'Stripe\'s saved details for paying in one tap. On your order form it adds a "save my information" box under the card fields', 'buyer' => 'Link'],
         'paypal' => ['label' => 'PayPal', 'help' => 'Europe and the UK', 'buyer' => 'PayPal'],
         'klarna' => ['label' => 'Klarna', 'help' => 'Pay later or in parts', 'buyer' => 'Klarna'],
         'fpx' => ['label' => 'FPX', 'help' => 'Online banking in Malaysia', 'buyer' => 'FPX'],
@@ -89,15 +90,35 @@ final class Gateway extends \Venturi\PaymentGateway
     /** Ways that aren't payment method types of their own. */
     private const WALLETS = ['apple_pay', 'google_pay', 'link'];
 
+    /** What an order form with Stripe's fields may load (docs.stripe.com/security/guide#content-security-policy). */
+    private const PAGE_LOADS = [
+        'script' => ['https://js.stripe.com', 'https://*.js.stripe.com'],
+        'frame' => ['https://js.stripe.com', 'https://*.js.stripe.com', 'https://hooks.stripe.com'],
+        'connect' => ['https://api.stripe.com'],
+    ];
+
+    /** Webhook events for payments made on the order form (Checkout's own are checkout.session.*). */
+    private const FORM_EVENTS = ['payment_intent.succeeded', 'payment_intent.payment_failed', 'payment_intent.canceled'];
+
     public function fields(): array
     {
         return [
             ['key' => 'secret_key', 'label' => 'Secret key', 'type' => 'secret', 'required' => true, 'placeholder' => 'sk_live_...',
                 'help' => 'Stripe Dashboard › Developers › API keys. With Test mode on, paste the test key (sk_test_...) instead.'],
+            ['key' => 'where', 'label' => 'Where buyers pay', 'type' => 'select', 'default' => 'page',
+                'options' => ['page' => 'On Stripe\'s page', 'form' => 'Right on your order form'],
+                'help' => 'On Stripe\'s page: the button takes buyers to Stripe, then back to you. Nothing of Stripe\'s runs on your page, so it stays light. '
+                    . 'On your order form: the card fields show right there, and buyers never leave your page. The fields are Stripe\'s own, so card numbers still never reach your site. '
+                    . 'They are heavy (about 2.3 MB the first time), so they load last, once a buyer gets near them.'],
+            ['key' => 'publishable_key', 'label' => 'Publishable key', 'type' => 'text', 'optional' => false, 'when' => 'where=form', 'placeholder' => 'pk_live_...',
+                'help' => 'It sits right above the secret key in Stripe. This one is public: your order forms carry it. With Test mode on, paste pk_test_... instead.'],
+            ['key' => 'layout', 'label' => 'Show the ways to pay', 'type' => 'select', 'when' => 'where=form', 'default' => 'tabs',
+                'options' => ['tabs' => 'Side by side', 'list' => 'In a list']],
             ['key' => 'webhook_secret', 'label' => 'Webhook signing secret', 'type' => 'secret', 'placeholder' => 'whsec_...',
                 'help' => 'Recommended. In Stripe Workbench › Webhooks, add a destination with the notification address shown here and the events '
                     . 'checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed and '
-                    . 'checkout.session.expired, then reveal its signing secret. Without it, payments are still confirmed when the buyer comes back from Stripe.'],
+                    . 'checkout.session.expired, then reveal its signing secret. Without it, payments are still confirmed when the buyer comes back from Stripe. '
+                    . 'For the card form on your order form, Venturi adds the events it needs when you save.'],
             ['key' => 'ways', 'label' => 'Ways to pay', 'type' => 'switches', 'required' => true, 'options' => self::WAYS,
                 'help' => 'Untick a way to stop offering it here. Stripe only ever shows ways that are on in your Stripe Dashboard '
                     . '(Settings › Payment methods) and take the order\'s currency. Apple Pay or Google Pay off: Venturi copies your '
@@ -127,13 +148,18 @@ final class Gateway extends \Venturi\PaymentGateway
         return null;
     }
 
+    public function afterSave(): ?string
+    {
+        return implode(' ', array_filter([$this->saveWays(), $this->saveForm()])) ?: null;
+    }
+
     /**
      * After a save: with Apple Pay or Google Pay turned off, copy the account's own payment method
      * configuration (what the Dashboard has on) into one named Venturi, with every way turned off
      * here off too. Checkout then uses it. A new configuration starts with everything off, so each
      * way is set. Kept per secret key: another account or mode makes its own.
      */
-    public function afterSave(): ?string
+    private function saveWays(): ?string
     {
         $off = $this->switchedOff('ways');
         if (!array_intersect(['apple_pay', 'google_pay'], $off)) {
@@ -177,8 +203,205 @@ final class Gateway extends \Venturi\PaymentGateway
         return null;
     }
 
+    // ---- Paying on the order form -------------------------------------------------------------------
+
+    public function onPage(array $page): ?array
+    {
+        // Stripe.js takes real payments on https pages only (test ones on http too).
+        if ($this->setting('where') !== 'form' || $this->formProblem() !== null || (!$this->testMode() && !str_starts_with((string) $page['origin'], 'https://'))) {
+            return null;
+        }
+        $currency = strtoupper((string) $page['currency']);
+        $off = $this->switchedOff('ways');
+        $csp = self::PAGE_LOADS;
+        if (!in_array('link', $off, true)) {
+            foreach (['frame', 'connect'] as $k) {
+                array_push($csp[$k], 'https://link.com', 'https://*.link.com');
+            }
+        }
+        return [
+            'data' => [
+                'key' => trim($this->setting('publishable_key')),
+                'locale' => $this->locale((string) $page['locale']),
+                'currency' => strtolower($currency),
+                'scale' => 10 ** ($this->stripeDecimals($currency) - $this->venturiDecimals($currency)), // the page's total to Stripe's amount
+                'country' => (string) $page['country'],
+                'name' => (string) $page['name'],
+                'layout' => $this->setting('layout'),
+                'font' => str_starts_with((string) ($page['font']['src'] ?? ''), 'https://') ? $page['font'] : null, // Stripe takes fonts from https only
+                'card' => !in_array('card', $off, true),
+                'off' => $this->typesOff(),
+                'wallets' => ['applePay' => in_array('apple_pay', $off, true) ? 'never' : 'auto',
+                    'googlePay' => in_array('google_pay', $off, true) ? 'never' : 'auto', 'link' => in_array('link', $off, true) ? 'never' : 'auto'],
+            ],
+            'csp' => $csp,
+            'try' => 'Pay with card 4242 4242 4242 4242, any future date and any CVC.',
+        ];
+    }
+
+    /** Why Stripe's fields can't show on the order form though the owner picked that (null when they can). */
+    private function formProblem(): ?string
+    {
+        if (!preg_match('/^pk_(test|live)_[A-Za-z0-9]{10,240}$/', trim($this->setting('publishable_key')), $m)) {
+            return trim($this->setting('publishable_key')) === '' ? 'Add your publishable key to show the card fields on your order form.'
+                : 'The publishable key should start with pk_live_ or pk_test_: copy it again from Stripe.';
+        }
+        if (($m[1] === 'test') !== $this->testMode()) {
+            return $this->testMode() ? 'Test mode is on but the publishable key is a live key: paste pk_test_... to show the card fields on your order form.'
+                : 'The publishable key is a test key: paste pk_live_... to show the card fields on your order form.';
+        }
+        return $this->kept('pair') === $this->pairMark() . '|no' ? 'The publishable key and the secret key aren\'t from the same Stripe account: copy both from one place.' : null;
+    }
+
+    /** After a save: check that the two keys belong together, then tell Stripe the shops' domains and the events it should send. */
+    private function saveForm(): ?string
+    {
+        if ($this->setting('where') !== 'form') {
+            return null;
+        }
+        if ($this->formProblem() === null) {
+            $this->checkPair();
+        }
+        if (($why = $this->formProblem()) !== null) {
+            return $why . ' Until then, buyers pay on Stripe\'s page.';
+        }
+        $urls = $this->notifyUrls();
+        $notes = [];
+        $http = array_filter($urls, fn($u) => !str_starts_with($u, 'https://'));
+        if ($http && !$this->testMode()) {
+            $notes[] = 'Real card fields need https, so buyers at ' . implode(', ', array_map(fn($u) => (string) parse_url($u, PHP_URL_HOST), $http)) . ' pay on Stripe\'s page.';
+        }
+        return implode(' ', array_filter([...$notes, $this->saveDomains(array_diff($urls, $http)), $this->saveEvents($urls)])) ?: null;
+    }
+
+    /**
+     * Do the publishable and secret keys belong to the same account? A SetupIntent (it moves no money) made
+     * with the secret key can be read with its own publishable key only. A restricted key that may not
+     * make one isn't checked.
+     */
+    private function checkPair(): void
+    {
+        if (str_starts_with($this->kept('pair'), $this->pairMark())) {
+            return;
+        }
+        $r = $this->call('POST', '/setup_intents', ['usage' => 'off_session']);
+        $id = (string) ($r['json']['id'] ?? '');
+        if ($r['status'] !== 200 || !$this->isId($id, 'seti_')) {
+            return;
+        }
+        $seen = $this->http('GET', self::API . '/setup_intents/' . rawurlencode($id) . '?client_secret=' . rawurlencode((string) $r['json']['client_secret']),
+            ['Authorization: Bearer ' . trim($this->setting('publishable_key')), 'Stripe-Version: ' . self::VERSION]);
+        $this->call('POST', '/setup_intents/' . rawurlencode($id) . '/cancel', []);
+        if ($seen['status'] === 200 || in_array($seen['status'], [400, 401, 404], true)) {
+            $this->keep('pair', $this->pairMark() . '|' . ($seen['status'] === 200 ? 'yes' : 'no'));
+        }
+    }
+
+    private function pairMark(): string
+    {
+        return substr(hash('sha256', $this->keyMark() . '|' . trim($this->setting('publishable_key'))), 0, 16);
+    }
+
+    /** Wallets (Apple Pay, Google Pay, Link) show on a shop's page only once Stripe knows its domain. */
+    private function saveDomains(array $urls): ?string
+    {
+        [$mark, $known] = array_pad(explode('|', $this->kept('domains'), 2), 2, '');
+        $known = $mark === $this->keyMark() ? array_filter(explode(',', $known)) : [];
+        $failed = $waiting = [];
+        $apple = !in_array('apple_pay', $this->switchedOff('ways'), true);
+        foreach (array_diff(array_map(fn($u) => strtolower((string) parse_url($u, PHP_URL_HOST)), $urls), $known) as $host) {
+            $r = $this->call('POST', '/payment_method_domains', ['domain_name' => $host]);
+            $off = fn(array $r) => $apple && $r['status'] === 200 && ($r['json']['apple_pay']['status'] ?? '') === 'inactive';
+            // Apple checks the address itself, and may not have managed yet: ask for one more check.
+            if ($off($r) && $this->isId($id = (string) ($r['json']['id'] ?? ''), 'pmd_')) {
+                $again = $this->call('POST', '/payment_method_domains/' . $id . '/validate', []);
+                $r = $again['status'] === 200 ? $again : $r;
+            }
+            if ($r['status'] !== 200) {
+                $failed[$host] = $this->error($r);
+            } elseif ($off($r)) {
+                $waiting[$host] = rtrim((string) ($r['json']['apple_pay']['status_details']['error_message'] ?? 'no reason given'), '. ');
+            } else {
+                $known[] = $host;
+            }
+        }
+        $this->keep('domains', $this->keyMark() . '|' . implode(',', $known));
+        return implode(' ', array_filter([
+            $failed ? 'Stripe didn\'t take ' . implode(', ', array_keys($failed)) . ' (' . reset($failed) . '), so Apple Pay, Google Pay and Link don\'t show there. Cards do.' : '',
+            $waiting ? 'Apple Pay doesn\'t show on ' . implode(', ', array_keys($waiting)) . ' yet (Stripe says: ' . reset($waiting) . '). Everything else does. Save here again later to check once more.' : '',
+        ])) ?: null;
+    }
+
+    /** The owner's webhook to this site also needs the events of payments made on the order form: add the missing ones. */
+    private function saveEvents(array $urls): ?string
+    {
+        if (trim($this->setting('webhook_secret')) === '') {
+            return null; // no webhook: payments are confirmed when the buyer's browser comes back
+        }
+        $r = $this->call('GET', '/webhook_endpoints?limit=100');
+        $done = false;
+        foreach ($r['status'] === 200 ? (array) ($r['json']['data'] ?? []) : [] as $w) {
+            if (!is_array($w) || !in_array($w['url'] ?? '', $urls, true) || !$this->isId((string) ($w['id'] ?? ''), 'we_')) {
+                continue;
+            }
+            $on = (array) ($w['enabled_events'] ?? []);
+            $done = in_array('*', $on, true) || !array_diff(self::FORM_EVENTS, $on)
+                || $this->call('POST', '/webhook_endpoints/' . $w['id'], ['enabled_events' => array_values(array_unique([...$on, ...self::FORM_EVENTS]))])['status'] === 200 || $done;
+        }
+        return $done ? null : 'Check that your webhook in Stripe also sends ' . implode(', ', self::FORM_EVENTS) . ': Venturi couldn\'t add them itself.';
+    }
+
+    /** A payment on the order form: a PaymentIntent, which form.js finishes in the buyer's browser. */
+    private function startForm(array $payment): array
+    {
+        $currency = strtoupper((string) $payment['currency']);
+        $buyer = (array) $payment['customer'];
+        $who = array_filter(['name' => mb_substr(trim((string) ($buyer['name'] ?? '')), 0, 250), 'phone' => mb_substr(trim((string) ($buyer['phone'] ?? '')), 0, 20)], 'strlen');
+        // Everything form.js tells Stripe's fields (amount, currency, ways off, card kept or not) must be the same here.
+        $body = [
+            'amount' => $this->toStripe((int) $payment['amount_minor'], $currency),
+            'currency' => strtolower($currency),
+            'automatic_payment_methods' => ['enabled' => 'true'],
+            'description' => $this->about($payment),
+            'metadata' => $this->meta($payment) + ['venturi_form' => '1'],
+        ];
+        if ($types = $this->typesOff()) {
+            $body['excluded_payment_method_types'] = $types;
+        }
+        $a = (array) ($buyer['address'] ?? []);
+        if (trim((string) ($a['line1'] ?? '')) !== '' && isset($who['name'])) {
+            $body['shipping'] = $who + ['address' => array_filter(['line1' => (string) $a['line1'], 'line2' => (string) ($a['line2'] ?? ''), 'city' => (string) ($a['city'] ?? ''),
+                'state' => (string) ($a['state'] ?? ''), 'postal_code' => (string) ($a['postcode'] ?? ''), 'country' => (string) ($a['country'] ?? '')], 'strlen')];
+        }
+        if (!in_array('card', $this->switchedOff('ways'), true)) {
+            $keep = !empty($payment['save_method']);
+            $body['payment_method_options'] = ['card' => ['setup_future_usage' => $keep ? 'off_session' : 'none']];
+            if ($keep) {
+                // One-click upsells or renewals follow: the card is kept on a Stripe customer, as Checkout does.
+                $email = trim((string) ($buyer['email'] ?? ''));
+                $r = $this->call('POST', '/customers', $who + ($email !== '' ? ['email' => $email] : []) + ['metadata' => $this->meta($payment)]);
+                if ($r['status'] !== 200 || !$this->isId((string) ($r['json']['id'] ?? ''), 'cus_')) {
+                    throw new \RuntimeException('Stripe did not make a customer to keep the card for: ' . $this->error($r));
+                }
+                $body['customer'] = (string) $r['json']['id'];
+            }
+        }
+        $r = $this->call('POST', '/payment_intents', $body);
+        $id = (string) ($r['json']['id'] ?? '');
+        $secret = (string) ($r['json']['client_secret'] ?? '');
+        if ($r['status'] !== 200 || !$this->isId($id, 'pi_') || $secret === '') {
+            throw new \RuntimeException('Stripe did not create a PaymentIntent: ' . $this->error($r));
+        }
+        return ['browser' => ['secret' => $secret, 'return_url' => $payment['return_url']], 'reference' => $id];
+    }
+
+    // ---- Taking a payment --------------------------------------------------------------------------
+
     public function start(array $payment): array
     {
+        if (!empty($payment['on_page'])) {
+            return $this->startForm($payment);
+        }
         $currency = strtoupper((string) $payment['currency']);
         $meta = $this->meta($payment);
         $name = trim((string) $payment['description']) !== '' ? (string) $payment['description'] : 'Order ' . $payment['order'];
@@ -196,17 +419,16 @@ final class Gateway extends \Venturi\PaymentGateway
             'cancel_url' => $payment['cancel_url'],
             'client_reference_id' => $payment['payment_id'],
             'metadata' => $meta,
-            'payment_intent_data' => ['description' => mb_substr('Order ' . $payment['order'] . ': ' . $name, 0, 500), 'metadata' => $meta],
+            'payment_intent_data' => ['description' => $this->about($payment), 'metadata' => $meta],
             'locale' => $this->locale((string) ($payment['locale'] ?? '')),
         ];
         $email = trim((string) ($payment['customer']['email'] ?? ''));
         if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($email) <= 800) {
             $body['customer_email'] = $email;
         }
-        // Ways turned off in Studio. Stripe ignores a type that doesn't apply (not on, other currency).
+        // Ways turned off in Studio.
         $off = $this->switchedOff('ways');
-        $types = array_values(array_diff($off, self::WALLETS));
-        if ($types) {
+        if ($types = $this->typesOff()) {
             $body['excluded_payment_method_types'] = $types;
         }
         if (in_array('link', $off, true)) {
@@ -241,16 +463,26 @@ final class Gateway extends \Venturi\PaymentGateway
             }
             // Snapshot events carry the object in data.object; thin events ("v1.") only name it.
             $type = preg_replace('/^v1\./', '', (string) ($event['type'] ?? ''));
-            $id = (string) ($event['data']['object']['id'] ?? $event['related_object']['id'] ?? '');
+            $object = (array) ($event['data']['object'] ?? []);
+            $id = (string) ($object['id'] ?? $event['related_object']['id'] ?? '');
+            // The event is signed, but its copy may be stale: the payment is read as it is now.
+            if (in_array($type, self::FORM_EVENTS, true) && $this->isId($id, 'pi_')) {
+                // Checkout's payments send these too: its own events confirm those.
+                $form = !$object || ($object['metadata']['venturi_form'] ?? '') === '1';
+                return $form && ($intent = $this->intent($id)) ? $this->formResult($intent, false) : null;
+            }
             if (!str_starts_with((string) $type, 'checkout.session.') || !$this->isId($id, 'cs_')) {
                 return null;
             }
-            // The event is signed, but its copy may be stale: read the session as it is now.
             $session = $this->session($id);
             return $session ? $this->result($session, (string) $type) : null;
         }
-        // The buyer came back: ask Stripe about the session start() created. Never the query fields.
+        // The buyer came back: ask Stripe about what start() made. Never the query fields.
         $ref = (string) ($request['reference'] ?? '');
+        if ($this->isId($ref, 'pi_')) {
+            $intent = $this->intent($ref);
+            return $intent ? $this->formResult($intent, true) : null;
+        }
         if (!$this->isId($ref, 'cs_')) {
             return null;
         }
@@ -265,7 +497,6 @@ final class Gateway extends \Venturi\PaymentGateway
         }
         $currency = strtoupper((string) $payment['currency']);
         $amount = $this->toStripe((int) $payment['amount_minor'], $currency);
-        $name = trim((string) $payment['description']) !== '' ? (string) $payment['description'] : 'Order ' . $payment['order'];
         // The same payment never charges twice, even if this request is sent again.
         $key = 'vt-pi-' . substr(hash('sha256', $this->marker() . '|' . $payment['payment_id'] . '|' . $savedMethod . '|' . $amount . '|' . $currency), 0, 48);
         $r = $this->call('POST', '/payment_intents', [
@@ -277,7 +508,7 @@ final class Gateway extends \Venturi\PaymentGateway
             'return_url' => $payment['return_url'],
             'off_session' => 'true',
             'confirm' => 'true',
-            'description' => mb_substr('Order ' . $payment['order'] . ': ' . $name, 0, 500),
+            'description' => $this->about($payment),
             'metadata' => $this->meta($payment),
         ], $key);
         $pi = $r['json'] ?? [];
@@ -307,7 +538,7 @@ final class Gateway extends \Venturi\PaymentGateway
         $ref = (string) ($payment['reference'] ?? '');
         $intent = '';
         if ($this->isId($ref, 'pi_')) {
-            $intent = $ref; // a one-click charge
+            $intent = $ref; // paid on the order form, or a one-click charge
         } elseif ($this->isId($ref, 'cs_')) {
             $session = $this->session($ref, false);
             $pi = $session['payment_intent'] ?? null;
@@ -364,6 +595,48 @@ final class Gateway extends \Venturi\PaymentGateway
         return $r['json'];
     }
 
+    /** A PaymentIntent as Stripe has it now (null when Stripe doesn't know it). */
+    private function intent(string $id): ?array
+    {
+        $r = $this->call('GET', '/payment_intents/' . rawurlencode($id) . '?' . http_build_query(['expand' => ['payment_method']]));
+        if ($r['status'] === 404) {
+            return null;
+        }
+        if ($r['status'] !== 200 || ($r['json']['object'] ?? '') !== 'payment_intent') {
+            throw new \RuntimeException('Stripe did not return PaymentIntent ' . $id . ': ' . $this->error($r));
+        }
+        return $r['json'];
+    }
+
+    /** What a PaymentIntent made for the order form proves, or null when it isn't one of this site's. $back: the buyer came back from it. */
+    private function formResult(array $pi, bool $back): ?array
+    {
+        $meta = is_array($pi['metadata'] ?? null) ? $pi['metadata'] : [];
+        $paymentId = (string) ($meta['venturi_payment_id'] ?? '');
+        if ($paymentId === '' || ($meta['venturi_form'] ?? '') !== '1' || !$this->same($this->marker(), (string) ($meta['venturi_site'] ?? ''))) {
+            return null;
+        }
+        $currency = strtoupper((string) ($pi['currency'] ?? ''));
+        $status = match ((string) ($pi['status'] ?? '')) {
+            'succeeded' => 'paid',
+            'canceled' => 'cancelled',
+            // Declined, or the bank's page was left without paying. The buyer can try again, and then it may still be paid.
+            'requires_payment_method' => $back || !empty($pi['last_payment_error']) ? 'failed' : 'pending',
+            default => 'pending',
+        };
+        $out = [
+            'payment_id' => $paymentId,
+            'status' => $status,
+            'amount_minor' => $this->fromStripe((int) ($pi[$status === 'paid' ? 'amount_received' : 'amount'] ?? -1), $currency) ?? -1,
+            'currency' => $currency,
+            'reference' => (string) ($pi['id'] ?? ''),
+        ];
+        if ($status === 'paid' && ($saved = $this->savedMethod($pi['customer'] ?? null, $pi['payment_method'] ?? null)) !== null) {
+            $out['saved_method'] = $saved;
+        }
+        return $out;
+    }
+
     /** What a Checkout Session proves, or null when it isn't one of this site's payments. */
     private function result(array $s, string $eventType): ?array
     {
@@ -388,18 +661,17 @@ final class Gateway extends \Venturi\PaymentGateway
             'currency' => $currency,
             'reference' => (string) ($s['id'] ?? ''),
         ];
-        if ($status === 'paid' && ($saved = $this->savedMethod($s)) !== null) {
+        $pm = is_array($s['payment_intent'] ?? null) ? ($s['payment_intent']['payment_method'] ?? null) : null;
+        if ($status === 'paid' && ($saved = $this->savedMethod($s['customer'] ?? null, $pm)) !== null) {
             $out['saved_method'] = $saved;
         }
         return $out;
     }
 
-    /** "cus_...|pm_..." when Checkout saved the card on a customer for later (off-session) charges. */
-    private function savedMethod(array $s): ?string
+    /** "cus_...|pm_..." when the card was saved on a customer for later (off-session) charges. */
+    private function savedMethod(mixed $customer, mixed $pm): ?string
     {
-        $customer = $s['customer'] ?? null;
         $customer = is_array($customer) ? (string) ($customer['id'] ?? '') : (string) ($customer ?? '');
-        $pm = is_array($s['payment_intent'] ?? null) ? ($s['payment_intent']['payment_method'] ?? null) : null;
         // Only a card attached to that customer: cards answer at once, so a charge is paid or not, never "processing".
         if (!$this->isId($customer, 'cus_') || !is_array($pm) || ($pm['type'] ?? '') !== 'card' || !$this->isId((string) ($pm['id'] ?? ''), 'pm_')) {
             return null;
@@ -448,6 +720,19 @@ final class Gateway extends \Venturi\PaymentGateway
         }
         $event = json_decode($body, true);
         return is_array($event) ? $event : null;
+    }
+
+    /** How a payment reads in the Stripe Dashboard: "Order 1042: Glow Serum". */
+    private function about(array $payment): string
+    {
+        $what = trim((string) $payment['description']);
+        return mb_substr('Order ' . $payment['order'] . ($what !== '' ? ': ' . $what : ''), 0, 500);
+    }
+
+    /** The payment method types turned off in Studio. Stripe ignores one that doesn't apply (not on, other currency). */
+    private function typesOff(): array
+    {
+        return array_values(array_diff($this->switchedOff('ways'), self::WALLETS));
     }
 
     /** What every Stripe object made for a payment carries, so webhooks find their payment. */

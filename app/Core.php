@@ -13,6 +13,7 @@ final class Core
     {
         Jobs::handle('mail', [Mailer::class, 'deliver']);
         Jobs::handle('publish', fn(array $p) => Publisher::store((int) $p['store_id']));
+        Jobs::handle('venturi.addresses', fn() => Packages::addressesChanged());
         Jobs::handle('order.paid', fn(array $p) => Orders::afterPaid((int) $p['order_id'], (bool) ($p['first'] ?? true)));
         Jobs::handle('order.placed', fn(array $p) => Orders::afterPlaced((int) $p['order_id']));
         Jobs::handle('daily', fn() => self::daily());
@@ -69,6 +70,7 @@ final class Core
         }
         Settings::set('site_url', $here);
         if ($was !== '') {
+            Jobs::push('venturi.addresses');
             foreach (Db::all('SELECT id FROM stores WHERE deleted_at IS NULL') as $s) {
                 Jobs::push('publish', ['store_id' => (int) $s['id']]);
             }

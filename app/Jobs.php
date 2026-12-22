@@ -13,6 +13,8 @@ final class Jobs
     private const BACKOFF = [60, 300, 1800, 7200, 21600];
     private static array $handlers = [];
     private static bool $background = false;
+    /** This request changed what the pages show: don't wait for the next round. */
+    private static bool $soon = false;
 
     /** Register what runs a job type: fn(array $payload): void. Throw to retry later. */
     public static function handle(string $type, callable $fn): void
@@ -32,6 +34,7 @@ final class Jobs
 
     public static function push(string $type, array $payload = [], int $delaySeconds = 0, int $maxAttempts = 6): int
     {
+        self::$soon = self::$soon || ($type === 'publish' && $delaySeconds === 0);
         return Db::insert('jobs', [
             'type' => $type,
             'payload' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -41,8 +44,8 @@ final class Jobs
         ]);
     }
 
-    /** Run due jobs for up to $seconds. Returns how many ran. */
-    public static function work(int $seconds = 50, int $max = 500): int
+    /** Run due jobs for up to $seconds, only those of one $type when it is given. Returns how many ran. */
+    public static function work(int $seconds = 50, int $max = 500, ?string $type = null): int
     {
         $until = microtime(true) + $seconds;
         $ran = 0;
@@ -51,7 +54,7 @@ final class Jobs
         try {
             while ($ran < $max && microtime(true) < $until) {
                 Packages::refreshModules();
-                $job = self::claim();
+                $job = self::claim($type);
                 if (!$job) {
                     break;
                 }
@@ -75,8 +78,10 @@ final class Jobs
     }
 
     /**
-     * After the response is sent, run a few jobs, at most once per 20 s for the whole site. PHP-FPM and LiteSpeed's
-     * PHP (lsphp) can hand the visitor their page first; elsewhere (mod_php, CGI) the cron line does this work best.
+     * After the response is sent, run a few jobs, at most once per 20 s for the whole site. Pages this very request
+     * changed don't wait for that, nor for older jobs: whoever saved something in Studio looks at the page next.
+     * PHP-FPM and LiteSpeed's PHP (lsphp) can hand the visitor their page first; elsewhere (mod_php, CGI) the cron
+     * line does this work best.
      */
     public static function afterResponse(): void
     {
@@ -84,11 +89,14 @@ final class Jobs
             return;
         }
         $lock = STORAGE . '/tmp/after-response.lock';
-        if (is_file($lock) && filemtime($lock) > time() - 20) {
-            return;
+        $recent = is_file($lock) && filemtime($lock) > time() - 20;
+        if (!$recent) {
+            @touch($lock);
         }
-        @touch($lock);
-        register_shutdown_function(function () {
+        register_shutdown_function(function () use ($recent) {
+            if ($recent && !self::$soon) {
+                return;
+            }
             // Hand the visitor their page before the jobs start. LiteSpeed has its own name for this, and without it
             // the visitor would wait for every email, ad event and webhook (measured: 2 s of jobs, 2 s of waiting).
             if (function_exists('fastcgi_finish_request')) {
@@ -97,19 +105,25 @@ final class Jobs
                 litespeed_finish_request();
             }
             try {
-                Visits::aggregate(2);
-                self::work(8, 25);
+                if (self::$soon) {
+                    self::work(8, 10, 'publish');
+                }
+                if (!$recent) {
+                    Visits::aggregate(2);
+                    self::work(8, 25);
+                }
             } catch (\Throwable $e) {
                 Log::error($e);
             }
         });
     }
 
-    private static function claim(): ?array
+    private static function claim(?string $type): ?array
     {
-        return Db::tx(function () {
+        return Db::tx(function () use ($type) {
             $job = Db::one('SELECT * FROM jobs WHERE done_at IS NULL AND failed_at IS NULL AND run_at <= ?
-                            AND (locked_until IS NULL OR locked_until < ?) ORDER BY run_at, id LIMIT 1 FOR UPDATE SKIP LOCKED', [now(), now()]);
+                            AND (locked_until IS NULL OR locked_until < ?)' . ($type !== null ? ' AND type = ?' : '') . '
+                            ORDER BY run_at, id LIMIT 1 FOR UPDATE SKIP LOCKED', $type !== null ? [now(), now(), $type] : [now(), now()]);
             if ($job) {
                 Db::update('jobs', ['locked_until' => gmdate('Y-m-d H:i:s', time() + 120), 'attempts' => (int) $job['attempts'] + 1], 'id = ?', [$job['id']]);
                 $job['attempts'] = (int) $job['attempts'] + 1;

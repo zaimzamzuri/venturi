@@ -139,6 +139,8 @@ final class Blocks
                 ['k' => 'heading', 't' => 'text', 'l' => 'Heading'],
                 ['k' => 'button', 't' => 'text', 'l' => 'Button text', 'p' => 'Complete my order'],
                 ['k' => 'note', 't' => 'text', 'l' => 'Small note under the button'],
+                ['k' => 'pay', 't' => 'seg', 'l' => 'Card form', 'o' => ['auto' => 'As in Payments', 'away' => 'Service\'s page'],
+                    'h' => 'Some payment methods, like Stripe, can show their card form right here: turn it on in Payments. Pick "Service\'s page" to leave it out of this form. To see which sells more, run a split test with one of each.'],
             ], 'only' => ['checkout'], 'hint' => 'Products, extra offer, fields and payment methods are in the step\'s settings.'],
             'optin' => ['Sign-up form', 'form', 'Forms', [
                 ['k' => 'heading', 't' => 'text', 'l' => 'Heading'],

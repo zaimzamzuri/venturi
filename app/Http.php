@@ -72,14 +72,15 @@ final class Http
         return ['status' => $status, 'body' => (string) $out, 'json' => is_array($json) ? $json : null, 'headers' => $answer];
     }
 
+    /** The same as HTTP_TEST_MAP, for stand-ins that tests/run.php starts itself. */
+    public static array $standIns = [];
+
     /** Test installs send a service's requests to a local stand-in (config: HTTP_TEST_MAP = ['https://api.stripe.com' => 'http://127.0.0.1:8096/stripe']). */
     private static function mapped(string $url): string
     {
-        if (defined('HTTP_TEST_MAP') && is_array(HTTP_TEST_MAP)) {
-            foreach (HTTP_TEST_MAP as $from => $to) {
-                if (str_starts_with($url, $from)) {
-                    return $to . substr($url, strlen($from));
-                }
+        foreach (self::$standIns + (defined('HTTP_TEST_MAP') && is_array(HTTP_TEST_MAP) ? HTTP_TEST_MAP : []) as $from => $to) {
+            if (str_starts_with($url, $from)) {
+                return $to . substr($url, strlen($from));
             }
         }
         return $url;

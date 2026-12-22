@@ -22,6 +22,7 @@ use Venturi\Demo;
 use Venturi\Controllers\Install;
 use Venturi\Flow;
 use Venturi\Hooks;
+use Venturi\Http;
 use Venturi\Jobs;
 use Venturi\Lang;
 use Venturi\Markdown;
@@ -164,6 +165,56 @@ function zip_of(array $files): string
     }
     $zip->close();
     return $path;
+}
+
+/** Start one of the stand-ins (or the app itself, serve.php) with PHP's own server: [its process, its address]. */
+function serve(string $script, array $env): array
+{
+    do {
+        $port = random_int(18100, 19800);
+        $free = @stream_socket_server("tcp://127.0.0.1:$port");
+    } while (!$free);
+    fclose($free);
+    $log = ['file', STORAGE . '/' . basename($script, '.php') . '.log', 'a'];
+    $proc = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", ROOT . "/tests/$script"], [['pipe', 'r'], $log, $log], $pipes, null, $env + getenv());
+    for ($i = 0; $i < 100 && !($up = @fsockopen('127.0.0.1', $port, timeout: 1)); $i++) {
+        usleep(50000);
+    }
+    return [$proc, "http://127.0.0.1:$port"];
+}
+
+/** A buyer's browser: it keeps its cookies. $go('/path', ['a' => 'b']) sends a form, a string goes as it is, nothing at all is a visit. */
+function browser(string $base): Closure
+{
+    $c = curl_init();
+    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => '', CURLOPT_TIMEOUT => 20]);
+    return function (string $path, array|string|null $post = null, array $headers = []) use ($c, $base): array {
+        $got = [];
+        curl_setopt_array($c, [CURLOPT_URL => str_starts_with($path, 'http') ? $path : $base . $path, CURLOPT_HTTPHEADER => [...$headers, 'Expect:'],
+            CURLOPT_HEADERFUNCTION => function ($c, string $line) use (&$got): int {
+                [$k, $v] = array_pad(explode(':', $line, 2), 2, '');
+                $got[strtolower($k)][] = trim($v);
+                return strlen($line);
+            }] + ($post === null ? [CURLOPT_HTTPGET => true] : [CURLOPT_POST => true, CURLOPT_POSTFIELDS => is_array($post) ? http_build_query($post) : $post]));
+        $body = (string) curl_exec($c);
+        return ['status' => (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE), 'body' => $body, 'json' => json_decode($body, true), 'headers' => $got, 'to' => $got['location'][0] ?? ''];
+    };
+}
+
+/** The example package of the payment guide, put together from the guide's own text, with its form on the order form: [name => contents]. */
+function guide_example(string $guide): array
+{
+    $block = fn(string $after, string $lang) => preg_match('/' . preg_quote($after, '/') . '.*?```' . $lang . "\n(.*?)```/s", $guide, $m) ? $m[1] : '';
+    $extra = $block('**In gateway.php**', 'php');
+    [$fields, $rest] = array_pad(explode('    /** What an order form needs', $extra, 2), 2, '');
+    [$onPage, $start] = array_pad(explode("    // at the top of start()\n", '    /** What an order form needs' . $rest, 2), 2, '');
+    $php = $block('**gateway.php**', 'php');
+    $php = str_replace("        return [\n            ['key' => 'api_key'", "        return [\n" . str_replace("    // in fields()\n", '', $fields) . "            ['key' => 'api_key'", $php);
+    $php = str_replace("    public function start(array \$payment): array\n    {\n", $onPage . "    public function start(array \$payment): array\n    {\n" . $start, $php);
+    $m = json_decode($block('## 6. A complete example', 'json'), true) ?: [];
+    preg_match('/\*\*In venturi\.json\*\*: `"capabilities": (\[[^`]*\])` and\s+`"requires": "([\d.]+)"`/', $guide, $over);
+    return ['venturi.json' => json_encode(['capabilities' => json_decode($over[1] ?? '[]', true), 'requires' => $over[2] ?? ''] + $m, JSON_PRETTY_PRINT),
+        'gateway.php' => $php, 'form.js' => $block('**form.js**', 'js'), 'icon.svg' => $block('**icon.svg**', 'svg')];
 }
 
 /** The placeholders in a phrase ("%s", "{name}"), sorted, so a translation must keep the same ones. */
@@ -316,6 +367,13 @@ T::section('Upload checks refuse bad packages', function () {
     $shell = Packages::inspectZip(zip_of(['venturi.json' => $manifest(), 'icon.svg' => $icon,
         'module.php' => str_replace("{\n}", "{\n    public function boot(): void { shell_exec('ls'); }\n}", $module)]));
     T::ok('warns about shell_exec()', $shell['ok'] && $shell['warnings'] !== []);
+    $pay = ['venturi.json' => $manifest(['type' => 'payment', 'capabilities' => ['redirect', 'on_page']]), 'icon.svg' => $icon,
+        'gateway.php' => "<?php\nnamespace Pkg\\BadProbe;\n\nfinal class Gateway extends \\Venturi\\PaymentGateway\n{\n    public function fields(): array { return []; }\n"
+            . "    public function start(array \$payment): array { return ['url' => '/']; }\n    public function confirm(array \$request): ?array { return null; }\n}\n"];
+    $without = Packages::inspectZip(zip_of($pay));
+    $with = Packages::inspectZip(zip_of($pay + ['form.js' => "Venturi.payForm('bad-probe', async () => ({}));\n"]));
+    T::ok('a payment method that says it has a form on the order form needs its form.js', !$without['ok'] && str_contains((string) ($without['error'] ?? ''), 'form.js') && $with['ok'],
+        ($without['error'] ?? 'accepted without') . ' / ' . ($with['error'] ?? 'accepted with'));
 });
 
 T::section('The guides for AI match the code', function () {
@@ -335,6 +393,23 @@ T::section('The guides for AI match the code', function () {
     foreach ((new ReflectionClass(PaymentGateway::class))->getMethods(ReflectionMethod::IS_ABSTRACT) as $m) {
         T::ok("PAYMENT_PACKAGE_BLUEPRINT.md explains {$m->name}()", str_contains($pay, $m->name . '('));
     }
+    // The guide's own example, uploaded as an owner would, with its card form on the order form.
+    $files = guide_example($pay);
+    $r = Packages::inspectZip(zip_of($files));
+    T::ok('the payment guide\'s example is a package Studio takes, form and all', $r['ok'] && $r['warnings'] === [], implode(' ', [$r['error'] ?? '', ...($r['details'] ?? []), ...($r['warnings'] ?? [])]));
+    if ($r['ok']) {
+        file_put_contents(STORAGE . '/tmp/examplepay.php', $files['gateway.php']);
+        require STORAGE . '/tmp/examplepay.php';
+        $g = (new Pkg\Examplepay\Gateway())->bind(json_decode($files['venturi.json'], true), ['where' => 'form', 'public_key' => 'pub_1', 'test_mode' => '1']);
+        $at = ['currency' => 'USD', 'country' => 'US', 'locale' => 'en', 'name' => 'x', 'origin' => 'https://x.example.com', 'font' => null];
+        T::same('... its form gets the public key and may load the service\'s script', [$g->onPage($at)['data']['key'] ?? '', $g->onPage($at)['csp']['script'] ?? []], ['pub_1', ['https://js.examplepay.test']]);
+        T::same('... and there is none until the owner picks it', (new Pkg\Examplepay\Gateway())->bind(json_decode($files['venturi.json'], true), ['public_key' => 'pub_1'])->onPage($at), null);
+    }
+    preg_match('/\| In form\.js \|.*?\n\n/s', $pay, $m);
+    preg_match_all('/`order\.(\w+)`/', $m[0] ?? '', $told);
+    preg_match('/function order\(box\) \{\s*return \{(.*?)\n    \}/s', (string) file_get_contents(ROOT . '/public/assets/pay.js'), $m);
+    preg_match_all('/^        (?:get )?(\w+)(?:\(\)|,)/m', $m[1] ?? '', $has);
+    T::same('what the guide says form.js knows about the order is what pay.js gives it', array_values(array_unique($told[1])), array_values(array_intersect(['total', 'keep', 'buyer', 'form'], $has[1])));
     $fired = [];
     foreach (php_files([ROOT . '/app', ROOT . '/packages']) as $f) {
         preg_match_all("/Hooks::(?:fire|filter)\\(\\s*'([a-z_.]+)'/", (string) file_get_contents($f), $m);
@@ -478,6 +553,7 @@ T::section('Page colours always read well', function () {
                 'accent words' => $c($v['accent-text'], $v['bg']) >= 4.5 && $c($v['accent-text'], $v['soft']) >= 4.5,
                 'accent words in dark sections' => $c($v['accent-on-dark'], '#111216') >= 4.5 && $c($v['accent-on-dark'], '#18191e') >= 4.5,
                 'words in accent sections' => $c($v['accent-ink'], $a) >= 4.5,
+                'error words, also in their pale red box' => min(array_map(fn($b) => min($c($v['bad'], $b), $c($v['bad'], Theme::mix($b, '#e5484d', 0.1))), [$v['bg'], $v['soft']])) >= 4.5,
                 'chosen-option mark' => $c($v['accent-mark'], $v['bg']) >= 3 && $c($v['accent-mark'], $tint) >= 3,
                 'button words' => $c($v['btn-ink'], $v['btn-bg']) >= 4.5 && $c($v['dark-btn-ink'], $v['dark-btn']) >= 4.5,
                 'buttons stand out' => $c($v['btn-bg'], $v['bg']) >= 1.25 && $c($v['dark-btn'], '#111216') >= 1.25,
@@ -500,6 +576,8 @@ T::section('Page colours always read well', function () {
     T::same('headings are normal width unless the store picks otherwise, and a made-up width is normal', [Theme::merge([])['headings'], Theme::merge(['headings' => 'huge'])['headings']], ['normal', 'normal']);
     T::ok('narrow and wide headings reach the page as --hw', str_contains(Theme::vars([]), '--hw:100%;') && str_contains(Theme::vars(['headings' => 'narrow']), '--hw:88%;') && str_contains(Theme::vars(['headings' => 'wide']), '--hw:112%;'));
     $css = (string) file_get_contents(ROOT . '/views/page/page.css');
+    preg_match('/\.tone-dark\{[^}]*--bg:(#\w+)[^}]*--soft:(#\w+)[^}]*--bad:(#\w+)/', $css, $m);
+    T::ok('... error words in dark sections too', $m && min(array_map(fn($b) => min(Theme::contrast($m[3], $b), Theme::contrast($m[3], Theme::mix($b, '#e5484d', 0.1))), ['#111216', $m[1], $m[2]])) >= 4.5);
     T::ok('page headings and prices take their width from --hw, normal by default', substr_count($css, 'font-stretch:var(--hw,100%)') === 3 && !preg_match('/font-stretch:1\d\d%/', $css));
 });
 
@@ -985,6 +1063,17 @@ if ($testDb === '') {
         Jobs::work(10);
         T::ok('jobs know they run in the background (their links use the address Studio remembered, not the host name of the request they run after)',
             $seen === true && !Jobs::inBackground());
+        // Someone saves in Studio, then looks at the page: it must not wait for what is already in line.
+        Db::run('DELETE FROM jobs');
+        $soon = new ReflectionProperty(Jobs::class, 'soon');
+        $soon->setValue(null, false);
+        $n = count($ran);
+        Jobs::push('t.ok', ['n' => 3]);
+        $was = $soon->getValue();
+        Jobs::push('publish', ['store_id' => 0]);
+        T::same('a change to the pages is noted, so it runs right after the page that made it', [$was, $soon->getValue()], [false, true]);
+        T::same('... before older jobs, which keep their turn', [Jobs::work(10, 10, 'publish'), count($ran) - $n, (int) Db::value("SELECT COUNT(*) FROM jobs WHERE type = 't.ok' AND done_at IS NULL")], [1, 0, 1]);
+        $soon->setValue(null, false);
         $line = Jobs::cronLine();
         T::ok('the cron line Studio shows runs the worker every minute with this very PHP (a plain `php` in cron can be another version)',
             str_starts_with($line, '* * * * * ' . PHP_BINARY . ' ') && str_contains($line, 'venturi worker >/dev/null 2>&1'));
@@ -3010,6 +3099,371 @@ PHP);
             Db::update('flows', ['status' => 'draft'], 'id = ?', [$fid]);
         }
     });
+
+    // Stripe's card form on the order form, against tests/fake-stripe.php, with the app itself behind tests/serve.php.
+    $stripe = function (callable $checks) use (&$W, $testDb) {
+        $was = [Packages::settings('stripe'), !empty(Packages::get('stripe')['enabled']), Settings::get('site_url', '')];
+        [$fake, $api] = serve('fake-stripe.php', ['FAKE_STRIPE_DIR' => STORAGE . '/fake-stripe']);
+        [$web, $shop] = serve('serve.php', ['VENTURI_TEST_DB' => $testDb, 'VENTURI_TEST_STORAGE' => STORAGE, 'VENTURI_TEST_MAP' => json_encode(['https://api.stripe.com' => $api])]);
+        Http::$standIns = ['https://api.stripe.com' => $api];
+        /** What the stand-in was asked and holds; with $set, changes it first. */
+        $at = fn(string $what = '', ?array $set = null) => json_decode((string) file_get_contents($api . '/_control' . $what, false,
+            stream_context_create(['http' => $set === null ? [] : ['method' => 'POST', 'header' => 'Content-Type: application/json', 'content' => json_encode($set)]])), true);
+        /** The settings as Studio saves them, and what is said after a save. */
+        $use = function (array $s = []): PaymentGateway {
+            Packages::saveSettings('stripe', $s + ['where' => 'form', 'secret_key' => 'sk_' . 'test_TheAccountsOwnSecret', 'publishable_key' => 'pk_test_TheAccountsOwnPublic', 'layout' => 'tabs', 'test_mode' => '1', 'ways' => '']);
+            Packages::forget();
+            return Packages::gateway('stripe');
+        };
+        $say = fn() => Packages::afterSave(Packages::get('stripe'), Packages::gateway('stripe'));
+        /** A live flow selling the serum: its steps. */
+        $flow = function (string $template) use (&$W): array {
+            $id = Flow::create($W['store'], 'Card ' . $template, $template, Db::one('SELECT * FROM products WHERE id = ?', [$W['serum']]));
+            Db::update('flows', ['status' => 'live'], 'id = ?', [$id]);
+            return Db::all('SELECT * FROM steps WHERE flow_id = ? ORDER BY position', [$id]);
+        };
+        Db::run('UPDATE products SET stock = 100, active = 1 WHERE id = ?', [$W['serum']]);
+        Packages::setEnabled('stripe', true);
+        $at('', []); // a Stripe account nobody has used yet
+        touch(STORAGE . '/tmp/after-response.lock', time() + 7200); // the web side leaves the jobs of other checks alone
+        try {
+            $checks($at, $use, $say, $flow, $shop);
+        } finally {
+            proc_terminate($fake);
+            proc_terminate($web);
+            Http::$standIns = [];
+            @unlink(STORAGE . '/tmp/after-response.lock');
+            Packages::saveSettings('stripe', $was[0]);
+            Packages::setEnabled('stripe', $was[1]);
+            Settings::set('site_url', $was[2]);
+            Packages::forget();
+        }
+    };
+
+    T::section('Stripe on the order form: saving the settings', fn() => $stripe(function ($at, $use, $say) use (&$W) {
+        $here = fn() => Publisher::onPage(Packages::gatewaysFor('MYR')['stripe'], $W['store']);
+        $asked = fn(string $what) => array_values(array_filter($at()['calls'], fn($c) => str_starts_with($c[0] . ' ' . $c[1], $what)));
+        Settings::set('site_url', 'http://kedai.example.com');
+        $g = $use(['publishable_key' => '']);
+        T::ok('no publishable key: Studio says so, and buyers pay on Stripe\'s page until then', $g->ready() === null && str_starts_with((string) $say(), 'Add your publishable key') && $here() === null);
+        $use(['publishable_key' => 'pk_' . 'live_TheAccountsOwnPublic']);
+        T::ok('a live key in test mode is noticed', str_contains((string) $say(), 'is a live key') && $here() === null);
+        $use(['publishable_key' => 'pk_test_SomebodyElsesPublic']);
+        T::ok('keys of two Stripe accounts are noticed', str_contains((string) $say(), 'aren\'t from the same Stripe account') && $here() === null);
+        T::ok('... and it stays on the settings page until the next save', str_contains(Packages::settings('stripe')['_note'] ?? '', 'same Stripe account'));
+        $use();
+        T::same('two keys that belong together: nothing to say, and the card form shows', [$say(), Packages::settings('stripe')['_note'] ?? '', $here() !== null], [null, '', true]);
+        T::ok('what the check made at Stripe is closed again', array_column(array_filter($at()['objects'], fn($o) => $o['object'] === 'setup_intent'), 'status') === ['canceled', 'canceled']);
+        $n = count($at()['calls']);
+        T::same('saved again, Stripe isn\'t asked twice', [$say(), count($at()['calls']) - $n], [null, 0]);
+
+        // Apple Pay, Google Pay and Link want to know the shop's address, over https.
+        T::same('a shop on http has no address to give Stripe', $asked('POST payment_method_domains'), []);
+        Settings::set('site_url', 'https://kedai.example.com');
+        $at('/set', ['apple' => 'later']);
+        T::same('over https, Stripe is told the shop\'s address, and asked to check it again when Apple Pay isn\'t on at once', [$say(), array_map(fn($c) => $c[2]['domain_name'] ?? 'validate', $asked('POST payment_method_domains'))],
+            [null, ['kedai.example.com', 'validate']]);
+        $n = count($at()['calls']);
+        $say();
+        T::same('... once', count($at()['calls']) - $n, 0);
+        Settings::set('site_url', 'https://baru.example.com');
+        $at('/set', ['apple' => 'inactive']);
+        T::same('an address Apple Pay can\'t use yet: said with Stripe\'s reason', $say(), 'Apple Pay doesn\'t show on baru.example.com yet (Stripe says: Unable to verify the domain). Everything else does. Save here again later to check once more.');
+        $at('/set', ['apple' => 'later']);
+        T::same('... the next save asks again, and then it does', $say(), null);
+        Settings::set('site_url', 'https://lagi.example.com');
+        $at('/set', ['fail' => ['payment_method_domains']]);
+        T::ok('an address Stripe doesn\'t take: said, and cards still show', str_contains((string) $say(), 'Stripe didn\'t take lagi.example.com') && $here() !== null);
+        $at('/set', ['fail' => []]);
+        Packages::forget();
+        Packages::addressesChanged();
+        T::ok('a store\'s address that changes later is given to Stripe without a save', in_array('lagi.example.com', array_column($at()['objects'], 'domain_name'), true) && (Packages::settings('stripe')['_note'] ?? '') === '');
+
+        // The owner's webhook also needs the events of payments made on the order form.
+        $hook = 'https://lagi.example.com/_v/pay/stripe/notify';
+        $form = ['payment_intent.succeeded', 'payment_intent.payment_failed', 'payment_intent.canceled'];
+        $use(['webhook_secret' => 'whsec_probe']);
+        T::ok('a webhook secret without a webhook to this shop at Stripe: says which events it needs', str_contains((string) $say(), implode(', ', $form)));
+        $at('/set', ['webhooks' => ['we_own' => ['url' => $hook, 'enabled_events' => ['checkout.session.completed', 'charge.refunded']], 'we_other' => ['url' => 'https://else.example.com/x', 'enabled_events' => ['charge.refunded']]]]);
+        T::same('the shop\'s webhook gets the missing events and keeps its own; another one is left alone', [$say(), $at()['webhooks']['we_own']['enabled_events'], $at()['webhooks']['we_other']['enabled_events']],
+            [null, ['checkout.session.completed', 'charge.refunded', ...$form], ['charge.refunded']]);
+        $at('/set', ['webhooks' => ['we_own' => ['url' => $hook, 'enabled_events' => ['*']]]]);
+        T::same('... one that gets every event stays as it is', [$say(), $at()['webhooks']['we_own']['enabled_events']], [null, ['*']]);
+        T::same('Stripe refused nothing else it was asked', array_values(array_filter($at()['refused'], fn($r) => !str_contains($r, 'Invalid API Key provided: pk_test_'))), []);
+
+        // Real money needs https.
+        $live = ['test_mode' => '0', 'secret_key' => 'sk_' . 'live_TheAccountsOwnSecret', 'publishable_key' => 'pk_' . 'live_TheAccountsOwnPublic'];
+        $use($live);
+        $https = $here();
+        Settings::set('site_url', 'http://kedai.example.com');
+        T::ok('live: only on https; on http buyers pay on Stripe\'s page', $https !== null && $https['test'] === null && $here() === null);
+        T::ok('fields that aren\'t optional don\'t say they are', array_column($use()->fields(), 'optional', 'key')['publishable_key'] === false);
+        $use(['where' => 'page']);
+        T::ok('"On Stripe\'s page" shows no form and tells Stripe nothing', $here() === null && $say() === null);
+    }));
+
+    T::section('Stripe on the order form: the page', fn() => $stripe(function ($at, $use, $say, $flow, $shop) use (&$W) {
+        Settings::set('site_url', 'https://kedai.example.com');
+        [$sales, $co] = $flow('sales');
+        [, $offers] = $flow('upsell');
+        $page = function (array $step, bool $preview = false, ?array $doc = null) use (&$W): array {
+            $v = Db::one('SELECT * FROM variants WHERE step_id = ? ORDER BY id LIMIT 1', [$step['id']]);
+            return Publisher::html($doc ?? json_col($v['doc']), Publisher::context($step, $v, $preview, null, $W['store']));
+        };
+        $with = fn(string $html) => preg_match('/data-with="([^"]*)"/', $html, $m) ? json_decode(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5), true) : null;
+        $use();
+        [$html, $csp] = $page($co);
+        $d = $with($html);
+        T::same('the order form carries what Stripe\'s fields need', [$d['key'] ?? '', $d['currency'] ?? '', $d['scale'] ?? 0, $d['country'] ?? '', $d['locale'] ?? '', $d['name'] ?? '', $d['layout'] ?? '', $d['card'] ?? false, $d['off'] ?? null],
+            ['pk_test_TheAccountsOwnPublic', 'myr', 1, 'MY', 'ms', 'Kedai Ujian', 'tabs', true, []]);
+        T::ok('... never the secret key', !str_contains($html, 'sk_' . 'test'));
+        T::ok('... its script, and a place that stays away without scripts', str_contains($html, '/assets/pay.js?v=') && str_contains($html, 'data-pay-form="stripe"')
+            && str_contains((string) file_get_contents(ROOT . '/views/page/page.css'), '@media (scripting:none){.pay-form{display:none}}'));
+        $rule = function (string $csp, string $k): string { return preg_match("/(?:^|; )$k ([^;]*)/", $csp, $m) ? $m[1] : ''; };
+        T::ok('the page\'s security policy lets Stripe in, for scripts, frames and requests', str_contains($rule($csp, 'script-src'), 'https://js.stripe.com') && str_contains($rule($csp, 'frame-src'), 'https://hooks.stripe.com')
+            && str_contains($rule($csp, 'connect-src'), 'https://api.stripe.com') && str_contains($rule($csp, 'frame-src'), 'https://link.com') && !str_contains($rule($csp, 'script-src'), 'unsafe-inline'));
+        [$h, $c] = $page($sales);
+        T::ok('pages without an order form stay as light and as closed as before', !str_contains($c, 'stripe.com') && !str_contains($h, 'pay.js') && !str_contains($h, 'stripe'));
+        T::ok('the form knows whether one-click offers follow (the card is then kept at Stripe)', !str_contains($html, ' data-offers') && str_contains($page($offers)[0], ' data-offers'));
+        T::same('the shop\'s font for Stripe\'s fields, from its https address', [$d['font']['name'] ?? '', explode('?', $d['font']['src'] ?? '')[0]], ['Archivo', 'https://kedai.example.com/_v/font/archivo-latin']);
+        $doc = json_col(Db::value('SELECT doc FROM variants WHERE step_id = ? ORDER BY id LIMIT 1', [$co['id']]));
+        foreach ($doc['blocks'] as &$b) {
+            if ($b['t'] === 'checkout') {
+                $b['d']['pay'] = 'away';
+            }
+        }
+        unset($b);
+        [$h, $c] = $page($co, false, $doc);
+        T::ok('an order form set to "Service\'s page" has none of it (so the two can be split-tested)', !str_contains($h, 'data-pay-form') && !str_contains($h, 'pay.js') && !str_contains($c, 'stripe.com') && str_contains($h, 'value="stripe"'));
+        [$h, $c] = $page($co, true);
+        T::ok('Studio\'s preview shows where it goes, without loading anything', str_contains($h, 'the card form') && !str_contains($h, 'data-pay-form') && !str_contains($c, 'stripe.com'));
+        Demo::$force = true;
+        try {
+            T::ok('the public demo loads nothing from Stripe', !str_contains(implode($page($co)), 'stripe.com'));
+        } finally {
+            Demo::$force = null;
+        }
+        $use(['ways' => 'link,fpx,apple_pay', 'layout' => 'list']);
+        [$h, $c] = $page($co);
+        $d = $with($h);
+        T::same('ways turned off in Studio are off here too', [$d['off'], $d['wallets'], $d['layout'], str_contains($c, 'link.com')], [['fpx'], ['applePay' => 'never', 'googlePay' => 'auto', 'link' => 'never'], 'list', false]);
+        Settings::set('site_url', 'http://kedai.example.com');
+        T::same('over http (test mode) the fields use the phone\'s own font: Stripe takes fonts from https only', $with($page($co)[0])['font'], null);
+
+        // The amount the browser tells Stripe and the one the server asks for must be the same, in every currency:
+        // the ones Venturi lists, and others a store may use, which Stripe counts in other units (whole, or three decimals).
+        $g = $use();
+        $off = [];
+        $all = [...array_keys(Money::CURRENCIES), 'BIF', 'RWF', 'XOF', 'TND', 'ISK', 'UGX'];
+        foreach ($all as $cur) {
+            $r = $g->onPage(['currency' => $cur, 'country' => 'MY', 'locale' => 'en', 'name' => 'x', 'origin' => 'https://x.example.com', 'font' => null]);
+            $minor = 1200 * 10 ** Money::decimals($cur);
+            if ((int) round($minor * $r['data']['scale']) !== (fn() => $this->toStripe($minor, $cur))->call($g)) {
+                $off[] = $cur;
+            }
+        }
+        T::same('the page and the server name the same amount in ' . count($all) . ' currencies', $off, []);
+
+        $go = browser($shop);
+        $r = $go('/_v/pay/stripe/form?v=1');
+        T::same('the form\'s script', [$r['status'], $r['headers']['content-type'][0], $r['body'] === file_get_contents(ROOT . '/packages/stripe/form.js'), str_contains($r['headers']['cache-control'][0], 'immutable')],
+            [200, 'text/javascript; charset=utf-8', true, true]);
+        T::same('... only for methods that have one and are on', array_map(fn($id) => $go("/_v/pay/$id/form")['status'], ['cod', 'nope', '..%2fstripe']), [404, 404, 404]);
+        $r = $go('/_v/font/archivo-latin?v=1');
+        T::same('the font, for Stripe\'s frame on another site', [$r['status'], $r['headers']['content-type'][0], $r['headers']['access-control-allow-origin'][0] ?? '', substr($r['body'], 0, 4)], [200, 'font/woff2', '*', 'wOF2']);
+        T::same('... no other file', array_map(fn($n) => $go('/_v/font/' . $n)['status'], ['nope', '..%2f..%2fconfig', 'Archivo-latin', 'archivo-latin.woff2']), [404, 404, 404, 404]);
+
+        // Pages are published by jobs that may run after any visitor's request, and a module may want a form token in them.
+        $dir = STORAGE . '/packages/vt-token';
+        mkdir($dir, 0775, true);
+        file_put_contents("$dir/venturi.json", json_encode(['id' => 'vt-token', 'type' => 'module', 'name' => 'Token', 'version' => '1.0.0', 'requires' => VENTURI_VERSION]));
+        file_put_contents("$dir/module.php", "<?php\nnamespace Pkg\\VtToken;\n\nfinal class Module extends \\Venturi\\Module\n{\n    public function boot(): void\n    {\n"
+            . "        \\Venturi\\Hooks::on('page.head', fn(string \$h) => \$h . '<!-- token ' . strlen(csrf_token()) . ' -->');\n    }\n}\n");
+        Packages::forget();
+        Packages::setEnabled('vt-token', true);
+        Db::run('UPDATE variants SET published_doc = doc WHERE step_id = ?', [$sales['id']]);
+        Db::run('DELETE FROM jobs');
+        @unlink(STORAGE . '/tmp/after-response.lock');
+        Jobs::push('publish', ['store_id' => (int) $W['store']['id']]);
+        $r = browser($shop)('/_v/font/archivo-latin');
+        $made = (string) @file_get_contents(STORAGE . '/cache/pages/' . $W['store']['id'] . '/' . Db::value('SELECT id FROM variants WHERE step_id = ? ORDER BY id LIMIT 1', [$sales['id']]) . '.html');
+        T::same('jobs that run after a visitor\'s page give that visitor no session', [$r['status'], str_contains($made, '<!-- token '), $r['headers']['set-cookie'] ?? []], [200, true, []]);
+        Packages::setEnabled('vt-token', false);
+        remove_tree($dir);
+        Packages::forget();
+        touch(STORAGE . '/tmp/after-response.lock', time() + 7200);
+    }));
+
+    T::section('Stripe on the order form: buying', fn() => $stripe(function ($at, $use, $say, $flow, $shop) use (&$W) {
+        Settings::set('site_url', $shop);
+        $use();
+        [, $co, $thanks] = $flow('sales');
+        [, $offers] = $flow('upsell');
+        $in = fn(array $over = []) => $over + ['product' => $W['serum'], 'name' => 'Cik Siti', 'email' => 'siti@example.com', 'phone' => '0123456789', 'line1' => '1 Jalan Ujian', 'city' => 'Shah Alam',
+            'state' => 'Selangor', 'postcode' => '40000', 'country' => 'MY', 'method' => 'stripe', 'on_page' => '1', 'shown' => 5790, 'keep' => '0'];
+        $post = '/_v/checkout/' . $co['id'];
+        $orders = fn() => (int) Db::value('SELECT COUNT(*) FROM orders WHERE checkout_step_id IN (?, ?)', [$co['id'], $offers['id']]);
+        $last = fn() => Db::one('SELECT * FROM orders ORDER BY id DESC LIMIT 1');
+        $paid = fn(array $o) => Db::one('SELECT * FROM payments WHERE order_id = ? ORDER BY id LIMIT 1', [$o['id']]);
+
+        $siti = browser($shop);
+        $r = $siti($post, $in(['shown' => 4990]));
+        T::same('a total the buyer hasn\'t seen isn\'t charged: the page gets the right one, and no order is made', [$r['status'], $r['json']['error'] ?? '', $r['json']['total'] ?? 0, $orders()], [409, 'total', 5790, 0]);
+        $r = $siti($post, $in(['name' => '']));
+        T::same('something missing: said as data, no order', [$r['status'], $r['json'], $orders()], [422, ['error' => 'fields'], 0]);
+        $r = $siti($post, $in());
+        $o = $last();
+        $pi = $at()['objects'][$paid($o)['reference']] ?? [];
+        T::same('the button makes the order and a payment at Stripe', [$r['status'], $orders(), $o['status'], $pi['amount'] ?? 0, $pi['currency'] ?? '', $pi['metadata']['venturi_form'] ?? '', $pi['customer'] ?? null],
+            [200, 1, 'pending', 5790, 'myr', '1', null]);
+        T::same('... and the browser gets that payment\'s own secret and where to come back', [$r['json']['browser']['secret'] ?? '', str_starts_with($r['json']['browser']['return_url'] ?? '', $shop . '/_v/pay/stripe/return/' . $r['json']['code'] . '.')],
+            [$pi['client_secret'] ?? '-', true]);
+        T::ok('... nothing else: no secret key, no order token', !str_contains($r['body'], 'sk_' . 'test') && !str_contains($r['body'], $o['token']));
+        $code = $r['json']['code'];
+
+        // Declined, details corrected, pressed again.
+        $at('/pay', ['id' => $pi['id'], 'how' => 'declined']);
+        $r = $siti($post, $in(['again' => $code, 'name' => 'Siti Aminah', 'line1' => '2 Jalan Ujian']));
+        T::same('pressed again after a declined card: the same order and payment, with the details as they are now', [$r['json'], $orders(), $last()['name'], json_col($last()['address'])['line1']],
+            [['code' => $code, 'same' => true], 1, 'Siti Aminah', '2 Jalan Ujian']);
+        $r = browser($shop)($post, $in(['again' => $code, 'name' => 'Orang Lain', 'email' => 'lain@example.com']));
+        T::same('somebody else\'s browser with that code gets an order of its own', [$orders(), $r['json']['code'] !== $code, Db::value('SELECT name FROM orders WHERE id = ?', [$o['id']])], [2, true, 'Siti Aminah']);
+        Db::update('steps', ['settings' => json_encode(['bump' => $W['wrap']] + Checkout::settings($co))], 'id = ?', [$co['id']]);
+        $r = $siti($post, $in(['again' => $code, 'bump' => '1', 'shown' => 6290]));
+        T::same('something else in the order: a new order', [$orders(), $r['json']['code'] !== $code, (int) $last()['total_minor']], [3, true, 6290]);
+        $twin = Db::insert('products', ['store_id' => $W['store']['id'], 'name' => 'Glow Toner', 'kind' => 'physical', 'price_minor' => 4990, 'created_at' => now(), 'updated_at' => now()]);
+        Db::update('steps', ['settings' => json_encode(['products' => [$W['serum'], $twin]] + json_col(Db::value('SELECT settings FROM steps WHERE id = ?', [$co['id']])))], 'id = ?', [$co['id']]);
+        $r = $siti($post, $in(['again' => $r['json']['code'], 'product' => $twin, 'bump' => '1', 'shown' => 6290]));
+        T::same('... also when it costs the same', [$orders(), Db::value('SELECT name FROM order_items WHERE order_id = ? ORDER BY id LIMIT 1', [$last()['id']])], [4, 'Glow Toner']);
+        Db::update('orders', ['status' => 'cancelled'], 'id = ?', [$last()['id']]);
+        $r = $siti($post, $in(['again' => $r['json']['code'], 'product' => $twin, 'bump' => '1', 'shown' => 6290]));
+        T::same('an order the shop has cancelled isn\'t brought back', [$orders(), $last()['status']], [5, 'pending']);
+
+        // Paid. The browser comes back, and Stripe is asked.
+        $o = $last();
+        $pi = $at('/pay', ['id' => $paid($o)['reference'], 'how' => 'card']);
+        $back = (string) $r['json']['browser']['return_url'];
+        $r = $siti($back);
+        T::same('paid: the buyer comes back to the thank-you page and the order is paid', [str_contains($r['to'], $thanks['slug']), Db::value('SELECT status FROM orders WHERE id = ?', [$o['id']]), $paid($o)['status']], [true, 'paid', 'paid']);
+        T::same('... with no card kept, since nothing follows', $paid($o)['saved_method'], null);
+        $r = $siti($post, $in(['again' => $code, 'bump' => '1', 'shown' => 6290]));
+        T::ok('a paid order is never used again', $orders() === 6 && $r['json']['code'] !== $code);
+
+        // The form there gave up: the service's page takes over, for the same order.
+        $o = $last();
+        $r = $siti($post, ['on_page' => ''] + $in(['again' => $r['json']['code'], 'bump' => '1']));
+        T::same('the form gives up after the order was made: Stripe\'s page takes that same order', [$r['status'], str_starts_with($r['to'], 'https://checkout.stripe.com/'), $orders(), substr((string) $paid($o)['reference'], 0, 3)], [303, true, 6, 'cs_']);
+
+        // Offers follow: the card is kept at Stripe.
+        $r = browser($shop)('/_v/checkout/' . $offers['id'], $in(['keep' => '1']));
+        $o = $last();
+        $pi = $at('/pay', ['id' => $paid($o)['reference'], 'how' => 'card']);
+        $call = array_values(array_filter($at()['calls'], fn($c) => $c[1] === 'payment_intents'));
+        T::same('one-click offers follow: the card is kept, on a customer of its own', [str_starts_with((string) $pi['customer'], 'cus_'), end($call)[2]['payment_method_options']['card']['setup_future_usage'] ?? ''], [true, 'off_session']);
+        $g = Packages::gateway('stripe');
+        $c = $g->confirm(['kind' => 'return', 'reference' => $pi['id'], 'headers' => [], 'body' => '', 'query' => [], 'post' => []]);
+        T::same('... and coming back says which card that is', [$c['status'], $c['saved_method'] ?? ''], ['paid', $pi['customer'] . '|' . $pi['payment_method']]);
+        $charge = fn(string $id) => $g->chargeSaved(['payment_id' => $id, 'order' => 'VT-9', 'amount_minor' => 2900, 'currency' => 'MYR', 'description' => 'Offer', 'return_url' => $shop], $c['saved_method']);
+        $first = $charge('VT-9-1');
+        T::same('the offer is charged to it in one click, and asked twice it is charged once', [$first['status'], $charge('VT-9-1')['reference'], $charge('VT-9-2')['reference'] === $first['reference']], ['paid', $first['reference'], false]);
+
+        // Other ways, and Stripe having a bad day.
+        Packages::setEnabled('cod', true);
+        $r = browser($shop)($post, $in(['method' => 'cod', 'shown' => 5790]));
+        T::ok('cash on delivery picked on the same form: straight on', $r['status'] === 200 && str_contains($r['json']['go'] ?? '', $thanks['slug']));
+
+        // The card went through, but the line dropped before the page heard. No notice from Stripe either.
+        $ani = browser($shop);
+        $r = $ani($post, $in());
+        [$code, $n, $o] = [$r['json']['code'], $orders(), $last()];
+        $at('/pay', ['id' => $paid($o)['reference'], 'how' => 'card']);
+        $r = $ani($post, $in(['again' => $code, 'name' => 'Ani Ali']));
+        T::same('paid though the page never heard, and pressed again with the name corrected: on to the next page, nothing charged again',
+            [str_contains($r['json']['go'] ?? '', $thanks['slug']), $orders(), $last()['status'], (int) $last()['paid_minor']], [true, $n, 'paid', 5790]);
+        $r = [$ani($post, $in(['again' => $code, 'method' => 'cod'])), $ani($post, $in(['again' => $code, 'bump' => '1', 'shown' => 6290])), $ani($post, $in(['again' => $code, 'back' => '1', 'line1' => '3 Jalan Ujian']))];
+        T::same('... nor with cash on delivery picked instead, something added, or the address corrected after coming back to the page',
+            [array_map(fn($r) => str_contains($r['json']['go'] ?? '', $thanks['slug']), $r), $orders()], [[true, true, true], $n]);
+        $r = $ani($post, $in(['again' => $code, 'back' => '1', 'bump' => '1', 'shown' => 6290]));
+        T::same('... but who comes back to the page and picks something else gets a new order', [isset($r['json']['browser']['secret']), $orders()], [true, $n + 1]);
+        $at('/set', ['fail' => ['payment_intents']]);
+        $r = browser($shop)($post, $in());
+        T::ok('Stripe can\'t make a payment for the form: the buyer goes to Stripe\'s page', str_starts_with($r['json']['go'] ?? '', 'https://checkout.stripe.com/'));
+        $at('/set', ['fail' => ['payment_intents', 'sessions']]);
+        $r = browser($shop)($post, $in());
+        T::same('... nor there: said on the page, and the payment is marked as not gone through', [$r['status'], $r['json'], $paid($last())['status']], [422, ['error' => 'start'], 'failed']);
+        $at('/set', ['fail' => []]);
+        $r = browser($shop)($post, ['on_page' => ''] + $in());
+        T::ok('without the form\'s script the button works as it always did', $r['status'] === 303 && str_starts_with($r['to'], 'https://checkout.stripe.com/'));
+        $many = browser($shop);
+        for ($i = 0; $i < 41 && ($r = $many($post, $in(['name' => ''])))['status'] !== 429; $i++);
+        T::same('somebody trying again and again is stopped', $r['status'], 429);
+        T::same('Stripe took everything it was sent', $at()['refused'], []);
+    }));
+
+    T::section('Stripe on the order form: what Stripe tells the shop', fn() => $stripe(function ($at, $use, $say, $flow, $shop) use (&$W) {
+        Settings::set('site_url', $shop);
+        Db::run('DELETE FROM throttle');
+        $use(['webhook_secret' => 'whsec_probe']);
+        [, $co] = $flow('sales');
+        $buyer = ['name' => 'Cik Siti', 'email' => 'siti@example.com', 'phone' => '0123456789', 'address' => ['line1' => '1 Jalan Ujian', 'city' => 'Shah Alam', 'state' => 'Selangor', 'postcode' => '40000', 'country' => 'MY']];
+        $g = Packages::gateway('stripe');
+        $new = function (bool $onPage = true) use ($co, $buyer, $g, $W): array {
+            ['order' => $o, 'payment' => $p] = Orders::create($W['store'], $co, Checkout::quote($co, $W['store'], []), $buyer, 'stripe', false, []);
+            $r = $g->start(Orders::paymentData($p, $o, $W['store'], Orders::payUrls($W['store'], 'stripe', $p, $o, '/x'), false, true) + ['on_page' => $onPage]);
+            Db::update('payments', ['reference' => $r['reference']], 'id = ?', [$p['id']]);
+            return [$o, $p, $r['reference']];
+        };
+        $go = browser($shop);
+        $tell = function (string $type, array $object, string $secret = 'whsec_probe', int $ago = 0, bool $thin = false) use ($go): int {
+            $body = (string) json_encode($thin ? ['id' => 'evt_1', 'object' => 'v2.core.event', 'type' => 'v1.' . $type, 'related_object' => ['id' => $object['id']]] : ['id' => 'evt_1', 'object' => 'event', 'type' => $type, 'data' => ['object' => $object]]);
+            $t = time() - $ago;
+            return $go('/_v/pay/stripe/notify', $body, ['Content-Type: application/json', "Stripe-Signature: t=$t,v1=" . hash_hmac('sha256', "$t.$body", $secret)])['status'];
+        };
+        $is = fn(array $o) => [Db::value('SELECT status FROM orders WHERE id = ?', [$o['id']]), Db::value('SELECT status FROM payments WHERE order_id = ? ORDER BY id LIMIT 1', [$o['id']])];
+
+        [$o, $p, $ref] = $new();
+        $pi = $at('/pay', ['id' => $ref, 'how' => 'card']);
+        $tell('payment_intent.succeeded', $pi, 'whsec_wrong');
+        $tell('payment_intent.succeeded', $pi, 'whsec_probe', 900);
+        T::same('a notice with a wrong signature, or an old one, changes nothing', $is($o), ['pending', 'pending']);
+        T::same('a signed notice marks the order paid, also when the buyer never comes back', [$tell('payment_intent.succeeded', $pi), $is($o)], [200, ['paid', 'paid']]);
+        $jobs = fn(array $o) => (int) Db::value("SELECT COUNT(*) FROM jobs WHERE type = 'order.paid' AND payload LIKE ?", ['%"order_id":' . $o['id'] . ',%']);
+        $n = $jobs($o);
+        $tell('payment_intent.succeeded', $pi);
+        T::same('... once', [$n, $jobs($o)], [1, 1]);
+
+        [$o, , $ref] = $new();
+        $pi = $at('/pay', ['id' => $ref, 'how' => 'declined']);
+        $tell('payment_intent.payment_failed', $pi);
+        $one = $is($o);
+        $pi = $at('/pay', ['id' => $ref, 'how' => 'fpx']);
+        $tell('payment_intent.succeeded', $pi, thin: true);
+        T::same('declined, then paid another way: failed first, paid in the end (told by a thin event)', [$one, $is($o)], [['pending', 'failed'], ['paid', 'paid']]);
+        $tell('payment_intent.payment_failed', ['status' => 'requires_payment_method'] + $pi);
+        T::same('a late "failed" notice can\'t undo it: Stripe is asked how it is now', $is($o), ['paid', 'paid']);
+
+        [$o, , $ref] = $new();
+        $tell('payment_intent.succeeded', ['status' => 'succeeded'] + $at()['objects'][$ref]);
+        T::same('a notice that says paid when Stripe itself doesn\'t is not believed', $is($o)[0], 'pending');
+        $tell('payment_intent.canceled', $at('/pay', ['id' => $ref, 'how' => 'canceled']));
+        T::same('cancelled at Stripe', $is($o), ['pending', 'cancelled']);
+
+        // One Stripe account can serve several shops, and Checkout's own payments send the same notices.
+        [$o, , $ref] = $new(false);
+        $cs = $at('/pay', ['id' => $ref, 'how' => 'card']);
+        $tell('payment_intent.succeeded', $cs);
+        $tell('payment_intent.succeeded', $cs, thin: true);
+        T::same('the notice of a payment on Stripe\'s page is left to that page\'s own', $is($o)[0], 'pending');
+        $ask = fn(array $pi, bool $back = false) => (fn() => $this->formResult($pi, $back))->call($g);
+        $ref = $new()[2];
+        $own = $at()['objects'][$ref];
+        T::same('another shop\'s payment on the same account is not this shop\'s', $ask(['metadata' => ['venturi_site' => 'another'] + $own['metadata']] + $own), null);
+        T::same('left at the bank without paying: failed when the buyer is back, waiting until then', [$ask($own, true)['status'], $ask($own)['status'], $ask(['status' => 'processing'] + $own, true)['status']], ['failed', 'pending', 'pending']);
+
+        // Refunds of a payment made on the order form.
+        $back = fn(int $minor) => $g->refund(['payment_id' => 'VT-1-1', 'reference' => $pi['id'], 'currency' => 'MYR'], $minor);
+        T::same('refunded in parts, never more than was paid', [$back(2000)['status'], $back(3790)['status'], $back(100)['status']], ['refunded', 'refunded', 'failed']);
+    }));
 
     T::section('The public demo', function () use (&$W) {
         Demo::$force = true;

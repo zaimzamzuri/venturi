@@ -37,7 +37,7 @@ final class Payments
         $saved = Packages::settings($p['id']);
         studio_page('studio/payments/show', ['title' => $p['name'], 'nav' => 'payments', 'store' => $store, 'p' => $p, 'g' => $g,
             'fields' => PackageForm::fields($p, $g), 'saved' => $saved, 'wording' => PackageForm::wording($p, $store),
-            'ready' => $g->ready(), 'icon' => Packages::iconSvg($p), 'readme' => is_file($p['dir'] . '/README.md') ? (string) file_get_contents($p['dir'] . '/README.md') : '',
+            'ready' => $g->ready(), 'note' => (string) ($saved['_note'] ?? ''), 'here' => $g->can('on_page') ? \Venturi\Publisher::onPage(['gateway' => $g] + $p, $store) !== null : null, 'icon' => Packages::iconSvg($p), 'readme' => is_file($p['dir'] . '/README.md') ? (string) file_get_contents($p['dir'] . '/README.md') : '',
             'notify' => \Venturi\Publisher::origin($store) . site_path('_v/pay/' . $p['id'] . '/notify'),
             'returnTo' => \Venturi\Publisher::origin($store) . site_path('_v/pay/' . $p['id'] . '/return')]);
     }
@@ -50,21 +50,13 @@ final class Payments
         $g = Packages::gateway($p['id']);
         $ready = $g ? $g->ready() : null;
         // Choices that live on the service's side go there now (Stripe: Apple Pay and Google Pay).
-        $note = null;
-        if ($g && $ready === null) {
-            try {
-                $note = $g->afterSave();
-            } catch (\Throwable $e) {
-                \Venturi\Log::error($e);
-                $note = 'Venturi couldn\'t reach ' . $p['name'] . ' to finish: ' . mb_substr($e->getMessage(), 0, 200);
-            }
-        }
+        $note = $g && $ready === null ? Packages::afterSave($p, $g) : null;
         PackageForm::republish();
         Core::activity('payment.settings', 'package:' . $p['id']);
         if ($ready !== null) {
             flash('error', 'Saved, but it isn\'t ready: ' . $ready);
         } elseif ($note !== null) {
-            flash('error', 'Saved, but: ' . $note);
+            flash('error', 'Saved, but there is something to look at. It\'s at the top of this page.');
         } else {
             flash('ok', 'Saved.' . (Packages::get($p['id'])['enabled'] ? '' : ' Turn it on to offer it at checkout.'));
         }
@@ -113,11 +105,12 @@ final class Payments
             . ($docs !== '' ? "Read {$service}'s API documentation here and use only what it says: {$docs}\n" : "Use {$service}'s official API documentation; if you are not sure about an endpoint, field or signature scheme, say so instead of guessing.\n")
             . "The store sells in {$store['currency']} from " . \Venturi\Countries::name($store['country']) . ".\n\n"
             . "What I need back:\n"
-            . "1. The complete files: venturi.json, gateway.php, icon.svg and a short README.md telling me where to find each key in {$service}'s dashboard and which webhook address to add.\n"
+            . "1. The complete files: venturi.json, gateway.php, icon.svg (and form.js, see 5) and a short README.md telling me where to find each key in {$service}'s dashboard and which webhook address to add.\n"
             . "2. Use the sandbox when test mode is on.\n"
             . "3. In confirm(), say 'paid' only after checking a signature or asking {$service}'s API.\n"
             . "4. If {$service} can charge a saved card or token again without the buyer, add \"one_click\" and chargeSaved(); if it can refund through the API, add \"refund\" and refund().\n"
-            . "5. Tell me how to zip it.\n\n"
+            . "5. If {$service} has its own card form for shops' pages (fields in {$service}'s frame), add \"on_page\", onPage() and form.js as section 7 shows, and keep {$service}'s page working too. If it doesn't, leave section 7 out.\n"
+            . "6. Tell me how to zip it.\n\n"
             . "----- BLUEPRINT -----\n\n" . self::blueprintText();
     }
 

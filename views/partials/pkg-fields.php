@@ -41,7 +41,7 @@ foreach ($fields as $f):
     </fieldset>
   <?php else: ?>
     <div class="field"<?= $when ?>>
-      <label for="<?= e($id) ?>"><?= e(trim((string) preg_replace('/\s*\(optional\)\s*$/i', '', (string) ($f['label'] ?? $k)))) ?><?= $req ? '' : ' <span class="muted">(optional)</span>' ?></label>
+      <label for="<?= e($id) ?>"><?= e(trim((string) preg_replace('/\s*\(optional\)\s*$/i', '', (string) ($f['label'] ?? $k)))) ?><?= $req || $f['type'] === 'select' || ($f['optional'] ?? true) === false ? '' : ' <span class="muted">(optional)</span>' ?></label>
       <?php if ($f['type'] === 'textarea'): ?>
         <textarea class="textarea" id="<?= e($id) ?>" name="<?= e($k) ?>" rows="<?= max(4, min(14, substr_count($val, "\n") + 2)) ?>"<?= isset($f['placeholder']) ? ' placeholder="' . e($f['placeholder']) . '"' : '' ?>><?= e($val) ?></textarea>
       <?php elseif ($f['type'] === 'select'): ?>

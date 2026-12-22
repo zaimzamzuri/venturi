@@ -93,12 +93,14 @@ final class Theme
         // Marks on form controls (a chosen option, a focused field): at least 3:1 on the page and on
         // the accent-tinted card of a chosen option.
         $mark = self::readable($t['accent'], [$bg, self::mix($bg, $t['accent'], 0.12)], $t['dark'] ? '#ffffff' : '#000000', 3.0);
+        // Error words: a red that reads on the page and on the pale red behind a message.
+        $bad = self::readable('#d1343a', [$bg, $soft, self::mix($bg, '#e5484d', 0.1), self::mix($soft, '#e5484d', 0.1)], $t['dark'] ? '#ffffff' : '#000000');
         // Where a colour is the accent itself, it points at --accent, so `:root { --accent: … }` in
         // the store's own CSS recolours buttons, ticks and links too.
         $a = $t['accent'];
         $ref = fn(string $c) => $c === $a ? 'var(--accent)' : $c;
         $inkRef = fn(string $bgc, string $ink) => $bgc === $a ? 'var(--accent-ink)' : $ink;
-        return "--bg:$bg;--text:$text;--muted:$muted;--line:$line;--soft:$soft;--accent:$a;--accent-ink:$accentInk;"
+        return "--bg:$bg;--text:$text;--muted:$muted;--line:$line;--soft:$soft;--bad:$bad;--accent:$a;--accent-ink:$accentInk;"
             . '--accent-text:' . $ref($accentText) . ';--accent-soft:' . self::alpha($a, 0.12) . ';--accent-on-dark:' . $ref($onDark) . ';--accent-mark:' . $ref($mark) . ';'
             . '--btn-bg:' . $ref($btn) . ';--btn-ink:' . $inkRef($btn, $btnInk) . ";--btn-ring:$btnRing;"
             . '--dark-btn:' . $ref($darkBtn) . ';--dark-btn-ink:' . $inkRef($darkBtn, $darkBtnInk) . ";--dark-btn-ring:$darkRing;"

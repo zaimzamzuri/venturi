@@ -160,6 +160,9 @@ final class Settings
         ], 'id = ?', [$store['id']]);
         Publisher::map();
         Jobs::push('publish', ['store_id' => (int) $store['id']]);
+        if ($domain !== (string) $store['domain']) {
+            Jobs::push('venturi.addresses');
+        }
         Core::activity('settings.store', 'store:' . $store['id']);
         if ($err) {
             flash('error', implode(' ', $err) . ' Everything else is saved.');

@@ -194,9 +194,48 @@ final class Publisher
             $out[] = ['id' => $id, 'offline' => !empty($p['manifest']['offline']),
                 'label' => trim((string) ($saved['label'] ?? '')) ?: $label,
                 'hint' => trim((string) ($saved['hint'] ?? '')) ?: $hint,
-                'icon' => Packages::iconSvg($p)];
+                'icon' => Packages::iconSvg($p), 'on_page' => self::onPage($p, $store)];
         }
         return $out;
+    }
+
+    /**
+     * What an order form needs to show a payment method's own form (card fields in the service's
+     * frame), or null when buyers pay on the service's page.
+     */
+    public static function onPage(array $p, array $store): ?array
+    {
+        $g = $p['gateway'] ?? null;
+        $file = $p['dir'] . '/form.js';
+        if (!$g || !$g->can('on_page') || !is_file($file) || Demo::on()) {
+            return null; // the public demo loads nothing from outside
+        }
+        try {
+            $r = $g->onPage(['currency' => $store['currency'], 'country' => $store['country'], 'locale' => $store['locale'] ?: 'en',
+                'name' => $store['name'], 'origin' => self::origin($store, true), 'font' => self::font($store)]);
+        } catch (\Throwable $e) {
+            Log::error($e);
+            return null; // the service's own page still works
+        }
+        return is_array($r) ? ['src' => site_path('_v/pay/' . $p['id'] . '/form') . '?v=' . substr((string) md5_file($file), 0, 10), 'test' => $g->isTest() ? (string) ($r['try'] ?? '') : null,
+            'keeps' => $g->can('one_click'), 'data' => (array) ($r['data'] ?? []), 'csp' => array_map(fn($l) => (array) $l, (array) ($r['csp'] ?? []))] : null;
+    }
+
+    /** The store's web font, at an address other sites' frames may load it from. Null for the fonts phones have themselves. */
+    private static function font(array $store): ?array
+    {
+        return Theme::merge($store['theme'])['font'] !== 'archivo' ? null : ['name' => 'Archivo', 'weight' => '100 900',
+            'src' => self::origin($store, true) . site_path('_v/font/archivo-latin') . '?v=' . self::assetVersion('fonts/archivo-latin.woff2')];
+    }
+
+    /** Where a payment method's notifications arrive: one address per domain the stores use. */
+    public static function notifyUrls(string $gatewayId): array
+    {
+        $out = [];
+        foreach (Db::all('SELECT id, domain FROM stores WHERE deleted_at IS NULL ORDER BY id') as $s) {
+            $out[self::origin($s, true) . site_path('_v/pay/' . $gatewayId . '/notify')] = true;
+        }
+        return array_keys($out);
     }
 
     /** A full page: [html, Content-Security-Policy]. */
@@ -234,6 +273,8 @@ final class Publisher
                 $blockCode .= (string) ($b['d']['code'] ?? '') . "\n";
             }
         }
+        // Payment forms on this page's order form: they need their script, and their service's addresses let in.
+        $onPage = $ctx['preview'] ? [] : Checkout::onPage((array) ($doc['blocks'] ?? []), $ctx);
         $origin = self::origin($store, true);
         $canonical = $origin . self::path($store, $step['slug']);
         $font = $theme['font'] === 'archivo'
@@ -259,11 +300,17 @@ final class Publisher
                 . 'A demo store made in Venturi\'s public demo. It\'s removed within the hour, so don\'t enter real details.</p>' : '')
             . '<main>' . $body . '</main>'
             . self::footer($store, $ctx)
-            . '<script src="' . e(site_path('assets/page.js') . '?v=' . self::assetVersion('page.js')) . '" defer></script>' . $end . $ownEnd . '</body></html>';
+            . '<script src="' . e(site_path('assets/page.js') . '?v=' . self::assetVersion('page.js')) . '" defer></script>'
+            . ($onPage ? '<script src="' . e(site_path('assets/pay.js') . '?v=' . self::assetVersion('pay.js')) . '" defer></script>' : '') . $end . $ownEnd . '</body></html>';
 
         // Security policy: our scripts, every inline script on the page (by its hash), and the
         // outside addresses the store's code uses (found in it, listed, or "any https" if allowed).
         $extra = (array) Hooks::filter('page.csp', [], $page);
+        foreach ($onPage as $g) {
+            foreach ($g['on_page']['csp'] as $k => $list) {
+                $extra[$k] = array_merge((array) ($extra[$k] ?? []), $list);
+            }
+        }
         $origins = array_merge(self::originsIn($ownCss . $ownHead . $ownEnd . $blockCode), $code['origins']);
         if ($code['open']) {
             $origins[] = 'https:';

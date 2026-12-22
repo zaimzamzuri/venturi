@@ -40,14 +40,22 @@ To keep WordPress's numbers steady, two settings that only make it faster were u
 | | Venturi sales page | WordPress product page | Venturi order form | WordPress checkout |
 |:---|---:|---:|---:|---:|
 | Files downloaded | **4** | 46 | **4** | 74 |
-| Data transferred | **110 KB** | 293 KB | **107 KB** | 980 KB |
-| JavaScript | **1 file, 4 KB** | 24 files, 132 KB | **1 file, 4 KB** | 61 files, 823 KB |
+| Data transferred | **123 KB** | 293 KB | **120 KB** | 980 KB |
+| JavaScript | **1 file, 12 KB** | 24 files, 132 KB | **1 file, 12 KB** | 61 files, 823 KB |
 | Files from other servers | **0** | 1 (an emoji picture) | **0** | 0 |
-| Main content shows (LCP), Slow 4G, 4x slower CPU | **1.38 s** | 5.71 s | **1.20 s** | 10.43 s |
-| Layout shift (CLS) | 0.01 | 0.00 | 0.01 | 0.00 |
+| Main content shows (LCP), Slow 4G, 4x slower CPU | **1.40 s** | 5.71 s | **1.16 s** | 10.43 s |
+| Layout shift (CLS) | 0.00 | 0.00 | 0.01 | 0.00 |
 
-Google counts a page as good when LCP is 2.5 s or less and CLS 0.1 or less. Venturi 0.8.2 brings both Venturi
-pages to a layout shift of 0.00 and 0.01 (see the next part).
+Google counts a page as good when LCP is 2.5 s or less and CLS 0.1 or less.
+
+Venturi's two columns here were measured again on 22 December 2026 with Venturi 0.12.0, because its pages have
+gained features since: with 0.1.0 they were 110 and 107 KB, with 4 KB of script. WordPress's are from 5 December. The
+order form is Venturi's own, with a payment method that sends the buyer to the payment service (or cash on delivery).
+If you turn on Stripe's card form on the order form, Stripe's own script and card fields come on top: about 2.3 MB
+the first time, all from Stripe, loaded after everything else, once the buyer comes near the payment part.
+
+The server's side was measured again too: still 0 database queries, 2 PHP files and 0.38 MB (0.39 MB for the order
+form), and no slower. That table keeps the numbers of the day both shops ran side by side.
 
 ### Every page of the buyer's journey
 
@@ -81,9 +89,9 @@ decides, and those pauses are theirs.
 
 | | Venturi | WordPress + WooCommerce |
 |:---|---:|---:|
-| Download | **0.90 MB** (tar.gz, Venturi 0.4.0) | 49.5 MB (33.7 + 15.8, the two zips) |
-| Unpacked | **2.7 MB, 264 files** (143 PHP, Venturi 0.4.0) | 159 MB, 9,239 files (5,174 PHP) |
-| Database tables | **25** | 52 |
+| Download | **1.3 MB** (the zip, Venturi 0.12.0) | 49.5 MB (33.7 + 15.8, the two zips) |
+| Unpacked | **3.4 MB, 303 files** (162 PHP, Venturi 0.12.0) | 159 MB, 9,239 files (5,174 PHP) |
+| Database tables | **41** (30, and 11 for the built-in modules) | 52 |
 
 ### With a page cache
 
@@ -117,7 +125,8 @@ cache to set up.
   Venturi an `auto_prepend_file`; both were removed before the timing runs.
 - **Phone:** Chrome with a 412 px wide phone screen in a fresh profile each time (empty cache). Files and data from the
   browser's Resource Timing (each address counted once, compressed size as sent). LCP and CLS from a Chrome
-  performance trace with the Slow 4G network profile and the processor slowed 4 times, cache bypassed. For the
+  performance trace with the Slow 4G network profile and the processor slowed 4 times, cache bypassed (Venturi's on
+  22 December: the browser's own paint and layout-shift records under the same profile, median of 5 visits). For the
   WordPress checkout the serum was put in the cart first, without loading any page assets.
 - These are lab measurements on one machine with one product, not data from real visitors. Your hosting, theme,
   plugins and visitors' connections all change the numbers.

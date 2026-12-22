@@ -138,6 +138,8 @@ R::post('/_v/pay/{gateway}/return', [C\Checkout::class, 'paymentReturn']);
 R::get('/_v/pay/{gateway}/notify', [C\Checkout::class, 'paymentNotify']);
 R::post('/_v/pay/{gateway}/notify', [C\Checkout::class, 'paymentNotify']);
 R::get('/_v/pay/wait/{token}', [C\Checkout::class, 'wait']);
+R::get('/_v/pay/{gateway}/form', [C\Checkout::class, 'paymentForm']);
+R::get('/_v/font/{name}', [C\Pages::class, 'font']);
 R::get('/_v/pay/{gateway}/page', [C\Checkout::class, 'paymentPage']);
 R::post('/_v/pay/{gateway}/page', [C\Checkout::class, 'paymentPage']);
 R::post('/_v/offer/{step_id}', [C\Checkout::class, 'offer']);

@@ -1,10 +1,10 @@
 <?php
 /**
  * @var array $store @var array $p @var \Venturi\PaymentGateway $g @var array $fields @var array $saved @var array $wording
- * @var ?string $ready @var string $icon @var string $readme @var string $notify @var string $returnTo
+ * @var ?string $ready @var string $note what the last save has to say @var ?bool $here buyers pay right on the order form (null: this method can't) @var string $icon @var string $readme @var string $notify @var string $returnTo
  */
 $fits = !$p['currencies'] || in_array($store['currency'], $p['currencies'], true);
-$caps = ['redirect' => 'Buyers pay on its own page', 'webhook' => 'Confirms payments server to server', 'one_click' => 'One-click upsells (charges the saved card again)', 'refund' => 'Refunds from Studio'];
+$caps = ['redirect' => 'Buyers pay on its own page', 'on_page' => 'Or right on your order form, if you pick that', 'webhook' => 'Confirms payments server to server', 'one_click' => 'One-click upsells (charges the saved card again)', 'refund' => 'Refunds from Studio'];
 ?>
 <div class="page-head">
   <div class="t">
@@ -25,7 +25,10 @@ $caps = ['redirect' => 'Buyers pay on its own page', 'webhook' => 'Confirms paym
 <?php elseif ($p['enabled'] && $ready !== null): ?>
   <div class="notice warn"><?= icon('alert') ?><div><b>Not at checkout yet.</b> <?= e($ready) ?></div></div>
 <?php elseif ($p['enabled']): ?>
-  <div class="notice ok"><?= icon('check-circle') ?><div><b>On.</b> Buyers see it on every order form in <?= e($store['currency']) ?><?= $g->isTest() || $p['id'] === 'test-pay' ? ', in test mode: no real money moves' : '' ?>.</div></div>
+  <div class="notice ok"><?= icon('check-circle') ?><div><b>On.</b> Buyers see it on every order form in <?= e($store['currency']) ?><?= $g->isTest() || $p['id'] === 'test-pay' ? ', in test mode: no real money moves' : '' ?>.<?= $here === null ? '' : ($here ? ' They pay right there.' : ' They pay on ' . e($p['name']) . '\'s own page.') ?></div></div>
+<?php endif; ?>
+<?php if ($note !== '' && $ready === null): ?>
+  <div class="notice warn"><?= icon('alert') ?><div><b>From your last save.</b> <?= e($note) ?></div></div>
 <?php endif; ?>
 
 <div class="grid side-r">

@@ -17,7 +17,7 @@ namespace Venturi;
 final class Packages
 {
     public const ID_RULE = '/^[a-z][a-z0-9-]{1,38}$/';
-    public const CAPABILITIES = ['redirect', 'one_click', 'refund', 'webhook', 'fixed_return'];
+    public const CAPABILITIES = ['redirect', 'one_click', 'refund', 'webhook', 'fixed_return', 'on_page'];
     private const ALLOWED_FILES = '/\.(php|json|svg|png|webp|md|txt|sql|css|js)$/i';
 
     private static ?array $all = null;
@@ -235,6 +235,37 @@ final class Packages
             }
         }
         return $out;
+    }
+
+    /**
+     * What a ready payment method does on its service's side after a save (its afterSave()). What it has to
+     * say to the admin is returned, and stays on its settings page until the next save.
+     */
+    public static function afterSave(array $p, PaymentGateway $g): ?string
+    {
+        try {
+            $note = $g->afterSave();
+        } catch (\Throwable $e) {
+            Log::error($e);
+            $note = 'Venturi couldn\'t reach ' . $p['name'] . ' to finish: ' . mb_substr($e->getMessage(), 0, 200);
+        }
+        $all = self::settings($p['id']);
+        if ((string) ($all['_note'] ?? '') !== (string) $note) {
+            $all['_note'] = (string) $note;
+            self::saveSettings($p['id'], $all);
+        }
+        return $note;
+    }
+
+    /** A store has a new address: payment methods with their own form on order forms tell their service. */
+    public static function addressesChanged(): void
+    {
+        foreach (self::ofType('payment') as $p) {
+            $g = $p['enabled'] ? self::gateway($p['id']) : null;
+            if ($g && $g->can('on_page') && $g->ready() === null && ($note = self::afterSave($p, $g)) !== null) {
+                Log::warning($p['name'] . ', after a store\'s address changed: ' . $note);
+            }
+        }
     }
 
     /** The namespace of a package: "mercado-pago" => "Pkg\MercadoPago". */
@@ -550,6 +581,10 @@ final class Packages
         if (!in_array($entry, $files, true)) {
             $zip->close();
             return $fail("A {$m['type']} package needs $entry at its top.");
+        }
+        if (in_array('on_page', (array) ($m['capabilities'] ?? []), true) && !in_array('form.js', $files, true)) {
+            $zip->close();
+            return $fail('venturi.json lists "on_page", so the package needs form.js at its top: the script that draws its form.');
         }
         $ns = self::ns($m['id']);
         $details = [];

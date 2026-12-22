@@ -40,7 +40,7 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 - **More from every buyer.** An order bump on the order form, one-click upsells and downsells after it, and discount codes. With Stripe, CHIP, Paystack and Flutterwave, a buyer who paid by card says yes to an upsell without typing the card again.
 - **Get paid every month, not once.** Sell memberships, coaching, courses paid monthly, payment plans and subscription boxes, with free days or an intro price if you like. A card saved with Stripe, CHIP, Paystack or Flutterwave is charged on the day; FPX, e-wallets and bank transfers get an email with a link to pay. Late payments are chased for you, and each buyer has a page to pay, cancel or change their mind.
 - **Members-only pages, no password to forget.** Lock any page to the buyers of the products you choose, and release a course week by week. Buyers sign in with a link sent to their email.
-- **Sell the way your buyers pay.** Stripe, PayPal, CHIP, Bayarcash, Billplz, ToyyibPay, senangPay, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery and bank transfer. Missing one? Add it as a zip that an AI can write from the built-in guide.
+- **Sell the way your buyers pay.** Stripe, PayPal, CHIP, Bayarcash, Billplz, ToyyibPay, senangPay, Mollie, Razorpay, Xendit, Paystack, Flutterwave, Mercado Pago and Square are built in, plus cash on delivery and bank transfer. With Stripe, buyers pay on Stripe's page or with card fields right on your order form, whichever you pick. Missing one? Add it as a zip that an AI can write from the built-in guide.
 - **Let others sell for you.** Switch on Affiliates and each affiliate gets their own link and a private page with their clicks, sales and money. A commission waits until the order is paid and your return time is over, so refunds and returned parcels earn nothing.
 - **Know when a split test is really won.** Each version shows how sure you can be that it beats the original, and Studio says in one sentence when to pick a winner, when to wait, and about how many more visitors it takes.
 - **Nothing to pay per funnel, contact or store.** Venturi is free software. Run several stores from one install, each on its own domain or under a folder of your site.
@@ -57,12 +57,12 @@ For people who sell with ads: online sellers, marketers running Facebook, TikTok
 
 A published page is a file Venturi wrote once, when you pressed Publish. Every visitor after that gets the file.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 110 KB for a first visit to the demo sales page, about 20 KB with the System font. 1.38 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 1082 automated checks, whole sales from start to finish."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/numbers-dark.svg"><img src=".github/readme/numbers-light.svg" width="830" alt="Measured on a test box (Debian 13 on a Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8). 0.57 ms to answer a published page, median time to first byte on nginx. 0 database queries per visit: 1,000 visits caused 0 queries. 2 MB of memory for one visit, and 2 PHP files loaded. 123 KB for a first visit to the demo sales page, about 33 KB with the System font. 1.40 s largest paint on a phone in the lab, Slow 4G and a 4x slower CPU. 1175 automated checks, whole sales from start to finish."></picture></p>
 
 - A published sales page answers in **0.57 ms** (median time to first byte on nginx and PHP-FPM; 0.66 ms on Apache, 0.80 ms on OpenLiteSpeed; the order form 0.51 ms).
 - **0 database queries** per visit: 1,000 visits to the sales page caused none. Each visit loads **2 PHP files** in **2 MB** of memory.
-- A first visit to the demo sales page is about **110 KB** in 4 requests: the page (7.7 KB) and the script (3.4 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **20 KB**.
-- In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.38 s** and layout shift is **0.00**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
+- A first visit to the demo sales page is about **123 KB** in 4 requests: the page (12.4 KB) and the script (11.5 KB), both gzipped, a 9 KB picture and the 90 KB Archivo font. Pick the System font and it's about **33 KB**.
+- In a Chrome lab test on a phone (Slow 4G, 4x slower CPU), the largest paint lands at **1.40 s** and layout shift is **0.00**. Lighthouse gives the sales page **100** for accessibility, best practices and SEO.
 - Every page after the ad is just as quick: the upsell answers in **0.51 ms**, and the thank-you page, which is built for each order, in **7.2 ms**. On the same slow phone they show in **1.02 s** and **0.96 s**.
 - Venturi is about **3.4 MB** of code (1.1 MB as tar.gz, 1.3 MB as a zip) and 30 database tables, plus 11 for the built-in modules that stay empty until you use them. It needs PHP, MySQL and a cron line: no Node, no Redis, no queue server, no build step, so ordinary shared hosting will do.
 
@@ -83,12 +83,12 @@ A published page is a file Venturi wrote once, when you pressed Publish. Every v
 | Database queries per visit | 0 | the database's own query counter, around 1,000 visits |
 | PHP files and memory per visit | 2 files, 2 MB | PHP's own counters (2 MB is its smallest step) |
 | Building a page, once per Publish | 1.49 ms sales page, 2.58 ms order form | 3 and 6 database queries |
-| First visit, demo sales page | about 110 KB, 4 requests | bytes sent; about 20 KB with the System font |
-| Largest paint, layout shift | 1.38 s, 0.00 | Chrome trace, phone 412 px wide, Slow 4G, 4x slower CPU (Venturi 0.8.2) |
-| The rest of the journey | order form 1.11 s and 0.01, upsell 1.02 s and 0.00, thank-you page 0.96 s and 0.00 | the same trace for each page |
+| First visit, demo sales page | about 123 KB, 4 requests | bytes sent; about 33 KB with the System font (Venturi 0.12.0) |
+| Largest paint, layout shift | 1.40 s, 0.00 | Chrome, phone 412 px wide, Slow 4G, 4x slower CPU (Venturi 0.12.0) |
+| The rest of the journey | order form 1.16 s and 0.01, upsell 1.02 s and 0.00, thank-you page 0.96 s and 0.00 | the same phone for each page (the last two with Venturi 0.8.2) |
 | Lighthouse (mobile), sales page | 100, 100, 100 | accessibility, best practices, SEO |
 
-Measured on 4 December 2026 (OpenLiteSpeed and HTTPS on 5 December) on a test box: Debian 13 (WSL) on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8. Your server will give other numbers. What stays the same: a visit to a published page reads a file and does no database work.
+Measured on 4 December 2026 (OpenLiteSpeed and HTTPS on 5 December; sizes and the phone again on 22 December) on a test box: Debian 13 (WSL) on an AMD Ryzen 7 5700X3D, PHP 8.4, MariaDB 11.8. Your server will give other numbers. What stays the same: a visit to a published page reads a file and does no database work.
 
 </details>
 
@@ -100,7 +100,7 @@ Measured on 4 December 2026 (OpenLiteSpeed and HTTPS on 5 December) on a test bo
 
 ### Next to a stock WordPress + WooCommerce shop
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/versus-dark.svg"><img src=".github/readme/versus-light.svg" width="830" alt="Same server, same product: a stock WordPress 7.1.5 and WooCommerce 11.3.1 shop with no cache plugin next to Venturi. Answer time for the page your ad opens: WordPress 122 ms, Venturi 0.6 ms. Answer time for the checkout with a cart: 98 ms against 0.6 ms. Visitors answered per second, 10 at once: 33 against 6,126. Database queries per visit: 100 against 0. Checkout download on a phone: 980 KB against 107 KB. Checkout main content on a slow phone: 10.4 s against 1.2 s. With a page cache the WordPress product page answers in 0.25 ms; its checkout stays at 98 ms."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/versus-dark.svg"><img src=".github/readme/versus-light.svg" width="830" alt="Same server, same product: a stock WordPress 7.1.5 and WooCommerce 11.3.1 shop with no cache plugin next to Venturi. Answer time for the page your ad opens: WordPress 122 ms, Venturi 0.6 ms. Answer time for the checkout with a cart: 98 ms against 0.6 ms. Visitors answered per second, 10 at once: 33 against 6,126. Database queries per visit: 100 against 0. Checkout download on a phone: 980 KB against 120 KB. Checkout main content on a slow phone: 10.4 s against 1.2 s. With a page cache the WordPress product page answers in 0.25 ms; its checkout stays at 98 ms."></picture></p>
 
 WordPress 7.1.5 with WooCommerce 11.3.1 and the default theme, on the same test box as Venturi, with the same product and picture, measured the same way. No cache plugin, as it comes. [Method and every number](docs/BENCHMARK.md).
 
@@ -111,19 +111,19 @@ WordPress 7.1.5 with WooCommerce 11.3.1 and the default theme, on the same test 
 | Visitors answered per second, 10 at once | **6,126** | 33 |
 | Database queries per visit | **0** | 100 |
 | Memory per visit | **0.38 MB** | 13 MB |
-| Checkout on a phone, first visit | **4 files, 107 KB** | 74 files, 980 KB |
+| Checkout on a phone, first visit | **4 files, 120 KB** | 74 files, 980 KB |
 | Checkout's main content on a slow phone | **1.2 s** | 10.4 s |
-| Download | **0.90 MB** | 49.5 MB |
+| Download | **1.3 MB** | 49.5 MB |
 
 > [!NOTE]
 > With a page cache, WordPress's product page answers in 0.25 ms, a little faster than Venturi's. A cache can't serve the checkout, which is different for every cart (still 98 ms), and the buyer's phone still downloads the same files (main content at 5.69 s). Lab numbers on one machine with one product.
 
 ### Next to the rest of the web
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/compare-dark.svg"><img src=".github/readme/compare-light.svg" width="830" alt="A first visit, side by side: the median mobile home page in the HTTP Archive Web Almanac 2025 against the Venturi demo sales page. Page weight 2,559 KB against about 110 KB. Requests 72 against 4. JavaScript 632 KB against 3.4 KB. Each row has its own scale."></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/compare-dark.svg"><img src=".github/readme/compare-light.svg" width="830" alt="A first visit, side by side: the median mobile home page in the HTTP Archive Web Almanac 2025 against the Venturi demo sales page. Page weight 2,559 KB against about 123 KB. Requests 72 against 4. JavaScript 632 KB against 11.5 KB. Each row has its own scale."></picture></p>
 
-- The median mobile home page weighs **2,559 KB** in **72 requests**, with **632 KB** of JavaScript ([Web Almanac 2025, Page Weight](https://almanac.httparchive.org/en/2025/page-weight)). Venturi's demo sales page: about **110 KB** in **4** requests, with **3.4 KB** of script.
-- Google counts a page as good when the largest paint lands within 2.5 s, a tap gets an answer within 200 ms and layout shift stays at 0.1 or less. In 2025 only **48%** of mobile websites passed all three ([Web Almanac 2025, Performance](https://almanac.httparchive.org/en/2025/performance)). Among online stores, **35%** of WooCommerce stores and **76%** of Shopify stores passed ([Web Almanac 2025, Ecommerce, Figure 13.11](https://almanac.httparchive.org/en/2025/ecommerce)). Venturi's demo sales page: largest paint **1.38 s**, layout shift **0.01**.
+- The median mobile home page weighs **2,559 KB** in **72 requests**, with **632 KB** of JavaScript ([Web Almanac 2025, Page Weight](https://almanac.httparchive.org/en/2025/page-weight)). Venturi's demo sales page: about **123 KB** in **4** requests, with **11.5 KB** of script.
+- Google counts a page as good when the largest paint lands within 2.5 s, a tap gets an answer within 200 ms and layout shift stays at 0.1 or less. In 2025 only **48%** of mobile websites passed all three ([Web Almanac 2025, Performance](https://almanac.httparchive.org/en/2025/performance)). Among online stores, **35%** of WooCommerce stores and **76%** of Shopify stores passed ([Web Almanac 2025, Ecommerce, Figure 13.11](https://almanac.httparchive.org/en/2025/ecommerce)). Venturi's demo sales page: largest paint **1.40 s**, layout shift **0.00**.
 
 > [!NOTE]
 > The Almanac's Core Web Vitals come from real visitors (field data), and its page weights from millions of home pages crawled in July 2025. Venturi's figures are lab measurements of one demo page on a test box. They show the size of the gap, not a promise for every page you build.
@@ -156,7 +156,7 @@ Everything comes in the one download. Nothing to buy, no add-on to unlock.
 - **Split tests** of up to 4 versions of any page, with visitors, sales, sales per visitor and how sure you can be of the winner.
 - **Cash on delivery that protects you**: buyers confirm before you ship, returned parcels are tracked, risky numbers are flagged or blocked.
 - **Two-step sign-in** for everyone on your team, with recovery codes, and a switch to make it required.
-- **Guides an AI can follow** to write a payment method or a module, a command line, and **1082** automated checks.
+- **Guides an AI can follow** to write a payment method or a module, a command line, and **1175** automated checks.
 
 <table>
 <tr>
@@ -203,7 +203,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 ## Every feature
 
-**472 features in 30 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
+**481 features in 30 groups**, read from the code. Open any group. [docs/FEATURES.md](docs/FEATURES.md) has the same list, with the file behind each line.
 
 <details>
 <summary><b>Funnels and flows</b> · 16</summary>
@@ -334,7 +334,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Checkout</b> · 21</summary>
+<summary><b>Checkout</b> · 24</summary>
 
 - **One-page order form.** Product choice, buyer details, address, add-on offer, discount code, payment and a live total sit together in one short form.
 - **Let buyers choose.** Offer several products on one form, such as sizes, bundles or 1 or 3 bottles, each with a picture and its saving.
@@ -343,11 +343,14 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Every country.** Buyers pick their country from a list of 256 countries and regions.
 - **Live total.** Subtotal, delivery, discount and total update as the buyer changes their choice.
 - **Prices checked on your server.** The final price is always worked out on your server, never trusted from the buyer's browser.
+- **No surprise totals.** If a price changed while the buyer had the order form open, they see the new total before they pay, on the form or on the payment service's page.
 - **Sold-out protection.** A product that runs out of stock can't be ordered.
 - **Free orders go straight through.** An order that comes to zero is confirmed at once, with no payment step.
 - **Nothing to retype.** If a payment fails, the form keeps what the buyer typed so they can try again quickly.
+- **A declined card stays on the page.** When the card fields are on your order form, the reason shows right there in the buyer's language, and they try again on the same order.
 - **Clear mistakes.** Wrong or missing fields are highlighted, the page scrolls to them, and each says what to fix ("Enter a valid email.") in the buyer's language.
 - **No double orders.** A second click on the order button is ignored while the first one is on its way.
+- **No second charge after a dropped line.** If the card was charged but the buyer's connection dropped before their page heard, pressing the button again takes them to the next page instead of charging again.
 - **Payment methods per form.** Choose which payment methods each order form offers.
 - **Reassuring secure note.** The form tells buyers that checkout is secure and their details are encrypted.
 - **Payment check page.** While a payment is being confirmed, buyers see a page in your colours that checks every 3 seconds and explains a slow bank after about a minute and a half.
@@ -376,10 +379,14 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Payment methods</b> · 29</summary>
+<summary><b>Payment methods</b> · 33</summary>
 
 - **17 payment methods built in.** Take payments through 14 online payment services, cash on delivery, bank transfer and a test method, all included.
-- **Stripe.** Buyers pay on Stripe's secure page by card or any method you turn on in Stripe, with one-click upsells for card payments and refunds from Studio.
+- **Stripe.** Buyers pay by card or any method you turn on in Stripe, on Stripe's own page or right on your order form, with one-click upsells for card payments and refunds from Studio.
+- **Card fields on your order form.** Pick *Right on your order form* and Stripe's fields sit inside your form, in your page's colours, font and language, with Apple Pay, Google Pay and Link where the buyer's device has them. Card numbers go straight to Stripe, never to your server.
+- **Set up when you save.** Venturi checks that Stripe's two keys belong together, tells Stripe your shop's address so Apple Pay, Google Pay and Link can show, and adds the payment events to your webhook.
+- **Always a way to pay.** If the card fields can't load in a buyer's browser, the order goes on to Stripe's page with everything they typed.
+- **Compare the two.** Each order form can keep the service's page while the others show the card fields, so a split test tells you which sells more.
 - **Choose Stripe's ways to pay.** Untick any of 41 ways (card, Apple Pay, Google Pay, Link, FPX, GrabPay, PayPal, Klarna, Pix, UPI and more) to stop offering it. Apple Pay and Google Pay go through a payment method configuration Venturi copies from your Stripe Dashboard when you save.
 - **The order form names the ways that are on.** With four or fewer left on, the order form says "Card or FPX" in the store's language, unless you wrote your own name.
 - **PayPal.** Buyers pay with their PayPal account in 25 currencies, and you can refund from Studio.
@@ -546,16 +553,18 @@ Then pick a template, change the words and press Publish. The full steps, with w
 </details>
 
 <details>
-<summary><b>Speed and publishing</b> · 13</summary>
+<summary><b>Speed and publishing</b> · 15</summary>
 
 - **Ready-made pages.** Published pages are saved as finished HTML and sent without touching the database, so they load fast even on small hosting.
 - **Pictures sized for every screen.** Uploaded pictures are turned into WebP at three sizes, and each screen loads the size it needs, only when it scrolls into view.
 - **Phone photos the right way up.** Photos taken sideways on a phone are turned upright.
 - **Fonts from your own server.** The page font is loaded from your server, not from an outside font service.
 - **Text that doesn't jump.** Until the page font arrives, text is drawn in the phone's own Arial or Roboto, sized to match it weight by weight, prices and Narrow or Wide headings included, so lines don't move when it swaps in.
+- **Payment scripts only where they're used.** A card form's script loads on order forms only, after the page itself, once the buyer gets near the payment part.
 - **Checkout and Studio start quickly.** Payment methods and modules start from a list kept ready on disk, without rereading their files or asking the database again for each one, so every order and Studio page answers sooner.
 - **Long browser caching.** Pictures, fonts, styles and scripts are kept by browsers for a year.
 - **Slow work in the background.** Emails, ad events, webhooks and publishing run in the background, so buyers never wait for them.
+- **Changes show at once.** Pages you change are published right after you save, ahead of any emails or webhooks still waiting.
 - **Works without cron.** On hosting without scheduled tasks, Studio and checkout visits run waiting jobs now and then.
 - **Updates reach live pages.** After a Venturi update with a new page design, every page is published again on its own.
 - **Search engine basics.** Pages get a canonical address and description, and order forms and thank-you pages are hidden from search engines by default.
@@ -614,7 +623,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Crash guard.** A package that crashes PHP stays off until its files change, so one bad package can't take your site down.
 - **Settings per store.** Modules like ad tracking and discount codes keep separate settings for each store.
 - **Download as zip.** Download any module or payment method as a zip to back it up or move it.
-- **Make a payment method with AI.** Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use.
+- **Make a payment method with AI.** Studio gives you a blueprint and ready instructions to hand to an AI assistant, which writes a payment method zip for any payment service you use, with its card fields on your order form if the service has them.
 - **Three-step guide.** The AI page walks you through downloading the blueprint, copying the instructions and uploading the result.
 - **Build your own modules.** A module can add blocks to the editor, background jobs, its own tables, Studio pages with their own place in the menu, cards on the Today page and code on your pages, all documented with every hook it can use.
 
@@ -795,7 +804,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 - **Link previews change nothing.** Opening a confirm link only shows the order: chat apps that preview links can't confirm or cancel it.
 - **Forms can't be forged.** Every Studio form carries a secret token, so other sites can't act in your name.
 - **Safe session cookies.** Studio cookies are hidden from scripts, sent only to your site and only over HTTPS when you use it.
-- **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose.
+- **Locked-down pages.** Every buyer page has a strict security policy that only runs scripts you added on purpose. A payment service's script is allowed only on the order forms that show its card fields.
 - **Studio can't be framed.** Studio pages can't be shown inside another site.
 - **Payments can't be faked.** A return from a payment page only counts for its own payment, and each payment service's answer is checked.
 - **Your PHP version stays private.** Venturi removes the header many hosts add to every answer naming the PHP version.
@@ -845,7 +854,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 <summary><b>Quality (tests)</b> · 10</summary>
 
 - **Built-in checks.** One command runs Venturi's own checks and says which pass.
-- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page and its AI answers, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois, ad platform and AI services.
+- **Whole sales tested.** With a test database, the checks run real cash-on-delivery and online sales, discount codes, publishing and modules from start to finish, plus finishing a left order, confirming and returns, reminders, two-step sign-in, affiliates, backups with restores and off-site copies, tax, invoices and e-invoices, courier bookings, ad spend, the chat sales page and its AI answers, card payments on the order form, and subscriptions with renewals, declined cards, reminders, payment plans and members' sign-in, with stand-ins for the courier, MyInvois, ad platform, AI and Stripe services.
 - **Tested on every push.** GitHub runs the checks on PHP 8.3, 8.4 and 8.5, against MySQL 8.4 and MariaDB 10.6, 11.4 and 11.8.
 - **Codes checked against the standard.** Two-step codes are tested against the RFC 6238 examples, and split-test numbers against known values.
 - **Your shop is safe from tests.** The checks refuse to run on your shop's own database and write only to a temporary folder.
@@ -861,7 +870,7 @@ Then pick a template, change the words and press Publish. The full steps, with w
 
 | Method | Where | One-click upsells, renewals charged on the day | Refund from Studio |
 |---|---|---|---|
-| Stripe | Wherever Stripe works; cards and the methods you turn on in Stripe | Yes | Yes |
+| Stripe | Wherever Stripe works; cards and the methods you turn on in Stripe, on Stripe's page or right on your order form | Yes | Yes |
 | PayPal | 25 currencies | | Yes |
 | CHIP | Malaysia: FPX, cards, e-wallets | Yes | Yes |
 | Bayarcash | Malaysia: FPX, DuitNow and the channel you pick | | |
@@ -879,7 +888,9 @@ Then pick a template, change the words and press Publish. The full steps, with w
 | Bank transfer | Anywhere (add a DuitNow, PIX, UPI or other QR to the text) | Added to the same order | |
 | Test payments | Try a whole funnel without real money | Yes | Yes |
 
-Every online method sends the buyer to the payment service's own secure page, so card details never touch your server.
+Online methods send the buyer to the payment service's own secure page. With Stripe you choose: its page, or its card fields right on your order form. Either way, card details go straight to the service and never touch your server.
+
+**Choose where buyers pay.** In Studio > Payments > Stripe, set *Where buyers pay* to *Right on your order form* and paste your publishable key. The fields take your page's colours, font and language, a declined card is explained on the spot, and if the fields can't load, the order goes on to Stripe's page with everything the buyer typed. Saving also tells Stripe your shop's address, which Apple Pay, Google Pay and Link need. Stripe's page stays the standard choice, because Stripe's fields are heavy: about 2.3 MB to download the first time, so they load last and only on order forms. To see which sells more for you, split test the two.
 
 **Choose the ways to pay.** On Stripe, untick any way you don't want to offer: card, Apple Pay, Google Pay, Link, PayPal, Klarna, FPX, GrabPay, Alipay, WeChat Pay and 31 more, from Pix and UPI to iDEAL and Konbini. Stripe still shows only the ways that are on in your Stripe Dashboard and fit the order's currency. With four or fewer left, the order form names them for the buyer ("Card or FPX"), in the store's language.
 
@@ -918,6 +929,13 @@ Yes. Studio > Payments > **Make one with AI** gives you a guide to hand to an AI
 </details>
 
 <details>
+<summary><b>Can buyers pay without leaving my page?</b></summary>
+
+With Stripe, yes: set **Where buyers pay** to **Right on your order form** and the card fields sit inside your form. Buyers only go elsewhere when their bank asks for a check on its own page, or when they pick a way to pay that has a page of its own, such as FPX. Live payments need https. The other services built in send buyers to their own page. A payment method you add yourself can put its fields on the order form too: the guide for AI covers it.
+
+</details>
+
+<details>
 <summary><b>Will my ads still see the sales from iPhones and ad blockers?</b></summary>
 
 Switch on the Meta or TikTok module and each lead and sale is also sent from your server (Meta Conversions API, TikTok Events API), with the same event id as the browser's, so it reaches the ad platform once even when the browser's pixel is blocked. Google Ads counts each sale from the thank-you page, once per order number, with the buyer's email and phone hashed for better matching.
@@ -948,7 +966,7 @@ Yes. Turn on demo mode on a spare install and anyone can press **Open my demo st
 <details>
 <summary><b>Does Venturi send data anywhere?</b></summary>
 
-No. Venturi doesn't call home. It only talks to the payment services and modules you switch on, and published pages load nothing from other servers unless you add a module, a video or your own code that does.
+No. Venturi doesn't call home. It only talks to the payment services and modules you switch on, and published pages load nothing from other servers unless you add a module, a video or your own code that does, or put Stripe's card fields on your order form.
 
 </details>
 
@@ -1131,7 +1149,7 @@ php tests/run.php
 VENTURI_TEST_DB=venturi_tests php tests/run.php
 ```
 
-The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), the chat sales page (answers left off until they're finished, questions kept without contact details, teaching it from Studio), AI answers on the owner's key (both API formats, prices filled in, replies naming an amount the shop doesn't state held back, failures kept from buyers, daily, visitor and spend limits with the owner told once, a made-up chat so far dropped, search by meaning), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 1082 checks in all. It refuses the shop's database and any database holding tables it didn't make.
+The first form checks what needs no database: money, phone numbers, translations, every built-in package, the upload checks, and that the guides for AI match the code. The first also tests two-step codes against the RFC 6238 examples and the split-test numbers against known values. The second also runs whole sales (cash on delivery and online payments), discount codes, background jobs, modules, publishing, finishing a left order, confirming and returns, reminder emails, two-step sign-in, affiliates, backups with restores, undoing them and sending copies to an S3 stand-in that checks each signature, tax, invoices and MyInvois e-invoices, courier bookings and tracking, ad spend imports and pulls, subscriptions (renewals charged and declined, reminders, payment plans paid off, cancelling, refunds and members signing in), the chat sales page (answers left off until they're finished, questions kept without contact details, teaching it from Studio), AI answers on the owner's key (both API formats, prices filled in, replies naming an amount the shop doesn't state held back, failures kept from buyers, daily, visitor and spend limits with the owner told once, a made-up chat so far dropped, search by meaning), Stripe's card fields on the order form (paid, declined and tried again, a price changed meanwhile, a notice that arrives before the buyer is back), and the public demo (each visitor's store built, refused what's shared, removed with nothing left behind), against stand-ins for those services, in an empty database of its own: 1175 checks in all. It refuses the shop's database and any database holding tables it didn't make.
 
 ## Security
 

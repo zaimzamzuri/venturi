@@ -69,6 +69,37 @@ final class Orders
         });
     }
 
+    /**
+     * The button pressed again on an order form that takes the card right there, after a payment that
+     * didn't go through: the same order and payment, with the buyer's details as they are now. Null
+     * when it has to be a new order: something else is bought or owed, or that one is settled.
+     */
+    public static function tryAgain(array $order, array $payment, array $step, array $quote, array $buyer, string $method): ?array
+    {
+        return Db::tx(function () use ($order, $payment, $step, $quote, $buyer, $method) {
+            $o = Db::one('SELECT * FROM orders WHERE id = ? FOR UPDATE', [$order['id']]);
+            $p = Db::one('SELECT * FROM payments WHERE id = ? AND order_id = ? FOR UPDATE', [$payment['id'], $order['id']]);
+            if (!$o || !$p || $o['status'] !== 'pending' || $p['kind'] !== 'initial' || $p['gateway'] !== $method || !in_array($p['status'], ['pending', 'failed'], true)
+                || (int) $o['checkout_step_id'] !== (int) $step['id'] || (int) $p['amount_minor'] !== $quote['total']
+                || (int) $o['tax_minor'] !== (int) ($quote['tax'] ?? 0) || !self::sameContents($o, $quote)) {
+                return null;
+            }
+            Db::update('orders', ['customer_id' => self::customer((int) $o['store_id'], $buyer, json_col($o['attribution'])), 'email' => (string) ($buyer['email'] ?? ''),
+                'name' => (string) $buyer['name'], 'phone' => (string) ($buyer['phone'] ?? ''), 'phone_key' => self::phoneKey((string) ($buyer['phone'] ?? '')),
+                'address' => !empty($buyer['address']) ? $buyer['address'] : null, 'updated_at' => now()], 'id = ?', [$o['id']]);
+            Db::update('payments', ['status' => 'pending', 'updated_at' => now()], 'id = ?', [$p['id']]);
+            return ['order' => Db::one('SELECT * FROM orders WHERE id = ?', [$o['id']]), 'payment' => Db::one('SELECT * FROM payments WHERE id = ?', [$p['id']])];
+        });
+    }
+
+    /** Is what's on the order form ($quote) what this order was made for: the same items, delivery and discount? */
+    public static function sameContents(array $order, array $quote): bool
+    {
+        $items = Db::all("SELECT product_id, kind, total_minor FROM order_items WHERE order_id = ? AND kind IN ('main', 'bump') ORDER BY id", [$order['id']]);
+        return array_map(fn($i) => [(int) $i['product_id'], $i['kind'], (int) $i['total_minor']], $items) === array_map(fn($i) => [$i['product_id'], $i['kind'], $i['total_minor']], $quote['items'])
+            && [(int) $order['shipping_minor'], (int) $order['discount_minor'], $order['coupon']] === [$quote['shipping'], $quote['discount'], (string) ($quote['coupon']['code'] ?? '')];
+    }
+
     /** A new payment for an order (an upsell paid on its own). $item is added to the order once it's paid. */
     public static function addPayment(array $order, string $gateway, int $amountMinor, string $kind, array $detail): array
     {

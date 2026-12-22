@@ -1,6 +1,6 @@
 <?php
 /** @var array $store @var array $list @var array $problems */
-$caps = ['one_click' => 'One-click upsells', 'refund' => 'Refunds'];
+$caps = ['on_page' => 'On your order form', 'one_click' => 'One-click upsells', 'refund' => 'Refunds'];
 $on = array_filter($list, fn($p) => $p['enabled']);
 $offerable = array_filter($on, fn($p) => $p['fits'] && $p['ready'] === null);
 $testing = array_filter($offerable, fn($p) => $p['id'] === 'test-pay' || $p['test']);

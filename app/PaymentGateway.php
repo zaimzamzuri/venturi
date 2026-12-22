@@ -44,6 +44,8 @@ abstract class PaymentGateway
      *   'placeholder' => 'sk_live_...'                               (optional)
      *   'when'        => 'mode=advanced'  shown only while the field "mode" is "advanced"
      *                    ('mode' alone: while it isn't empty or 0)  (optional)
+     *   'optional'    => false   don't call a field that isn't 'required' optional: something you
+     *                    offer needs it, though buyers can pay without it  (optional)
      * Every gateway also gets a "Test mode" switch: read it with $this->testMode().
      * Read a saved value with $this->setting('secret_key').
      *
@@ -127,9 +129,12 @@ abstract class PaymentGateway
      *   'test'         true in test mode: use the service's sandbox
      *   'store'        ['name' => .., 'country' => ..]
      *   'locale'       the buyer's language ('en', 'ms', ...)
+     *   'on_page'      true when the buyer pays in your own form on the order form (see onPage())
      *
      * Return ['url' => the service's payment page, 'reference' => the service's id for this
      * payment (or null)]. Venturi keeps the reference and sends the buyer to the url.
+     * With 'on_page', return ['browser' => [...], 'reference' => ...] instead: what your form.js
+     * needs to finish this one payment. Only this buyer's browser gets it, and nothing keeps it.
      * Throw an exception when the payment can't start: the buyer sees "Could not start the
      * payment, try again or pick another method", and your message goes to the error log.
      */
@@ -183,6 +188,34 @@ abstract class PaymentGateway
         return 'OK';
     }
 
+    // ---- Optional: paying right on the order form ----------------------------------------------
+
+    /**
+     * For services whose own payment form can sit on a shop's page (card fields in the service's
+     * frame). Only for packages whose venturi.json lists "on_page" in capabilities and that have a
+     * form.js; the blueprint shows both. Asked whenever order forms are built. $page holds:
+     *   'currency', 'country', 'locale'   the store's ('MYR', 'MY', 'ms')
+     *   'name'                            the store's name
+     *   'origin'                          the address the page is on ('https://shop.example.com')
+     *   'font'                            ['name' => 'Archivo', 'weight' => '100 900', 'src' => 'https://...'], which the
+     *                                     service's frame may load; null when the store uses the phone's own font
+     *
+     * Return null when buyers pay on the service's page (as they do when this isn't written), else:
+     *   ['data' => [...]   what form.js needs to draw the form. Printed in the page, where everyone
+     *                      can read it: public keys only, never a secret.
+     *    'csp'  => ['script' => ['https://js.example.com'], 'frame' => [...], 'connect' => [...]],
+     *                      the service's addresses this page may load. Nothing else gets in.
+     *    'try'  => '...']  (optional) shown under the form in test mode: 'Pay with card 4242 ...'
+     *
+     * The service's page must keep working: buyers whose browser can't load the form go there, and so do
+     * those whose payment can't start here (start() threw), upsells and unfinished orders. So start() gets
+     * payments with and without 'on_page'.
+     */
+    public function onPage(array $page): ?array
+    {
+        return null;
+    }
+
     // ---- Optional: one-click upsells ---------------------------------------------------------
 
     /**
@@ -214,8 +247,11 @@ abstract class PaymentGateway
     /**
      * Runs right after the admin saves this method's settings in Studio. For choices that live on
      * the service's side (a list of ways to pay kept in its dashboard), send them there. Return null
-     * when all went well, else one short sentence the admin sees after "Saved". Note an id the
-     * service gave you with $this->keep('key', 'value') and read it later with $this->kept('key').
+     * when all went well, else one or two short sentences: the admin sees them on the settings page
+     * until the next save. Note an id the service gave you with $this->keep('key', 'value') and read
+     * it later with $this->kept('key').
+     * A method that can show its form on order forms ("on_page") gets this call again when a store's
+     * address changes: see notifyUrls().
      */
     public function afterSave(): ?string
     {
@@ -321,6 +357,16 @@ abstract class PaymentGateway
         $all['_kept'][$key] = $value;
         Packages::saveSettings($this->id(), $all);
         $this->saved['_kept'][$key] = $value;
+    }
+
+    /**
+     * Every address this method's notifications may be sent to, one per domain this site's stores
+     * use ('https://shop.example.com/_v/pay/your-id/notify'): for afterSave(), when the service has
+     * to be told which addresses or domains are yours.
+     */
+    protected function notifyUrls(): array
+    {
+        return Publisher::notifyUrls($this->id());
     }
 
     /** Whether the admin turned on Test mode for this method. */

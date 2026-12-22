@@ -1,22 +1,57 @@
 # Stripe
 
-Buyers pay on Stripe Checkout, Stripe's own hosted payment page. They see cards and the other
-payment methods you turn on in your Stripe Dashboard, then come back to your funnel. Venturi checks
-every payment with Stripe's API before it counts as paid.
+Buyers pay by card, or any other way you turn on in your Stripe Dashboard. You pick where:
+
+- **On Stripe's page** (how it starts): the order button takes buyers to Stripe Checkout, Stripe's own
+  payment page, then back to your funnel.
+- **Right on your order form**: the card fields show there, in your page's colours. Buyers never leave
+  your page, unless their bank wants a check or they pick a way that has a page of its own.
+
+Card numbers go straight to Stripe both ways, never to your site, and Venturi checks every payment
+with Stripe's API before it counts as paid.
 
 ## 1. Secret key
 
 1. Open the Stripe Dashboard › Developers › **API keys** (dashboard.stripe.com/apikeys).
 2. Copy the **Secret key** and paste it in Studio › Payments › Stripe › **Secret key**.
    - Live keys start with `sk_live_`, test keys with `sk_test_`.
-   - A restricted key (`rk_live_...`) works too if it may write Checkout Sessions, PaymentIntents
-     and Refunds, and read PaymentMethods. If a permission is missing, Stripe says which one and
-     the message lands in Venturi's error log.
+   - A restricted key (`rk_live_...`) works too if it may write Checkout Sessions, PaymentIntents,
+     Customers and Refunds, and read PaymentMethods. For the card form on your order form, let it also
+     write SetupIntents, payment method domains and webhook endpoints: Venturi uses those once, when you
+     save. If a permission is missing, Stripe says which one and the message lands in Venturi's error log.
 
 Venturi warns you when the key doesn't match Test mode (a live key with Test mode on, or a test key
 with it off).
 
-## 2. Webhook (recommended)
+## 2. The card form on your order form (optional)
+
+1. Set **Where buyers pay** to *Right on your order form*.
+2. Copy the **Publishable key** from the same Stripe page as the secret key and paste it.
+3. Save. Your order forms change at once.
+
+When you save, Venturi does three things for you. It checks that both keys are from the same account,
+tells Stripe your shop's address (Apple Pay, Google Pay and Link only show at addresses Stripe knows),
+and adds the events this needs to your webhook. If something needs you, it says so at the top of the page.
+
+Good to know:
+
+- **Which one sells more?** Nobody can tell you for your buyers. Run a split test: in the editor, pick
+  the order form block and set **Card form** to *Service's page* in one of the two versions.
+- **Live payments need https.** On plain http, buyers pay on Stripe's page. Test mode works on both.
+- **Nobody gets stuck.** Buyers whose browser can't load Stripe's form go to Stripe's page instead, with
+  what they typed.
+- **Weight.** Stripe's fields are heavy: about 2.3 MB to download the first time (measured in December
+  2026). They load only on order forms, after your own page, once the buyer gets near the payment part.
+  Stripe's page adds nothing to yours.
+- **Link** adds a "save my information" box under the card fields. Untick Link under **Ways to pay** to
+  leave it out.
+- **Cookies.** Stripe's script sets cookies of its own on your domain, to spot fraud. Mention them in your
+  privacy notice.
+- **Card rules (PCI).** Both ways fit the shortest self-assessment, SAQ A. With the fields on your own
+  page, it also asks you to make sure no other script on that page can attack it: add only code you trust
+  under Settings › Custom code.
+
+## 3. Webhook (recommended)
 
 Without a webhook, a payment is confirmed when the buyer comes back from Stripe. With one, it is
 confirmed even when the buyer closes the tab first, and payment methods that settle later (bank
@@ -29,6 +64,9 @@ debits, for example) are confirmed when the money arrives.
    - `checkout.session.async_payment_succeeded`
    - `checkout.session.async_payment_failed`
    - `checkout.session.expired`
+   - and for the card form on your order form: `payment_intent.succeeded`,
+     `payment_intent.payment_failed` and `payment_intent.canceled` (if your webhook is already there,
+     Venturi adds these when you save)
 4. Choose **Webhook endpoint** and paste the notification address as its URL.
 5. Open the new destination, click **Reveal secret**, and paste the `whsec_...` value in
    **Webhook signing secret**.
@@ -40,10 +78,10 @@ formats Stripe offers (snapshot and thin) work.
 Test mode and live mode have separate webhook destinations with separate secrets: add one in each,
 and paste the matching secret when you switch.
 
-## 3. Test mode
+## 4. Test mode
 
-Turn on **Test mode**, paste your test secret key (`sk_test_...`) and the test webhook's secret, and
-place an order from your checkout page. No real money moves. Stripe's test cards:
+Turn on **Test mode**, paste your test keys (`sk_test_...`, and `pk_test_...` for the card form) and the
+test webhook's secret, and place an order from your checkout page. No real money moves. Stripe's test cards:
 
 - `4242 4242 4242 4242`: pays, no extra check.
 - `4000 0025 0000 3155`: asks for authentication the first time, then one-click upsells go through.
@@ -55,9 +93,8 @@ before taking real orders.
 
 ## One-click upsells
 
-When an upsell follows the checkout, Stripe Checkout saves the card on a Stripe customer and tells
-the buyer, on its page, that their payment details will be saved for future payments. When the
-buyer says yes to the upsell, Venturi charges that card at once, without the buyer typing anything.
+When an upsell follows the checkout, the card is saved on a Stripe customer, and Stripe tells the
+buyer so, on its page or under the card fields on yours. When the buyer says yes to the upsell, Venturi charges that card at once, without the buyer typing anything.
 
 If the card is declined, or the buyer's bank asks for authentication (which an off-session charge
 can't show), the buyer pays the upsell on Stripe's page instead. Only cards are kept for one-click
@@ -82,6 +119,15 @@ with two decimals. Stripe's minimum charge amount for your settlement currency a
 
 - https://docs.stripe.com/api/checkout/sessions/create
 - https://docs.stripe.com/api/checkout/sessions/object
+- https://docs.stripe.com/payments/payment-element
+- https://docs.stripe.com/payments/accept-a-payment-deferred
+- https://docs.stripe.com/js/elements_object/create_without_intent
+- https://docs.stripe.com/js/payment_intents/confirm_payment
+- https://docs.stripe.com/elements/appearance-api
+- https://docs.stripe.com/payments/payment-methods/pmd-registration
+- https://docs.stripe.com/api/payment_method_domains
+- https://docs.stripe.com/api/webhook_endpoints/update
+- https://docs.stripe.com/security/guide
 - https://docs.stripe.com/api/payment_intents/create
 - https://docs.stripe.com/api/payment_intents/object
 - https://docs.stripe.com/api/payment_methods/object

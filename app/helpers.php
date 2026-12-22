@@ -346,8 +346,9 @@ function session_start_once(): void
         return;
     }
     // On the command line (the worker, the checks) after output, there is no browser to keep a
-    // session for: pages that need a form token get one that lasts as long as the run.
-    if (PHP_SAPI === 'cli' && headers_sent()) {
+    // session for: pages that need a form token get one that lasts as long as the run. The same for
+    // jobs that run after a visitor's page: that visitor has nothing to do with them, so no cookie.
+    if ((PHP_SAPI === 'cli' && headers_sent()) || Venturi\Jobs::inBackground()) {
         $_SESSION ??= [];
         return;
     }

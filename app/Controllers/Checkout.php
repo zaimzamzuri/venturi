@@ -27,9 +27,13 @@ final class Checkout
 {
     // ---- The order form --------------------------------------------------------------------------
 
+    /** The order form's own script is asking (it takes the card right there): answers are JSON, nobody is sent anywhere. */
+    private static bool $script = false;
+
     public function submit(string $stepId): void
     {
         self::sameSite();
+        self::$script = ($_POST['on_page'] ?? '') === '1';
         [$step, $store] = self::step((int) $stepId, ['checkout']);
         $here = Publisher::path($store, $step['slug']);
         if (trim((string) ($_POST['website'] ?? '')) !== '') {
@@ -43,6 +47,10 @@ final class Checkout
         $quote = Co::quote($step, $store, $in);
         if ($quote['error'] !== null) {
             self::go($here, str_contains($quote['error'], 'code') ? 'code' : 'gone');
+        }
+        // Paid right here, the buyer sees no other page with the total on it: they must have seen this one.
+        if (self::$script && (int) ($in['shown'] ?? -1) !== $quote['total']) {
+            json_out(['error' => 'total', 'total' => $quote['total'], 'discount' => $quote['discount'], 'kind' => (string) ($quote['coupon']['kind'] ?? '')], 409);
         }
 
         // The buyer.
@@ -85,6 +93,28 @@ final class Checkout
             self::go($here, 'cod'); // cash on delivery isn't offered to this number: pick another way
         }
 
+        // The card is kept with the payment service for one-click upsells and renewals (never here). A form on
+        // the page was drawn for one or the other, so it says which; the service refuses a payment that differs.
+        $keep = $g && $g->can('one_click') && (self::$script ? ($in['keep'] ?? '') === '1' : (self::upsellsFollow($step) || $quote['repeats']));
+
+        // The button pressed again, after a payment on this page that didn't go through as far as the page knows.
+        $before = Orders::paymentByCode((string) ($in['again'] ?? ''));
+        $had = $before ? self::buyerOrder((int) $store['id'], (int) $step['flow_id']) : null;
+        if ($had && (int) $before['order_id'] === (int) $had['id']) {
+            // It did go through, but the line dropped before the page heard: that order stands, and nothing is
+            // charged again. Only a buyer who came back to this page for something else gets a new order.
+            if (self::paidAfterAll($before, $had) && (($in['back'] ?? '') !== '1' || Orders::sameContents($had, $quote))) {
+                self::go(self::after($store, $step, 'next', $had));
+            }
+            // It didn't (a card declined, or the form there gave up and the service's page takes over): the same order, not one more.
+            if ($method !== 'free' && !$offline && ($same = Orders::tryAgain($had, $before, $step, $quote, $buyer, $method))) {
+                if (self::$script) {
+                    json_out(['code' => Orders::paymentCode($same['payment'], $same['order']), 'same' => true]);
+                }
+                self::startPayment($store, $same['order'], $same['payment'], $g, $here, $keep);
+            }
+        }
+
         $touch = self::touch($step, (int) ($in['v'] ?? 0));
         ['order' => $order, 'payment' => $payment] = Orders::create($store, $step, $quote, $buyer, $method, $offline, $touch);
         self::rememberOrder($order['token']);
@@ -98,8 +128,7 @@ final class Checkout
             Jobs::push('order.placed', ['order_id' => (int) $order['id']], self::receiptDelay($step));
             self::go(self::after($store, $step, 'next', $order));
         }
-        // The card is kept with the payment service for one-click upsells and renewals (never here).
-        self::startPayment($store, $order, $payment, $g, $here, (self::upsellsFollow($step) || $quote['repeats']) && $g->can('one_click'));
+        self::startPayment($store, $order, $payment, $g, $here, $keep, self::$script && Publisher::onPage($methods[$method], $store) !== null);
     }
 
     /** Check a discount code (the "Apply" button): JSON with the discount. */
@@ -202,6 +231,21 @@ final class Checkout
         header('Cache-Control: no-store');
         header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
         echo $html;
+        exit;
+    }
+
+    /** The script that draws a payment method's own form on the order form (its package's form.js). */
+    public function paymentForm(string $gateway): void
+    {
+        $p = Packages::get($gateway);
+        $g = $p && $p['enabled'] ? Packages::gateway($gateway) : null;
+        if (!$g || !$g->can('on_page') || !is_file($p['dir'] . '/form.js')) {
+            abort(404);
+        }
+        header('Content-Type: text/javascript; charset=utf-8');
+        header('Cache-Control: public, max-age=31536000, immutable'); // its address carries ?v= and changes with it
+        header('X-Content-Type-Options: nosniff');
+        readfile($p['dir'] . '/form.js');
         exit;
     }
 
@@ -580,24 +624,30 @@ final class Checkout
 
     // ---- Pieces ----------------------------------------------------------------------------------
 
-    /** Send the buyer to the payment service. */
-    private static function startPayment(array $store, array $order, array $payment, PaymentGateway $g, string $backPath, bool $saveMethod): never
+    /** Send the buyer to the payment service, or ($onPage) tell the order form's script how to take the payment there. */
+    private static function startPayment(array $store, array $order, array $payment, PaymentGateway $g, string $backPath, bool $saveMethod, bool $onPage = false): never
     {
-        $data = Orders::paymentData($payment, $order, $store, Orders::payUrls($store, $g->id(), $payment, $order, $backPath), $saveMethod, $g->isTest());
+        $data = Orders::paymentData($payment, $order, $store, Orders::payUrls($store, $g->id(), $payment, $order, $backPath), $saveMethod, $g->isTest()) + ['on_page' => $onPage];
         try {
             $r = $g->start($data);
             $url = (string) ($r['url'] ?? '');
-            if (!preg_match('#^https?://#', $url) && !str_starts_with($url, '/')) {
+            $browser = $onPage && $url === '' && is_array($r['browser'] ?? null) ? $r['browser'] : null;
+            if ($browser === null && !preg_match('#^https?://#', $url) && !str_starts_with($url, '/')) {
                 throw new \RuntimeException('start() gave no payment page address.');
             }
             Db::update('payments', ['reference' => isset($r['reference']) && $r['reference'] !== '' ? mb_substr((string) $r['reference'], 0, 120) : null, 'updated_at' => now()], 'id = ?', [$payment['id']]);
         } catch (\Throwable $e) {
-            Log::warning($g->name() . ' could not start payment ' . $data['payment_id'] . ': ' . $e->getMessage());
+            Log::warning($g->name() . ' could not start payment ' . $data['payment_id'] . ($onPage ? ' on the order form' : '') . ': ' . $e->getMessage());
+            if ($onPage) {
+                self::startPayment($store, $order, $payment, $g, $backPath, $saveMethod); // the service's own page may still take it
+            }
             Orders::markFailed((int) $payment['id'], 'failed');
             self::go($backPath, 'start');
         }
-        header('Location: ' . $url, true, 303);
-        exit;
+        if ($browser !== null) {
+            json_out(['code' => $data['payment_id'], 'browser' => (object) $browser]);
+        }
+        self::go($url);
     }
 
     private static function request(string $kind, string $paymentId, ?string $reference): array
@@ -659,6 +709,16 @@ final class Checkout
         };
     }
 
+    /** Is this payment paid by now? The service is asked when nothing has told us yet. */
+    private static function paidAfterAll(array $payment, array $order): bool
+    {
+        $g = in_array($payment['status'], ['pending', 'failed'], true) ? Packages::gateway($payment['gateway']) : null;
+        if ($g && !$g->isOffline() && ($r = self::confirm($g, 'return', Orders::paymentCode($payment, $order), $payment['reference']))) {
+            self::apply($g, $r);
+        }
+        return Db::value('SELECT status FROM payments WHERE id = ?', [$payment['id']]) === 'paid';
+    }
+
     /** Where a buyer goes once a payment is settled (or still being checked). */
     private static function land(array $store, array $order, array $payment): never
     {
@@ -703,8 +763,7 @@ final class Checkout
 
     private static function upsellsFollow(array $step): bool
     {
-        $n = Flow::nextStep($step);
-        return $n !== null && in_array($n['kind'], ['upsell', 'downsell'], true);
+        return Co::offersFollow($step);
     }
 
     private static function receiptDelay(array $step): int
@@ -795,9 +854,12 @@ final class Checkout
         }
     }
 
-    /** Redirect to a path of this site (as it is: store paths already carry the base path). */
+    /** Redirect to a path of this site (as it is: store paths already carry the base path), or to a payment page. */
     private static function go(string $path, string $error = ''): never
     {
+        if (self::$script) {
+            json_out($error !== '' ? ['error' => $error] : ['go' => $path], $error !== '' ? 422 : 200);
+        }
         if ($error !== '') {
             $path .= (str_contains($path, '?') ? '&' : '?') . 'vt_e=' . $error;
         }

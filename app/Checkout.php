@@ -15,6 +15,25 @@ final class Checkout
             'address' => 'auto', 'coupons' => false, 'methods' => [], 'button' => ''];
     }
 
+    /** The ways to pay a checkout step offers: its own choice of them, else every one that's on. */
+    public static function methods(array $step, array $gateways): array
+    {
+        $only = (array) self::settings($step)['methods'];
+        return $only ? array_values(array_filter($gateways, fn($g) => in_array($g['id'], $only, true))) : $gateways;
+    }
+
+    /**
+     * The payment methods whose own form shows on this page's order form (card fields right here):
+     * none when every order form among $blocks sends buyers to the service's page.
+     */
+    public static function onPage(array $blocks, array $ctx): array
+    {
+        if (!array_filter($blocks, fn($b) => ($b['t'] ?? '') === 'checkout' && ($b['d']['pay'] ?? 'auto') !== 'away')) {
+            return [];
+        }
+        return array_values(array_filter(self::methods($ctx['step'], $ctx['gateways'] ?? []), fn($g) => !empty($g['on_page'])));
+    }
+
     /** The order form (the "Order form" block). */
     public static function form(array $d, array $ctx): string
     {
@@ -29,16 +48,15 @@ final class Checkout
             return $preview ? '<div class="w text"><div class="pv-empty"><b>The order form shows here.</b><br>Pick what it sells in this step\'s settings (Products).</div></div>' : '';
         }
         $bump = $s['bump'] ? ($ctx['products'][(int) $s['bump']] ?? null) : null;
-        $methods = $ctx['gateways'] ?? [];
-        if ($s['methods']) {
-            $methods = array_values(array_filter($methods, fn($g) => in_array($g['id'], (array) $s['methods'], true)));
-        }
+        $methods = self::methods($step, $ctx['gateways'] ?? []);
+        // Card fields right here, for methods that can, unless this form sends buyers to the service's page.
+        $here = ($d['pay'] ?? 'auto') === 'away' ? [] : array_filter(array_column($methods, 'on_page', 'id'));
         $shipping = $store['settings']['shipping'] ?? [];
         $dec = Money::decimals($cur);
         $num = fn(int $minor) => '<span class="num">' . e(money($minor, $cur)) . '</span>';
         // Tax: each product's rate for the live total, and the row's name ("SST 8%", or "SST" when the rates differ).
         $tax = Tax::of($store);
-        $taxOf = fn(array $p) => $tax['on'] ? ' data-tax="' . Tax::rate($store, $p) . '"' : '';
+        $taxOf = fn(array $p) => ($tax['on'] ? ' data-tax="' . Tax::rate($store, $p) . '"' : '') . ($here && Subscriptions::repeats($p) ? ' data-repeats' : '');
         $rates = array_unique(array_map(fn($p) => Tax::rate($store, $p), array_merge($products, $bump ? [$bump] : [])));
         $taxName = $tax['name'] . (count($rates) === 1 && (!$tax['shipping'] || reset($rates) === $tax['rate']) ? ' ' . Tax::pct((int) reset($rates)) : '');
         // Repeating products: today's price in the total, and how it repeats under the name. Renewals
@@ -57,6 +75,8 @@ final class Checkout
             . ' data-msg-name="' . $t('Enter your name.') . '" data-msg-email="' . $t('Enter a valid email.') . '" data-msg-phone="' . $t('Enter your phone number.') . '" data-msg-addr="' . $t('Enter your delivery address.') . '"'
             . ' data-msg-code="' . $t('That code isn\'t valid.') . '" data-msg-method="' . $t('Pick a way to pay.') . '"'
             . ' data-msg-cod="' . $t('Cash on delivery isn\'t available for this order. Please pick another way to pay.') . '"'
+            . ($here ? ' data-msg-total="' . $t('The total is now %s. Please check your order, then press the button again.') . '" data-msg-many="' . $t('Too many tries. Wait a minute, then try again.') . '"'
+                . (self::offersFollow($step) ? ' data-offers' : '') : '')
             . ' data-ship="' . (int) ($shipping['flat'] ?? 0) . '" data-free="' . (int) ($shipping['free_over'] ?? 0) . '" data-address="' . e($s['address']) . '"' . Tax::formData($store) . '>'
             . '<input type="hidden" name="v" value="' . (int) ($ctx['variant_id'] ?? 0) . '">';
 
@@ -123,6 +143,9 @@ final class Checkout
         foreach ($methods as $i => $g) {
             $h .= '<label class="paym"><input type="radio" name="method" value="' . e($g['id']) . '"' . ($i === 0 ? ' checked' : '') . ' required>'
                 . '<span class="ic">' . $g['icon'] . '</span><span class="nm"><b>' . e($g['label']) . '</b>' . ($g['hint'] !== '' ? '<small>' . e($g['hint']) . '</small>' : '') . '</span><span class="radio" aria-hidden="true"></span></label>';
+            if (isset($here[$g['id']])) {
+                $h .= self::payForm($g, $i === 0, $preview);
+            }
         }
         $h .= '</fieldset>';
 
@@ -134,12 +157,36 @@ final class Checkout
             . ($tax['on'] ? '<div class="r" data-row="tax" hidden><span>' . e($tax['included'] ? sprintf(Lang::t('Includes %s', $ctx), $taxName) : $taxName) . '</span><span data-sum="tax"></span></div>' : '')
             . '<div class="r tot"><span>' . $t('Total') . '</span><span data-sum="total">' . e(money($today($products[0]), $cur)) . '</span></div></div>'
             . '<div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>'
+            . ($here ? '<p class="co-alert" role="alert" data-pay-msg hidden></p>' : '')
             . '<button class="btn lg block" type="submit"' . (!$methods ? ' disabled' : '') . '><span>' . e(($d['button'] ?? '') ?: Lang::t('Complete my order', $ctx)) . '</span>'
             . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5.5L18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
             . '<p class="co-secure"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
             . (($d['note'] ?? '') !== '' ? e($d['note']) : $t('Secure checkout. Your details are encrypted.')) . '</p>'
             . '</form></div>';
         return $h;
+    }
+
+    /**
+     * The place for a payment method's own form, under its name. pay.js draws the form when the buyer
+     * gets near it; without scripts the place stays away (page.css) and the button goes to the service's page.
+     */
+    private static function payForm(array $g, bool $first, bool $preview): string
+    {
+        $wait = '<span class="ph" aria-hidden="true"><i></i><i></i><i></i></span>';
+        if ($preview) {
+            return '<div class="pay-form' . ($first ? '' : ' on') . '">' . ($first ? $wait : '') . '<p class="pv-note">' . e($g['label']) . ': '
+                . ($first ? 'the card form shows here on the live page.' : 'the card form opens here when a buyer picks it.') . '</p></div>';
+        }
+        return '<div class="pay-form" data-pay-form="' . e($g['id']) . '" data-src="' . e($g['on_page']['src']) . '"' . ($g['on_page']['keeps'] ? ' data-keeps' : '')
+            . ' data-with="' . e((string) json_encode((object) $g['on_page']['data'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . '"' . ($first ? '' : ' hidden') . '>' . $wait . '</div>'
+            . ($g['on_page']['test'] !== null ? '<p class="pay-test">Test mode: no real money moves. ' . e($g['on_page']['test']) . '</p>' : '');
+    }
+
+    /** Whether one-click offers follow this order form (a card is then kept with the payment service for them). */
+    public static function offersFollow(array $step): bool
+    {
+        $n = Flow::nextStep($step);
+        return $n !== null && in_array($n['kind'], ['upsell', 'downsell'], true);
     }
 
     /**
