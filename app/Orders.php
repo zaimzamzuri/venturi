@@ -110,10 +110,26 @@ final class Orders
         $origin = Publisher::origin($store);
         $code = self::paymentCode($payment, $order);
         // The code is in the path (a service that adds "?its=fields" to the address can't lose it)
-        // and in ?p= (a service that adds "&its=fields" keeps a valid address).
-        return ['return' => $origin . site_path('_v/pay/' . $gatewayId . '/return/' . $code) . '?p=' . $code,
+        // and in ?p= (a service that adds "&its=fields" keeps a valid address). After it comes a key
+        // only this address has: codes count up, so a code alone must never open an order.
+        return ['return' => $origin . site_path('_v/pay/' . $gatewayId . '/return/' . $code . '.' . self::returnKey($code)) . '?p=' . $code,
             'notify' => $origin . site_path('_v/pay/' . $gatewayId . '/notify'),
             'cancel' => $origin . $backPath . (str_contains($backPath, '?') ? '&' : '?') . 'vt_e=pay'];
+    }
+
+    /** The part of a return address nobody can guess: made with this site's own secret, one per payment. */
+    public static function returnKey(string $code): string
+    {
+        return substr(Crypto::hash($code, 'pay-return'), 0, 24);
+    }
+
+    /**
+     * Is this the buyer of $order coming back? Their return address has its key, or this device placed
+     * the order ($cookie: the token it keeps). Anyone else is told nothing about the order.
+     */
+    public static function ownReturn(array $order, string $code, string $key, string $cookie): bool
+    {
+        return ($key !== '' && hash_equals(self::returnKey($code), $key)) || ($cookie !== '' && hash_equals((string) $order['token'], $cookie));
     }
 
     /** What start() and chargeSaved() get to describe a payment. */

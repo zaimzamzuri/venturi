@@ -120,14 +120,20 @@ final class Checkout
 
     // ---- Payments coming back ----------------------------------------------------------------------
 
-    /** The buyer comes back from the payment service. */
+    /**
+     * The buyer comes back from the payment service. The payment is checked whoever asks, but the order
+     * (its page, downloads, one-click offers on the saved card) opens only for the buyer: see Orders::ownReturn.
+     */
     public function paymentReturn(string $gateway, string $code = ''): void
     {
+        [$code, $key] = array_pad(explode('.', $code, 2), 2, '');
         if ($code === '') {
             $code = (string) ($_GET['p'] ?? $_POST['p'] ?? '');
         }
+        $named = false;
         if ($code === '' && ($g = Packages::gateway($gateway)) && $g->can('fixed_return')) {
             // A service that sends every buyer back to one address set in its dashboard says which payment it was.
+            $named = true;
             try {
                 $code = (string) $g->returnedPayment(self::request('return', '', null));
             } catch (\Throwable $e) {
@@ -140,15 +146,26 @@ final class Checkout
         }
         $order = Db::one('SELECT * FROM orders WHERE id = ?', [$payment['order_id']]);
         $store = Publisher::loadStore((int) $order['store_id']);
+        $mine = Orders::ownReturn($order, $code, $key, (string) ($_COOKIE['_vo'] ?? ''));
+        if (!$mine && Throttle::check('return:' . client_ip(), 20, 600)) {
+            abort(429);
+        }
         $g = Packages::gateway($gateway);
-        if ($g && $payment['status'] !== 'paid') {
+        if ($g && ($payment['status'] !== 'paid' || ($named && !$mine))) {
             $r = self::confirm($g, 'return', $code, $payment['reference']);
             if ($r) {
+                // One address for every buyer has no key: there, the service's signature on what it sent proves it.
+                $mine = $mine || $named;
                 self::apply($g, $r);
             }
         }
-        self::rememberOrder($order['token']);
         $payment = Db::one('SELECT * FROM payments WHERE id = ?', [$payment['id']]);
+        if (!$mine) {
+            // A guessed address, or a buyer on another device whose address lost its key: nothing of the order.
+            $step = Db::one('SELECT * FROM steps WHERE id = ?', [(int) $order['checkout_step_id']]) ?: [];
+            self::go($payment['status'] === 'paid' ? self::after($store, $step, 'end', null) : ($step ? Publisher::path($store, $step['slug']) : '/'));
+        }
+        self::rememberOrder($order['token']);
         self::land($store, $order, $payment);
     }
 

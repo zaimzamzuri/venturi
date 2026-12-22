@@ -895,6 +895,17 @@ if ($testDb === '') {
         T::ok('a second confirmation (a webhook after the redirect) changes nothing', !Orders::markPaid((int) $p['id'], ['amount_minor' => $total, 'currency' => 'MYR', 'reference' => 'tp_1']));
         T::same('a notice naming only the service\'s own id finds the payment', Orders::paymentCodeByReference('test-pay', $reload($p, 'payments')['reference'] ?? ''), Orders::paymentCode($p, $o));
         T::same('... an id no payment has finds none', Orders::paymentCodeByReference('test-pay', 'tp_nobody'), null);
+        // Coming back from paying. Codes count up (VT-1042-7), so a guessed one must open nobody's order.
+        $code = Orders::paymentCode($p, $o);
+        $back = Orders::payUrls($store, 'test-pay', $p, $o, '/order')['return'];
+        T::ok('the return address names the payment and has a key', preg_match('#/_v/pay/test-pay/return/(VT-\d+-\d+)\.([a-f0-9]{24})\?p=(VT-\d+-\d+)$#', $back, $m) === 1 && [$m[1], $m[3]] === [$code, $code]);
+        $key = $m[2] ?? '';
+        T::ok('the buyer is let in by that key', Orders::ownReturn($o, $code, $key, ''));
+        T::ok('... or by the device the order was placed on', Orders::ownReturn($o, $code, '', $o['token']));
+        T::ok('a guessed code is not let in', !Orders::ownReturn($o, $code, '', '') && !Orders::ownReturn($o, $code, 'x', 'x'));
+        T::ok('... nor another payment\'s key, nor this key on another payment', !Orders::ownReturn($o, $code, Orders::returnKey('VT-1-1'), '') && !Orders::ownReturn($o, 'VT-1-1', $key, ''));
+        T::ok('the test method still finds its own page from that address', str_contains(Packages::gateway('test-pay')->start(Orders::paymentData($p, $o, $store,
+            Orders::payUrls($store, 'test-pay', $p, $o, '/order'), false, true))['url'], '/_v/pay/test-pay/page?p=' . $code . '&'));
         $jobs = $paidJobs((int) $o['id']);
         T::same('the sale is announced once', [count($jobs), $jobs[0]['first'] ?? null], [1, true]);
         T::same('it can be sent now', Orders::markSent($o, true), null);

@@ -168,7 +168,9 @@ abstract class PaymentGateway
      * (venturi.json lists "fixed_return" in capabilities, and Studio shows that address to paste):
      * the payment_id a buyer coming back names, read from the fields the service added ($request
      * as in confirm(), kind 'return'). '' when there is none. Venturi then asks confirm() what the
-     * return proves, as for any other.
+     * return proves, as for any other. An address every buyer shares has no key of its own, so here
+     * confirm() must check the service's signature on the fields of the return, and answer null
+     * without a valid one: that is what tells the buyer from someone typing an order number.
      */
     public function returnedPayment(array $request): string
     {

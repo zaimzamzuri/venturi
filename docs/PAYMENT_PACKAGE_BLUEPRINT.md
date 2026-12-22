@@ -97,8 +97,9 @@ Buyer presses "Complete my order"
                                     otherwise start() again for the upsell amount alone
 ```
 
-* `return_url` already names the payment (`…/_v/pay/<id>/return/<payment_id>?p=<payment_id>`).
-  Pass it to the service exactly as given. If you add fields of your own, add them with `&`.
+* `return_url` already names the payment (`…/_v/pay/<id>/return/<payment_id>.<key>?p=<payment_id>`).
+  The key is this buyer's alone: without it, or the device the order was placed on, the order doesn't
+  open. Pass the address to the service exactly as given. If you add fields of your own, add them with `&`.
 * `notify_url` is the same for every payment: identify the payment from what the service sends
   (your `payment_id` echoed back, or the service's own id that you returned as `reference`).
 * When the buyer comes back before the service has confirmed, return `status => 'pending'`:
