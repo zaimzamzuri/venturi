@@ -6,7 +6,7 @@
 
 **[Website](https://zaimzamzuri.my/venturi/)** · **[Try the demo](https://zaimzamzuri.my/venturi/demo/)** · [Set up](#set-up-in-minutes) · [Every feature](#every-feature) · [Payment methods](#payment-methods) · [Install](#install) · [License: AGPL-3.0](LICENSE)
 
-[![Tests](https://github.com/zaimzamzuri/venturi/actions/workflows/tests.yml/badge.svg)](https://github.com/zaimzamzuri/venturi/actions/workflows/tests.yml) [![Latest release](https://img.shields.io/github/v/release/zaimzamzuri/venturi?label=latest&color=c23a1c)](https://github.com/zaimzamzuri/venturi/releases/latest)
+[![Tests](https://github.com/zaimzamzuri/venturi/actions/workflows/tests.yml/badge.svg)](https://github.com/zaimzamzuri/venturi/actions/workflows/tests.yml) [![Latest release](https://raw.githubusercontent.com/zaimzamzuri/zaimzamzuri/badges/venturi.svg)](https://github.com/zaimzamzuri/venturi/releases/latest)
 
 </div>
 
