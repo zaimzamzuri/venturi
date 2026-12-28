@@ -10,6 +10,10 @@
 
 </div>
 
+<!-- why: made by readme-art/usp/readme.py -->
+<p align="center"><a href="https://zaimzamzuri.my/venturi/demo/chat.html"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/why-1-dark.svg"><img src=".github/readme/why-1-light.svg" width="268" alt="A sales page that answers. Typos and all, in 7 languages. It needs no AI, and no chat costs you anything."></picture></a> <a href="https://zaimzamzuri.my/venturi/#why-ads"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/why-2-dark.svg"><img src=".github/readme/why-2-light.svg" width="268" alt="Every sale reaches your ads. Sent from your server too, past ad blockers, and counted once."></picture></a> <a href="https://zaimzamzuri.my/venturi/#why-back"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/why-3-dark.svg"><img src=".github/readme/why-3-light.svg" width="268" alt="Buyers who stopped come back. They get an email with their saved order, ready to pay."></picture></a></p>
+<!-- /why -->
+
 ```sh
 git clone https://github.com/zaimzamzuri/venturi.git
 ```
