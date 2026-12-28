@@ -343,6 +343,20 @@ svg.i{fill:none}
 .hero .lede b{color:var(--ink);font-weight:650}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:start;margin-top:30px}
 .hero-side{display:flex;flex-direction:column;gap:12px;padding-top:4px;border-left:1px solid var(--line2);padding-left:28px}
+/* the tube the name comes from, in 3D (tube.js) */
+.tube{display:none;position:relative;height:clamp(230px,21vw,310px);margin:14px calc(50% - 50vw) -14px;overflow:hidden}
+.js .tube{display:block}.js .tube+.trip{margin-top:18px}
+.tube canvas{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.tube-s{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 10px 8px 18px;border-radius:14px;background:var(--card);border:1.5px solid var(--ink);box-shadow:var(--shadow);font-weight:650;font-size:16px;white-space:nowrap;cursor:pointer}
+.tube-s input{appearance:none;-webkit-appearance:none;width:clamp(120px,16vw,210px);height:32px;margin:0;background:none;cursor:grab}
+.tube-s input::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--s1),var(--s2))}
+.tube-s input::-moz-range-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--s1),var(--s2))}
+.tube-s input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ink);border:4px solid var(--card);box-shadow:0 0 0 2px var(--ink);animation:nudge3 1.8s ease-in-out infinite}
+.tube-s input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid var(--card);box-shadow:0 0 0 2px var(--ink)}
+.tube-s.used input::-webkit-slider-thumb{animation:none}
+.tube-s input:focus-visible{outline:2px solid var(--s1);outline-offset:3px;border-radius:9px}
+@keyframes nudge3{50%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.tube-s input::-webkit-slider-thumb{animation:none}}
 .pitch{font:800 clamp(22px,2.4vw,30px)/1.1 var(--wide);letter-spacing:-.015em;margin:0}
 .pitch span{display:block;color:var(--ink3)}
 @media (max-width:900px){.hero-grid{grid-template-columns:1fr;gap:16px;margin-top:22px}.hero-side{order:-1;border-left:0;padding:0}.hero-side .note{display:none}}
@@ -715,6 +729,11 @@ footer .own-more span{opacity:1;color:var(--ink2)}
         <p class="pitch">Narrow the path. <span>Speed up the sale.</span></p>
         <p class="note" style="margin:0;max-width:44ch">Ad, sales page, order form, upsell, thank-you: every page is ready the moment your buyer taps, so nothing between your ad and the sale makes them wait.</p>
       </div>
+    </div>
+
+    <div class="tube" id="tube">
+      <canvas aria-hidden="true"></canvas>
+      <label class="tube-s"><span>Narrow the path</span><input type="range" min="0" max="100" value="62" aria-label="Narrow the path: what flows through gets faster"></label>
     </div>
 
     <figure class="trip all" id="trip" aria-labelledby="trip-cap" style="margin-left:0;margin-right:0">
@@ -1542,6 +1561,13 @@ php venturi address URL     <span class="c"># move to a new address</span></pre>
   tLayout();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawAll(); tLayout(); });
 })();
+</script>
+<script type="module">
+const tube = document.querySelector('#tube'), narrow = tube.querySelector('input'), width = () => 0.86 - narrow.value / 100 * 0.74;
+import('./tube.js?91fbf0a7').then((m) => {
+  const t = m.tube(tube.querySelector('canvas'), { throat: width() });
+  narrow.addEventListener('input', () => { t.narrow(width()); narrow.parentNode.classList.add('used'); });
+}).catch(() => tube.remove());
 </script>
 </body>
 </html>
